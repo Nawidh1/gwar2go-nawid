@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Gear2Go | Interactive Map</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Lexend:wght@300;400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    colors: {
+                        "primary": "#137fec",
+                        "background-light": "#f6f7f8",
+                        "background-dark": "#101922",
+                    },
+                    fontFamily: {
+                        "display": ["Lexend"]
+                    },
+                    borderRadius: {"DEFAULT": "0.5rem", "lg": "1rem", "xl": "1.5rem", "full": "9999px"},
+                },
+            },
+        }
+    </script>
+<style>
+        body { font-family: 'Lexend', sans-serif; }
+        .custom-scrollbar::-webkit-scrollbar { width: 4px; }
+        .custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background: #283039; border-radius: 10px; }
+        .map-grayscale { filter: grayscale(100%) invert(90%) contrast(90%); }
+    </style>
+</head>
+<body class="bg-background-light dark:bg-background-dark text-slate-900 dark:text-slate-100 overflow-hidden">
+<div class="relative flex h-screen w-full flex-col overflow-hidden">
+<!-- Header / Top Navigation -->
+<header class="z-50 flex items-center justify-between border-b border-slate-200 dark:border-slate-800 bg-background-light/80 dark:bg-background-dark/80 backdrop-blur-md px-6 py-3">
+<div class="flex items-center gap-4">
+<div class="size-8 text-primary">
+<svg fill="none" viewbox="0 0 48 48" xmlns="http://www.w3.org/2000/svg">
+<path clip-rule="evenodd" d="M47.2426 24L24 47.2426L0.757355 24L24 0.757355L47.2426 24ZM12.2426 21H35.7574L24 9.24264L12.2426 21Z" fill="currentColor" fill-rule="evenodd"></path>
+</svg>
+</div>
+<h2 class="text-xl font-bold tracking-tight">Gear2Go</h2>
+</div>
+<nav class="hidden md:flex items-center gap-6">
+<a class="text-sm font-medium text-primary flex items-center gap-2" href="search-results.html">
+<span class="material-symbols-outlined text-[20px]">explore</span> Explore
+                </a>
+<a class="text-sm font-medium text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100 flex items-center gap-2" href="user-profile.html">
+<span class="material-symbols-outlined text-[20px]">shopping_bag</span> My Rentals
+                </a>
+<a class="text-sm font-medium text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100 flex items-center gap-2" href="login-register.html">
+<span class="material-symbols-outlined text-[20px]">chat</span> Messages
+                </a>
+</nav>
+<div class="flex items-center gap-3">
+<button class="flex items-center justify-center rounded-xl h-10 w-10 bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-200">
+<span class="material-symbols-outlined">notifications</span>
+</button>
+<div class="h-10 w-10 rounded-full bg-primary/20 border-2 border-primary overflow-hidden">
+<img class="w-full h-full object-cover" data-alt="User profile avatar placeholder" src="https://lh3.googleusercontent.com/aida-public/AB6AXuCDOCGzuKOkh7i5ndx2O9PvhR473WIbAhqlRkAXbd3JmTr_nxYz96hIaw1upv-1WZg3e8azRG_HOuoIqth7JXkQ_sYZT39HBIBlskRHiRByxLcKT1BA13Ai6g1DT9p9iWZXO-QR-FoTFt6QdNAyohBEF9BVxOCpDVrpV_3yMDBiTZ9b_Njg8yFn4aFoTtPHQi-iGC-uFAe9NmkLj0l1QTlik3s_g5bDQMXa2DexrhDvU3csgTRrB2q2jNcIbAr8xiy_GAAkV5LdqO1e"/>
+</div>
+</div>
+</header>
+<main class="relative flex flex-1 overflow-hidden">
+<!-- Sidebar with Cards -->
+<aside class="z-40 w-full md:w-[400px] flex flex-col border-r border-slate-200 dark:border-slate-800 bg-background-light dark:bg-background-dark shadow-xl transition-all duration-300">
+<div class="p-4 border-b border-slate-200 dark:border-slate-800 flex flex-col gap-4">
+<div class="flex items-center justify-between">
+<h3 class="text-lg font-bold">Gear Near You</h3>
+<span class="text-xs font-semibold bg-primary/10 text-primary px-2 py-1 rounded-full">124 Results</span>
+</div>
+<!-- Quick Filters -->
+<div class="flex gap-2 overflow-x-auto pb-1 no-scrollbar">
+<button class="whitespace-nowrap rounded-lg bg-primary text-white px-3 py-1.5 text-xs font-semibold">All Gear</button>
+<button class="whitespace-nowrap rounded-lg bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-300 px-3 py-1.5 text-xs font-semibold">Cameras</button>
+<button class="whitespace-nowrap rounded-lg bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-300 px-3 py-1.5 text-xs font-semibold">Camping</button>
+<button class="whitespace-nowrap rounded-lg bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-300 px-3 py-1.5 text-xs font-semibold">Drones</button>
+</div>
+</div>
+<!-- Scrollable Results -->
+<div class="flex-1 overflow-y-auto custom-scrollbar p-4 space-y-4">
+<!-- Gear Card 1 -->
+<div class="group flex flex-col gap-3 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-3 hover:border-primary transition-colors cursor-pointer">
+<div class="relative w-full aspect-[16/9] rounded-lg overflow-hidden">
+<img class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" data-alt="High-end cinema camera on a tripod" src="https://lh3.googleusercontent.com/aida-public/AB6AXuCTiHOvKGeNXG12xSwyD1753sAB7CmwyGf2rnfHD10kIl3b7T4eErf1rEtN1tjqpZJEeg165AMI_4fN-ke6PhfzRk1Uau90KsMBKlVHcDIprBE2tMu5tVEorMJJA-c7ETAYRPppDlg1f85OumNnFOmK0EfomMZybklCF7smUV1ovZnOQVaXlw23QwVUZyt4a7b16FwM4nx2aPkvjIK6JrP9kqd7liP4GLNgUQ8QZdgp7lmR1guzQkQ_WCUITcXd06qYkcdW1hpR1-IC"/>
+<div class="absolute top-2 right-2 flex gap-1">
+<button class="size-8 rounded-full bg-background-dark/50 backdrop-blur-md flex items-center justify-center text-white">
+<span class="material-symbols-outlined text-[18px]">favorite</span>
+</button>
+</div>
+<div class="absolute bottom-2 left-2 px-2 py-1 rounded bg-background-dark/80 backdrop-blur-md text-white text-[10px] font-bold uppercase tracking-wider">Top Rated</div>
+</div>
+<div class="flex flex-col gap-1">
+<div class="flex justify-between items-start">
+<h4 class="font-bold text-sm">Sony FX3 Cinema Line</h4>
+<p class="text-primary font-bold text-sm">$85<span class="text-slate-500 dark:text-slate-400 font-normal">/day</span></p>
+</div>
+<div class="flex items-center gap-1 text-slate-500 dark:text-slate-400 text-xs">
+<span class="material-symbols-outlined text-[14px]">location_on</span>
+<span>Downtown • 0.4 miles away</span>
+</div>
+<div class="flex items-center gap-1 mt-1 text-yellow-500 text-xs">
+<span class="material-symbols-outlined text-[14px] fill-1">star</span>
+<span class="font-bold text-slate-900 dark:text-slate-100">4.9</span>
+<span class="text-slate-500">(32 reviews)</span>
+</div>
+</div>
+</div>
+<!-- Gear Card 2 -->
+<div class="group flex flex-col gap-3 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-3 hover:border-primary transition-colors cursor-pointer">
+<div class="relative w-full aspect-[16/9] rounded-lg overflow-hidden">
+<img class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" data-alt="Professional DJ controller with neon lights" src="https://lh3.googleusercontent.com/aida-public/AB6AXuCj8y-eoyh4KzDwhggntds1Gd2dmmivzyt5OVbpdZONVcWLAavEL5UCHK_Of895LK8FSbcaREiim4dX4k88g2du9r2Qlbqz2Fyi1ZTW_vxnZGS_3nWCk6geEVjKbozanORmjEUEn_-dW_0WqW7Yf8pY3zD_V7woX1FGdJmhCU8M-5QPbnw_VmkO_L2PeSloKqSmAE7UaUVZpdNV_2yBvOlaXsIM_Nsv-HMtrE98kjkk5uJ5-qWjGAICyOB5WIN1OPb8a7bZP202AolB"/>
+<div class="absolute bottom-2 left-2 px-2 py-1 rounded bg-background-dark/80 backdrop-blur-md text-white text-[10px] font-bold uppercase tracking-wider">Instant Book</div>
+</div>
+<div class="flex flex-col gap-1">
+<div class="flex justify-between items-start">
+<h4 class="font-bold text-sm">Pioneer DJ DDJ-REV7</h4>
+<p class="text-primary font-bold text-sm">$60<span class="text-slate-500 dark:text-slate-400 font-normal">/day</span></p>
+</div>
+<div class="flex items-center gap-1 text-slate-500 dark:text-slate-400 text-xs">
+<span class="material-symbols-outlined text-[14px]">location_on</span>
+<span>West End • 1.2 miles away</span>
+</div>
+<div class="flex items-center gap-1 mt-1 text-yellow-500 text-xs">
+<span class="material-symbols-outlined text-[14px] fill-1">star</span>
+<span class="font-bold text-slate-900 dark:text-slate-100">5.0</span>
+<span class="text-slate-500">(18 reviews)</span>
+</div>
+</div>
+</div>
+<!-- Gear Card 3 -->
+<div class="group flex flex-col gap-3 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-3 hover:border-primary transition-colors cursor-pointer">
+<div class="relative w-full aspect-[16/9] rounded-lg overflow-hidden">
+<img class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" data-alt="High-altitude 4-season mountaineering tent" src="https://lh3.googleusercontent.com/aida-public/AB6AXuDx6yZFKnOIp6AHV62sWQShVrql2Ibaxi0_PjHRyz_rT3S7TktpnhstjXQLfeUnoxnIN-OSpbHatZFzA7jWhddW8maqvwbrDW1AQOmXEvWNZnGr_S8vouT2YyBRUkCHE_y8punGTDHZTsUME0jT8Hk9aKiG8ITgvSfjKGN0QV4QP8fx2O7iIYrHcJn3aQUX1emkouF_cTWyqulA3L_vT1FzO9CN92c70pDhrdKO3uVyhoKERJ1jUskoS0PckbQqkNbFBIPrs_mW9s44"/>
+</div>
+<div class="flex flex-col gap-1">
+<div class="flex justify-between items-start">
+<h4 class="font-bold text-sm">The North Face Bastion 4</h4>
+<p class="text-primary font-bold text-sm">$35<span class="text-slate-500 dark:text-slate-400 font-normal">/day</span></p>
+</div>
+<div class="flex items-center gap-1 text-slate-500 dark:text-slate-400 text-xs">
+<span class="material-symbols-outlined text-[14px]">location_on</span>
+<span>Highlands • 3.5 miles away</span>
+</div>
+<div class="flex items-center gap-1 mt-1 text-yellow-500 text-xs">
+<span class="material-symbols-outlined text-[14px] fill-1">star</span>
+<span class="font-bold text-slate-900 dark:text-slate-100">4.7</span>
+<span class="text-slate-500">(54 reviews)</span>
+</div>
+</div>
+</div>
+</div>
+</aside>
+<!-- Map View Container -->
+<div class="relative flex-1 bg-slate-300 dark:bg-slate-950">
+<!-- Map Background (Placeholder Image) -->
+<div class="absolute inset-0 w-full h-full bg-cover bg-center map-grayscale opacity-40 dark:opacity-20" data-alt="Monochrome dark street map with grid patterns" data-location="San Francisco" style="background-image: url('https://lh3.googleusercontent.com/aida-public/AB6AXuAD6csAfkGvdYug5xGNpaXmR8XalR25P2MXPF3T8uYl5o4b2sgB0jWW3S_mydiUyurPaDdW-vHqFKbmkxxPetC_nhe9HLESrLnaGJrPwy6aPdXBU3DBC3e_kkV536NLL-ffTgDZr3KaVxLWN41Z0E9bbzg265MIxTns-2BMEIbELeN0jtwCijqsbl1iFQszInEZKH-J0Z_T-LH722Uo10JwyJ5XPY9OWrmAgdIPFl1ND_IlH5-YxaSU3bth92SvE6Fn1pkCKhmPlXY8');">
+</div>
+<!-- Floating Search Bar -->
+<div class="absolute top-6 left-1/2 -translate-x-1/2 w-full max-w-[600px] px-4 md:px-0 z-50">
+<div class="flex items-center bg-background-light dark:bg-slate-900/90 backdrop-blur-xl rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 p-2">
+<div class="flex-1 flex items-center gap-3 px-3">
+<span class="material-symbols-outlined text-slate-400">search</span>
+<input class="w-full bg-transparent border-none focus:ring-0 text-sm placeholder:text-slate-500" placeholder="Search gear or location..." type="text"/>
+</div>
+<div class="h-8 w-px bg-slate-200 dark:bg-slate-800 mx-2"></div>
+<div class="flex items-center gap-3 px-3 min-w-[140px]">
+<span class="material-symbols-outlined text-slate-400">calendar_month</span>
+<span class="text-sm font-medium text-slate-600 dark:text-slate-300">Dates</span>
+</div>
+<button class="bg-primary hover:bg-primary/90 text-white rounded-xl h-10 px-6 text-sm font-bold flex items-center gap-2">
+<span>Search</span>
+</button>
+</div>
+</div>
+<!-- Map Pins (Static Positions) -->
+<!-- Pin 1 -->
+<div class="absolute top-[35%] left-[45%] group cursor-pointer">
+<div class="flex flex-col items-center">
+<div class="mb-1 hidden group-hover:block bg-background-dark text-white text-[10px] font-bold px-2 py-1 rounded-md shadow-lg whitespace-nowrap">
+                            Sony FX3 • $85
+                        </div>
+<div class="size-10 rounded-full bg-primary border-4 border-white dark:border-slate-800 shadow-xl flex items-center justify-center transform group-hover:scale-110 transition-transform">
+<span class="material-symbols-outlined text-white text-[20px]">videocam</span>
+</div>
+<div class="w-1 h-2 bg-primary"></div>
+</div>
+</div>
+<!-- Pin 2 -->
+<div class="absolute top-[55%] left-[60%] group cursor-pointer">
+<div class="flex flex-col items-center">
+<div class="mb-1 hidden group-hover:block bg-background-dark text-white text-[10px] font-bold px-2 py-1 rounded-md shadow-lg whitespace-nowrap">
+                            DJ Controller • $60
+                        </div>
+<div class="size-10 rounded-full bg-slate-900 border-4 border-white dark:border-slate-800 shadow-xl flex items-center justify-center transform group-hover:scale-110 transition-transform">
+<span class="material-symbols-outlined text-white text-[20px]">equalizer</span>
+</div>
+<div class="w-1 h-2 bg-slate-900"></div>
+</div>
+</div>
+<!-- Pin 3 -->
+<div class="absolute top-[25%] left-[75%] group cursor-pointer">
+<div class="flex flex-col items-center">
+<div class="mb-1 hidden group-hover:block bg-background-dark text-white text-[10px] font-bold px-2 py-1 rounded-md shadow-lg whitespace-nowrap">
+                            TNF Tent • $35
+                        </div>
+<div class="size-10 rounded-full bg-slate-900 border-4 border-white dark:border-slate-800 shadow-xl flex items-center justify-center transform group-hover:scale-110 transition-transform">
+<span class="material-symbols-outlined text-white text-[20px]">camping</span>
+</div>
+<div class="w-1 h-2 bg-slate-900"></div>
+</div>
+</div>
+<!-- Pin 4 -->
+<div class="absolute top-[65%] left-[30%] group cursor-pointer">
+<div class="flex flex-col items-center">
+<div class="size-8 rounded-full bg-slate-900/50 backdrop-blur-md border-2 border-white/50 shadow-xl flex items-center justify-center transform group-hover:scale-110 transition-transform">
+<div class="size-2 rounded-full bg-white"></div>
+</div>
+</div>
+</div>
+<!-- Map Controls -->
+<div class="absolute bottom-8 right-8 flex flex-col gap-3">
+<div class="flex flex-col rounded-xl overflow-hidden shadow-2xl border border-slate-200 dark:border-slate-800">
+<button class="size-12 bg-background-light dark:bg-slate-900 flex items-center justify-center hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 border-b border-slate-200 dark:border-slate-800">
+<span class="material-symbols-outlined">add</span>
+</button>
+<button class="size-12 bg-background-light dark:bg-slate-900 flex items-center justify-center hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200">
+<span class="material-symbols-outlined">remove</span>
+</button>
+</div>
+<button class="size-12 bg-background-light dark:bg-slate-900 rounded-xl shadow-2xl border border-slate-200 dark:border-slate-800 flex items-center justify-center hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200">
+<span class="material-symbols-outlined">my_location</span>
+</button>
+</div>
+<!-- Legend / Map Style Toggle -->
+<div class="absolute bottom-8 left-8 p-3 rounded-xl bg-background-light dark:bg-slate-900/90 backdrop-blur-md border border-slate-200 dark:border-slate-800 shadow-2xl flex items-center gap-4">
+<div class="flex items-center gap-2">
+<div class="size-3 rounded-full bg-primary"></div>
+<span class="text-xs font-bold uppercase tracking-wider text-slate-500">Selected</span>
+</div>
+<div class="flex items-center gap-2">
+<div class="size-3 rounded-full bg-slate-900 border border-white/20"></div>
+<span class="text-xs font-bold uppercase tracking-wider text-slate-500">Available</span>
+</div>
+<div class="h-4 w-px bg-slate-300 dark:bg-slate-700"></div>
+<button class="text-xs font-bold text-primary">Change Map Style</button>
+</div>
+</div>
+</main>
+</div>
+</body></html>

@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Lexend:wght@100..900&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    colors: {
+                        "primary": "#137fec",
+                        "background-light": "#f6f7f8",
+                        "background-dark": "#101922",
+                    },
+                    fontFamily: {
+                        "display": ["Lexend", "sans-serif"]
+                    },
+                    borderRadius: {"DEFAULT": "0.5rem", "lg": "1rem", "xl": "1.5rem", "full": "9999px"},
+                },
+            },
+        }
+    </script>
+<style>
+        body { font-family: 'Lexend', sans-serif; }
+        .material-symbols-outlined { font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24; }
+    </style>
+</head>
+<body class="bg-background-light dark:bg-background-dark text-slate-900 dark:text-slate-100 min-h-screen">
+<!-- Top Navigation Bar -->
+<header class="border-b border-slate-200 dark:border-slate-800 bg-background-light dark:bg-background-dark sticky top-0 z-50">
+<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+<div class="flex items-center justify-between h-16">
+<div class="flex items-center gap-2">
+<div class="text-primary size-8">
+<a href="../index.html">
+<svg fill="none" viewbox="0 0 48 48" xmlns="http://www.w3.org/2000/svg">
+<path clip-rule="evenodd" d="M47.2426 24L24 47.2426L0.757355 24L24 0.757355L47.2426 24ZM12.2426 21H35.7574L24 9.24264L12.2426 21Z" fill="currentColor" fill-rule="evenodd"></path>
+</svg>
+</a>
+</div>
+<h1 class="text-xl font-bold tracking-tight">Gear2Go</h1>
+</div>
+<nav class="hidden md:flex items-center gap-8">
+<a class="text-sm font-medium hover:text-primary transition-colors" href="#">Explore</a>
+<a class="text-sm font-medium hover:text-primary transition-colors" href="#">My Bookings</a>
+<a class="text-sm font-medium hover:text-primary transition-colors" href="#">Support</a>
+</nav>
+<div class="flex items-center gap-4">
+<div class="size-9 rounded-full bg-slate-200 dark:bg-slate-800 bg-cover bg-center" data-alt="User profile placeholder" style="background-image: url('https://lh3.googleusercontent.com/aida-public/AB6AXuB4JQIsCsXdsHAanwq8raStXlDIWq0WEzGxEK949inM-1SaPuqbrf2SQYYxOv6Y88PK4pBOI3R31i-3KcRnJn-w-xKjeTNO-yejoRdpdurVItbT-QV3-xBZbUKp_nQk1epcGKQ7gKrQjYYha1m5yMz6A52jH-unuD4_vXkW-6IU4w-H0XqtbTtEpouiYsh60GxDCtHgcSPM7vLFi0RAOrAZxx_p3FHkdlURNzQU7uWyXAYsPCixm74nLupjYSa5_y0HcWae06dk-1yB')"></div>
+</div>
+</div>
+</div>
+</header>
+<main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+<!-- Breadcrumbs -->
+<nav class="flex items-center gap-2 text-sm font-medium text-slate-500 dark:text-slate-400 mb-8">
+<a class="hover:text-primary" href="search-results.html">Search</a>
+<span class="material-symbols-outlined text-xs">chevron_right</span>
+<a class="hover:text-primary" href="product-detail.html">Item Details</a>
+<span class="material-symbols-outlined text-xs">chevron_right</span>
+<span class="text-slate-900 dark:text-slate-100">Checkout</span>
+</nav>
+<header class="mb-10">
+<h2 class="text-4xl font-black tracking-tight mb-2">Checkout</h2>
+<p class="text-slate-500 dark:text-slate-400">Review your gear rental details and complete your booking.</p>
+</header>
+<div class="grid grid-cols-1 lg:grid-cols-12 gap-12">
+<!-- Left Column: Booking Details & Payment -->
+<div class="lg:col-span-7 space-y-10">
+<!-- Section: Booking Dates -->
+<section>
+<div class="flex items-center gap-2 mb-6">
+<span class="material-symbols-outlined text-primary">calendar_today</span>
+<h3 class="text-xl font-bold">Booking Details</h3>
+</div>
+<div class="bg-slate-100 dark:bg-slate-800/50 p-6 rounded-xl border border-slate-200 dark:border-slate-800">
+<div class="flex flex-col md:flex-row gap-8">
+<!-- Calendar Component Inspired UI -->
+<div class="flex-1">
+<p class="text-sm font-semibold text-slate-500 dark:text-slate-400 mb-4 uppercase tracking-wider">Select Rental Period</p>
+<div class="bg-white dark:bg-slate-900 rounded-lg p-4 border border-slate-200 dark:border-slate-800 shadow-sm">
+<div class="flex items-center justify-between mb-4">
+<button class="p-1 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-full transition-colors">
+<span class="material-symbols-outlined">chevron_left</span>
+</button>
+<p class="font-bold text-sm">October 2023</p>
+<button class="p-1 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-full transition-colors">
+<span class="material-symbols-outlined">chevron_right</span>
+</button>
+</div>
+<div class="grid grid-cols-7 text-center text-[10px] font-bold text-slate-400 mb-2">
+<div>S</div><div>M</div><div>T</div><div>W</div><div>T</div><div>F</div><div>S</div>
+</div>
+<div class="grid grid-cols-7 gap-1">
+<!-- Placeholder Days -->
+<div class="h-8 flex items-center justify-center text-xs opacity-20">28</div>
+<div class="h-8 flex items-center justify-center text-xs opacity-20">29</div>
+<div class="h-8 flex items-center justify-center text-xs opacity-20">30</div>
+<div class="h-8 flex items-center justify-center text-xs">1</div>
+<div class="h-8 flex items-center justify-center text-xs">2</div>
+<div class="h-8 flex items-center justify-center text-xs">3</div>
+<div class="h-8 flex items-center justify-center text-xs">4</div>
+<div class="h-8 flex items-center justify-center text-xs bg-primary text-white rounded-l-full font-bold">5</div>
+<div class="h-8 flex items-center justify-center text-xs bg-primary/20 text-primary">6</div>
+<div class="h-8 flex items-center justify-center text-xs bg-primary/20 text-primary">7</div>
+<div class="h-8 flex items-center justify-center text-xs bg-primary/20 text-primary">8</div>
+<div class="h-8 flex items-center justify-center text-xs bg-primary/20 text-primary">9</div>
+<div class="h-8 flex items-center justify-center text-xs bg-primary/20 text-primary">10</div>
+<div class="h-8 flex items-center justify-center text-xs bg-primary text-white rounded-r-full font-bold">11</div>
+<div class="h-8 flex items-center justify-center text-xs">12</div>
+<div class="h-8 flex items-center justify-center text-xs">13</div>
+<div class="h-8 flex items-center justify-center text-xs">14</div>
+<!-- ... more days -->
+</div>
+</div>
+</div>
+<!-- Pickup Location -->
+<div class="flex-1 space-y-4">
+<div>
+<p class="text-sm font-semibold text-slate-500 dark:text-slate-400 mb-2 uppercase tracking-wider">Pickup Location</p>
+<div class="relative">
+<span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-slate-400">location_on</span>
+<select class="w-full pl-10 pr-4 py-3 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent appearance-none">
+<option>Main St. Downtown - Seattle, WA</option>
+<option>Airport North Hub - SeaTac</option>
+<option>Westside Rental Point</option>
+</select>
+</div>
+</div>
+<div>
+<p class="text-sm font-semibold text-slate-500 dark:text-slate-400 mb-2 uppercase tracking-wider">Estimated Pickup Time</p>
+<div class="relative">
+<span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-slate-400">schedule</span>
+<select class="w-full pl-10 pr-4 py-3 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent appearance-none">
+<option>10:00 AM</option>
+<option>12:00 PM</option>
+<option>02:00 PM</option>
+<option>04:00 PM</option>
+</select>
+</div>
+</div>
+</div>
+</div>
+</div>
+</section>
+<!-- Section: Payment Method -->
+<section>
+<div class="flex items-center gap-2 mb-6">
+<span class="material-symbols-outlined text-primary">payments</span>
+<h3 class="text-xl font-bold">Payment Method</h3>
+</div>
+<div class="space-y-4">
+<label class="flex items-center justify-between p-4 bg-white dark:bg-slate-800/50 border-2 border-primary rounded-xl cursor-pointer">
+<div class="flex items-center gap-4">
+<div class="bg-slate-100 dark:bg-slate-700 p-2 rounded">
+<span class="material-symbols-outlined text-slate-600 dark:text-slate-300">credit_card</span>
+</div>
+<div>
+<p class="font-bold">Credit Card</p>
+<p class="text-xs text-slate-500">Ending in 4242</p>
+</div>
+</div>
+<div class="size-5 rounded-full border-2 border-primary flex items-center justify-center">
+<div class="size-2.5 bg-primary rounded-full"></div>
+</div>
+</label>
+<label class="flex items-center justify-between p-4 bg-slate-100 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-800 rounded-xl cursor-pointer hover:border-slate-300 dark:hover:border-slate-700 transition-all">
+<div class="flex items-center gap-4">
+<div class="bg-slate-100 dark:bg-slate-700 p-2 rounded">
+<span class="material-symbols-outlined text-slate-600 dark:text-slate-300">account_balance_wallet</span>
+</div>
+<div>
+<p class="font-bold">Digital Wallet</p>
+<p class="text-xs text-slate-500">Apple Pay / Google Pay</p>
+</div>
+</div>
+<div class="size-5 rounded-full border-2 border-slate-300 dark:border-slate-600"></div>
+</label>
+</div>
+<div class="mt-6 grid grid-cols-2 gap-4">
+<div class="col-span-2">
+<label class="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase mb-1 block">Cardholder Name</label>
+<input class="w-full px-4 py-3 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg focus:ring-2 focus:ring-primary outline-none" placeholder="John Doe" type="text"/>
+</div>
+<div class="col-span-2 sm:col-span-1">
+<label class="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase mb-1 block">Card Number</label>
+<input class="w-full px-4 py-3 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg focus:ring-2 focus:ring-primary outline-none" placeholder="0000 0000 0000 0000" type="text"/>
+</div>
+<div class="col-span-1 sm:col-span-1 flex gap-4">
+<div class="flex-1">
+<label class="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase mb-1 block">Expiry</label>
+<input class="w-full px-4 py-3 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg focus:ring-2 focus:ring-primary outline-none" placeholder="MM/YY" type="text"/>
+</div>
+<div class="flex-1">
+<label class="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase mb-1 block">CVC</label>
+<input class="w-full px-4 py-3 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg focus:ring-2 focus:ring-primary outline-none" placeholder="123" type="text"/>
+</div>
+</div>
+</div>
+</section>
+</div>
+<!-- Right Column: Order Summary -->
+<div class="lg:col-span-5">
+<div class="bg-white dark:bg-slate-800/40 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 sticky top-24 shadow-sm">
+<h3 class="text-xl font-bold mb-6">Order Summary</h3>
+<!-- Item Card -->
+<div class="flex gap-4 mb-8 pb-6 border-b border-slate-200 dark:border-slate-800">
+<div class="size-24 rounded-lg bg-slate-100 dark:bg-slate-700 bg-cover bg-center shrink-0" data-alt="High-end professional camera gear" style="background-image: url('https://lh3.googleusercontent.com/aida-public/AB6AXuDqSkNX5XfPFJvbDXUJPWSERQ1UBGgByXw21QZaiBFB557GqVTR9LhDLYD6wa7l8E6TitJMEg3WyZUPFdIMfW9Rf-SIwWuRT0iibIqUcuz5mLGyN_Y3orQyy1uvPJTYKKuh7WduaBfPYhvy4L4W4okVlN3l3qPxgNAbsdPXi3YZ6FqzXbEV5OZk7JAbMTBfnQ79PbppPH6kdxywBjOWaQk1diClU8aGUhtaTnZ0ZxF2J2zyzwJcLJ95lAylhW1nBqXyyiAyBfLaV0n0')"></div>
+<div class="flex flex-col justify-center">
+<h4 class="font-bold text-lg">Sony Alpha a7 IV</h4>
+<p class="text-sm text-slate-500 dark:text-slate-400">Professional Mirrorless Camera</p>
+<div class="flex items-center gap-1 mt-1">
+<span class="material-symbols-outlined text-xs text-primary">star</span>
+<span class="text-xs font-semibold">4.9 (120 reviews)</span>
+</div>
+</div>
+</div>
+<!-- Price Breakdown -->
+<div class="space-y-4 mb-8">
+<div class="flex justify-between text-sm">
+<span class="text-slate-500 dark:text-slate-400">Rental Fee ($45.00 x 7 days)</span>
+<span class="font-medium">$315.00</span>
+</div>
+<div class="flex justify-between text-sm">
+<span class="text-slate-500 dark:text-slate-400">Security Deposit (Refundable)</span>
+<span class="font-medium">$50.00</span>
+</div>
+<div class="flex justify-between text-sm">
+<span class="text-slate-500 dark:text-slate-400">Service Fee</span>
+<span class="font-medium">$12.50</span>
+</div>
+<div class="flex justify-between text-sm">
+<span class="text-slate-500 dark:text-slate-400">Taxes &amp; Levies</span>
+<span class="font-medium">$24.80</span>
+</div>
+<div class="pt-4 border-t border-slate-200 dark:border-slate-800 flex justify-between items-end">
+<div>
+<p class="text-sm font-bold text-slate-500 dark:text-slate-400">Total Amount</p>
+<p class="text-xs text-primary font-medium">Includes all taxes</p>
+</div>
+<span class="text-3xl font-black tracking-tight">$402.30</span>
+</div>
+</div>
+<!-- Prominent Button -->
+<button class="w-full bg-primary hover:bg-primary/90 text-white font-bold py-4 rounded-xl shadow-lg shadow-primary/20 transition-all active:scale-[0.98] flex items-center justify-center gap-2">
+<span>Confirm &amp; Pay Securely</span>
+<span class="material-symbols-outlined">lock</span>
+</button>
+<p class="text-center text-[10px] text-slate-400 dark:text-slate-500 mt-6 uppercase tracking-widest font-bold">
+                        Secure SSL Encryption • Cancel up to 24h before
+                    </p>
+</div>
+</div>
+</div>
+</main>
+<footer class="mt-20 border-t border-slate-200 dark:border-slate-800 py-12 bg-slate-50 dark:bg-slate-900/50">
+<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+<div class="flex flex-col md:flex-row justify-between items-center gap-8">
+<div class="flex items-center gap-2 opacity-50 grayscale">
+<div class="size-6">
+<svg fill="none" viewbox="0 0 48 48" xmlns="http://www.w3.org/2000/svg">
+<path clip-rule="evenodd" d="M47.2426 24L24 47.2426L0.757355 24L24 0.757355L47.2426 24ZM12.2426 21H35.7574L24 9.24264L12.2426 21Z" fill="currentColor" fill-rule="evenodd"></path>
+</svg>
+</div>
+<span class="font-bold">Gear2Go</span>
+</div>
+<div class="flex gap-6 text-sm text-slate-500 dark:text-slate-400">
+<a class="hover:text-primary" href="#">Privacy Policy</a>
+<a class="hover:text-primary" href="#">Terms of Service</a>
+<a class="hover:text-primary" href="#">Cookie Policy</a>
+</div>
+<p class="text-sm text-slate-400">© 2023 Gear2Go. All rights reserved.</p>
+</div>
+</div>
+</footer>
+</body></html>

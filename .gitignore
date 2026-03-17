@@ -1,0 +1,13 @@
+.env
+.env.*
+!.env.example
+
+storage/mail.log
+public/assets/img/uploads/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+

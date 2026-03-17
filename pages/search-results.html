@@ -1,0 +1,453 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Gear2Go | Browse Gear</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Lexend:wght@300;400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    colors: {
+                        "primary": "#137fec",
+                        "background-light": "#f6f7f8",
+                        "background-dark": "#101922",
+                    },
+                    fontFamily: {
+                        "display": ["Lexend", "sans-serif"]
+                    },
+                    borderRadius: {"DEFAULT": "0.5rem", "lg": "1rem", "xl": "1.5rem", "full": "9999px"},
+                },
+            },
+        }
+    </script>
+<style>
+        body {
+            font-family: 'Lexend', sans-serif;
+        }
+        .custom-scrollbar::-webkit-scrollbar {
+            width: 4px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+            background: #283039;
+            border-radius: 10px;
+        }
+    </style>
+</head>
+<body class="bg-background-light dark:bg-background-dark text-slate-900 dark:text-slate-100 min-h-screen">
+<div class="relative flex min-h-screen w-full flex-col overflow-x-hidden">
+<!-- Header / TopNavBar -->
+<header class="sticky top-0 z-50 flex items-center justify-between border-b border-slate-200 dark:border-slate-800 bg-background-light/80 dark:bg-background-dark/80 backdrop-blur-md px-6 md:px-16 py-4">
+<div class="flex items-center gap-8">
+<div class="flex items-center gap-3">
+<div class="size-8 bg-primary rounded-lg flex items-center justify-center text-white">
+<span class="material-symbols-outlined text-2xl">grid_view</span>
+</div>
+<h2 class="text-xl font-bold tracking-tight">Gear2Go</h2>
+</div>
+<div class="hidden lg:flex items-center gap-2">
+<div class="relative group">
+<span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-primary transition-colors">search</span>
+<input class="w-80 bg-slate-100 dark:bg-slate-800 border-none rounded-xl pl-10 pr-4 py-2 text-sm focus:ring-2 focus:ring-primary outline-none transition-all" placeholder="Search gear nearby..." type="text" value="Surfboards"/>
+</div>
+</div>
+</div>
+<div class="flex items-center gap-6">
+<nav class="hidden md:flex items-center gap-6 text-sm font-medium">
+<a class="hover:text-primary transition-colors" href="../index.html">Browse</a>
+<a class="hover:text-primary transition-colors text-slate-500 dark:text-slate-400" href="user-profile.html">Rentals</a>
+<a class="hover:text-primary transition-colors text-slate-500 dark:text-slate-400" href="list-your-gear.html">List Gear</a>
+</nav>
+<div class="flex items-center gap-3">
+<button class="p-2 bg-slate-100 dark:bg-slate-800 rounded-xl hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors">
+<span class="material-symbols-outlined">shopping_cart</span>
+</button>
+<button class="p-2 bg-slate-100 dark:bg-slate-800 rounded-xl hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors">
+<span class="material-symbols-outlined">notifications</span>
+</button>
+<div class="size-10 rounded-full border-2 border-primary overflow-hidden">
+<img class="w-full h-full object-cover" data-alt="User profile avatar close up" src="https://lh3.googleusercontent.com/aida-public/AB6AXuA7XvqMJaiHeeB-XsL4NdFFqWuo0RBOlyRh9P7b5GNKzmqaUE-5lK51pr9BI5167h-i_w8pzqG2AqJwxzbd-0p8cC6rg_V9rTDDeDs-WpjgL6Ff9Ijah5FnOyujFpJznAilX9my9uVv2ENYxyFumSxg9uTtQ3M5sZNjmgdeGS9E7o-bjZJkHe4m2c2SUZEw5Ep3uPKsNK4fBrcXRF2l1PTMFB58WLsm4SqYABYEuB6Df2-LwzGzQZrrXOJAUEPUypIuIVbbPAjhnoFd"/>
+</div>
+</div>
+</div>
+</header>
+<main class="flex flex-1">
+<!-- Sidebar Filters -->
+<aside class="hidden lg:flex flex-col w-72 border-r border-slate-200 dark:border-slate-800 p-6 gap-8 overflow-y-auto max-h-[calc(100vh-80px)] sticky top-20">
+<div>
+<h3 class="font-semibold text-lg mb-4 flex items-center gap-2">
+<span class="material-symbols-outlined text-primary">tune</span> Filters
+                    </h3>
+<!-- Category Filter -->
+<div class="mb-6">
+<p class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-3">Category</p>
+<div class="flex flex-col gap-2">
+<label class="flex items-center gap-3 cursor-pointer group">
+<input checked="" class="rounded text-primary focus:ring-primary bg-slate-200 dark:bg-slate-700 border-none" type="checkbox"/>
+<span class="text-sm group-hover:text-primary transition-colors">Surfboards</span>
+</label>
+<label class="flex items-center gap-3 cursor-pointer group">
+<input class="rounded text-primary focus:ring-primary bg-slate-200 dark:bg-slate-700 border-none" type="checkbox"/>
+<span class="text-sm group-hover:text-primary transition-colors text-slate-500 dark:text-slate-400">Skis &amp; Snowboards</span>
+</label>
+<label class="flex items-center gap-3 cursor-pointer group">
+<input class="rounded text-primary focus:ring-primary bg-slate-200 dark:bg-slate-700 border-none" type="checkbox"/>
+<span class="text-sm group-hover:text-primary transition-colors text-slate-500 dark:text-slate-400">Mountain Bikes</span>
+</label>
+<label class="flex items-center gap-3 cursor-pointer group">
+<input class="rounded text-primary focus:ring-primary bg-slate-200 dark:bg-slate-700 border-none" type="checkbox"/>
+<span class="text-sm group-hover:text-primary transition-colors text-slate-500 dark:text-slate-400">Camping Gear</span>
+</label>
+</div>
+</div>
+<!-- Price Range -->
+<div class="mb-6">
+<p class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-3">Price Range (Daily)</p>
+<div class="px-2">
+<input class="w-full h-1 bg-slate-200 dark:bg-slate-700 rounded-lg appearance-none cursor-pointer accent-primary" type="range"/>
+<div class="flex justify-between mt-2">
+<span class="text-xs text-slate-400">$0</span>
+<span class="text-xs text-slate-400">$200+</span>
+</div>
+</div>
+</div>
+<!-- Distance -->
+<div class="mb-6">
+<p class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-3">Distance</p>
+<select class="w-full bg-slate-100 dark:bg-slate-800 border-none rounded-xl text-sm py-2 px-3 focus:ring-2 focus:ring-primary outline-none">
+<option>Within 5 miles</option>
+<option>Within 10 miles</option>
+<option selected="">Within 25 miles</option>
+<option>Anywhere</option>
+</select>
+</div>
+<!-- Rating -->
+<div class="mb-6">
+<p class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-3">Min. Rating</p>
+<div class="flex gap-1">
+<button class="flex-1 py-2 bg-slate-100 dark:bg-slate-800 rounded-lg text-primary"><span class="material-symbols-outlined text-sm">star</span></button>
+<button class="flex-1 py-2 bg-slate-100 dark:bg-slate-800 rounded-lg text-primary"><span class="material-symbols-outlined text-sm">star</span></button>
+<button class="flex-1 py-2 bg-slate-100 dark:bg-slate-800 rounded-lg text-primary"><span class="material-symbols-outlined text-sm">star</span></button>
+<button class="flex-1 py-2 bg-slate-100 dark:bg-slate-800 rounded-lg text-primary"><span class="material-symbols-outlined text-sm">star</span></button>
+<button class="flex-1 py-2 bg-slate-100 dark:bg-slate-800 rounded-lg text-slate-400"><span class="material-symbols-outlined text-sm">star</span></button>
+</div>
+</div>
+</div>
+<button class="mt-auto w-full py-3 bg-primary text-white font-bold rounded-xl hover:opacity-90 transition-opacity">
+                    Apply Filters
+                </button>
+</aside>
+<!-- Results Content -->
+<section class="flex-1 p-6 md:p-10 bg-slate-50 dark:bg-slate-900/50">
+<!-- Results Header -->
+<div class="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-8">
+<div>
+<div class="flex items-center gap-2 text-slate-400 text-sm mb-2">
+<a class="hover:text-primary" href="../index.html">Home</a>
+<span class="material-symbols-outlined text-xs">chevron_right</span>
+<span class="text-slate-900 dark:text-slate-100 font-medium">Search Results</span>
+</div>
+<h1 class="text-3xl font-bold">Surfboards in <span class="text-primary">Santa Monica</span></h1>
+<p class="text-slate-500 dark:text-slate-400 mt-1">128 items available near you</p>
+</div>
+<div class="flex items-center gap-3">
+<span class="text-sm text-slate-500">Sort by:</span>
+<select class="bg-white dark:bg-slate-800 border-none rounded-xl text-sm py-2 px-4 shadow-sm focus:ring-2 focus:ring-primary">
+<option>Recommended</option>
+<option>Price: Low to High</option>
+<option>Price: High to Low</option>
+<option>Newest First</option>
+</select>
+</div>
+</div>
+<!-- Quick Filter Tags -->
+<div class="flex flex-wrap gap-2 mb-8">
+<div class="flex items-center gap-2 bg-primary/10 text-primary px-4 py-1.5 rounded-full text-sm font-medium border border-primary/20">
+                        Surfboards <button class="material-symbols-outlined text-sm leading-none">close</button>
+</div>
+<div class="flex items-center gap-2 bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-300 px-4 py-1.5 rounded-full text-sm font-medium hover:bg-slate-300 dark:hover:bg-slate-700 cursor-pointer">
+                        Wetsuits <span class="material-symbols-outlined text-sm">add</span>
+</div>
+<div class="flex items-center gap-2 bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-300 px-4 py-1.5 rounded-full text-sm font-medium hover:bg-slate-300 dark:hover:bg-slate-700 cursor-pointer">
+                        Beginner <span class="material-symbols-outlined text-sm">add</span>
+</div>
+<div class="flex items-center gap-2 bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-300 px-4 py-1.5 rounded-full text-sm font-medium hover:bg-slate-300 dark:hover:bg-slate-700 cursor-pointer">
+                        Longboards <span class="material-symbols-outlined text-sm">add</span>
+</div>
+</div>
+<!-- Product Grid -->
+<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+<!-- Card 1 -->
+<div class="bg-white dark:bg-slate-800 rounded-xl overflow-hidden shadow-sm hover:shadow-xl transition-all group">
+<div class="relative h-64 overflow-hidden">
+<img class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500" data-alt="Blue performance surfboard leaning on beach" src="https://lh3.googleusercontent.com/aida-public/AB6AXuDRmSf1Wgcqpy2lbh-PixKKqtfSwC-n-qwGgxSB4NzV8i6NO58TZnYbqToMsqGEjStQ5fm7ZO_TTEkwlXbp8__PKZJZ5j-UzQ52y3TRMtr2k0OCUcDSEUDDCTFkPIz2QEiQIxffTcVDwu9HNlrMAt8xwRbSYpgl62ZzHhPH9YEdt9UwzWga0kuBq_lpTqLvLBwwd1jtWXsDw9xhSpbzwxOZAEoohXkX_FneECS6QXOK_nQxjuTw99TYbVCyXulY_MHgK3krwsjn7lHx"/>
+<button class="absolute top-3 right-3 p-2 bg-white/20 backdrop-blur-md rounded-full text-white hover:bg-white/40 transition-colors">
+<span class="material-symbols-outlined leading-none">favorite</span>
+</button>
+<div class="absolute bottom-3 left-3 px-2 py-1 bg-white dark:bg-slate-900 rounded-lg text-xs font-bold text-primary">
+                                PRO RATED
+                            </div>
+</div>
+<div class="p-4">
+<div class="flex justify-between items-start mb-1">
+<h3 class="font-bold text-lg">JS Industries Monsta 8</h3>
+<div class="flex items-center gap-1 text-amber-400">
+<span class="material-symbols-outlined text-sm fill-1">star</span>
+<span class="text-xs font-bold text-slate-900 dark:text-slate-100">4.9</span>
+</div>
+</div>
+<p class="text-slate-500 text-sm mb-4">6'2" Performance Shortboard</p>
+<div class="flex items-center gap-2 mb-4">
+<span class="material-symbols-outlined text-slate-400 text-sm">location_on</span>
+<span class="text-xs text-slate-400">0.8 miles away • Santa Monica</span>
+</div>
+<div class="flex items-center justify-between border-t border-slate-100 dark:border-slate-700 pt-4">
+<div>
+<span class="text-xl font-bold">$45</span>
+<span class="text-slate-400 text-sm">/ day</span>
+</div>
+<a href="product-detail.html">
+<button class="px-4 py-2 bg-primary text-white rounded-lg text-sm font-bold hover:brightness-110">Rent Now</button>
+</a>
+</div>
+</div>
+</div>
+<!-- Card 2 -->
+<div class="bg-white dark:bg-slate-800 rounded-xl overflow-hidden shadow-sm hover:shadow-xl transition-all group">
+<div class="relative h-64 overflow-hidden">
+<img class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500" data-alt="Yellow longboard surfboard on grass" src="https://lh3.googleusercontent.com/aida-public/AB6AXuDFu9x830sQcnJdy3ybNFgdU7N3b7njd52hmJ4cu3Oud9Ggyu6Fb5UekhSOncv6jY4fY1lQydCDQoawpkTDYcmCVxMoDIa1HxpqPgNZVlsTaHVq8S2hpqmzvNOB6_qhiqk6KKjayONZnuyp0bpXhHRysriQj7rl--R1s_gfYaVKT6quXqDfPOFEhKJy-IrPgHvjqoHhaQgvehL1-kxFXt3qe6I8d2qcmhvs9QTTZnAGVcrwbCvu6XvV7DKXqthGk2zwNGK0mVI5lA93"/>
+<button class="absolute top-3 right-3 p-2 bg-white/20 backdrop-blur-md rounded-full text-white hover:bg-white/40 transition-colors">
+<span class="material-symbols-outlined leading-none">favorite</span>
+</button>
+</div>
+<div class="p-4">
+<div class="flex justify-between items-start mb-1">
+<h3 class="font-bold text-lg">Wavestorm Classic</h3>
+<div class="flex items-center gap-1 text-amber-400">
+<span class="material-symbols-outlined text-sm fill-1">star</span>
+<span class="text-xs font-bold text-slate-900 dark:text-slate-100">4.7</span>
+</div>
+</div>
+<p class="text-slate-500 text-sm mb-4">8' Soft Top Beginner Board</p>
+<div class="flex items-center gap-2 mb-4">
+<span class="material-symbols-outlined text-slate-400 text-sm">location_on</span>
+<span class="text-xs text-slate-400">1.2 miles away • Venice</span>
+</div>
+<div class="flex items-center justify-between border-t border-slate-100 dark:border-slate-700 pt-4">
+<div>
+<span class="text-xl font-bold">$25</span>
+<span class="text-slate-400 text-sm">/ day</span>
+</div>
+<button class="px-4 py-2 bg-primary text-white rounded-lg text-sm font-bold hover:brightness-110">Rent Now</button>
+</div>
+</div>
+</div>
+<!-- Card 3 -->
+<div class="bg-white dark:bg-slate-800 rounded-xl overflow-hidden shadow-sm hover:shadow-xl transition-all group">
+<div class="relative h-64 overflow-hidden">
+<img class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500" data-alt="Mountain bike on a forest trail" src="https://lh3.googleusercontent.com/aida-public/AB6AXuCiM2Ak3wtXGHz7MwWtuYK_xEp27lwWyCCwDnIcpADO6gCoKlVv6zRe9Vp2w1cJusSaGJKJN1yP2XWbVWePPDWINFRV7H_bfZFEtiMeKlXRkxxq9FTfGLrhZw07azqLf2grl-aeKRT2OKO7fBzXRoAOSme2re6UoIc60amHStKyEpD1NXpuDFcuEGe9LIoI8MWPK4YR2Z1HBjO7DO7EEqNBw4vorhGQ_7_BxR4DG1Ld9ls6j1vsXFjBDzS-afjHerIb8WATfW1PsWeu"/>
+<button class="absolute top-3 right-3 p-2 bg-white/20 backdrop-blur-md rounded-full text-white hover:bg-white/40 transition-colors">
+<span class="material-symbols-outlined leading-none">favorite</span>
+</button>
+<div class="absolute top-3 left-3 px-2 py-1 bg-red-500 rounded-lg text-xs font-bold text-white uppercase">
+                                Hot Deal
+                            </div>
+</div>
+<div class="p-4">
+<div class="flex justify-between items-start mb-1">
+<h3 class="font-bold text-lg">Specialized Stumpjumper</h3>
+<div class="flex items-center gap-1 text-amber-400">
+<span class="material-symbols-outlined text-sm fill-1">star</span>
+<span class="text-xs font-bold text-slate-900 dark:text-slate-100">5.0</span>
+</div>
+</div>
+<p class="text-slate-500 text-sm mb-4">Full Suspension Mountain Bike</p>
+<div class="flex items-center gap-2 mb-4">
+<span class="material-symbols-outlined text-slate-400 text-sm">location_on</span>
+<span class="text-xs text-slate-400">3.5 miles away • Malibu</span>
+</div>
+<div class="flex items-center justify-between border-t border-slate-100 dark:border-slate-700 pt-4">
+<div>
+<span class="text-xl font-bold text-red-500">$55</span>
+<span class="text-slate-400 text-sm line-through ml-1">$75</span>
+</div>
+<button class="px-4 py-2 bg-primary text-white rounded-lg text-sm font-bold hover:brightness-110">Rent Now</button>
+</div>
+</div>
+</div>
+<!-- Card 4 -->
+<div class="bg-white dark:bg-slate-800 rounded-xl overflow-hidden shadow-sm hover:shadow-xl transition-all group">
+<div class="relative h-64 overflow-hidden">
+<img class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500" data-alt="Skis leaning against a snowy lodge wall" src="https://lh3.googleusercontent.com/aida-public/AB6AXuAbUY6R9Gso3ADZgo_zl6GFAHSbi-2TpN2J7y27Wcq0CNzmEQeXunvQAkLP5qkDwWPWhXreivyR6lLMLl5dlRnHY4M2biQjFsPDZXIyb2N5h618VOgAPMYJNqxw4pqd3r6x9UnZRUpIGy2XQPhb2BdqdaF8QkzKMPz-jQtgF3j1Nbnh_Vx9HpFkA3glN9kJsx1OD1y_sxVkgACn1gRatv0OERWzJlvK2lmfm8qWKTa-MkI0mv6Nf75cZCUoC_qIFUCqCbgamucQy8Ly"/>
+<button class="absolute top-3 right-3 p-2 bg-white/20 backdrop-blur-md rounded-full text-white hover:bg-white/40 transition-colors">
+<span class="material-symbols-outlined leading-none">favorite</span>
+</button>
+</div>
+<div class="p-4">
+<div class="flex justify-between items-start mb-1">
+<h3 class="font-bold text-lg">Rossignol Soul 7 HD</h3>
+<div class="flex items-center gap-1 text-amber-400">
+<span class="material-symbols-outlined text-sm fill-1">star</span>
+<span class="text-xs font-bold text-slate-900 dark:text-slate-100">4.8</span>
+</div>
+</div>
+<p class="text-slate-500 text-sm mb-4">All-Mountain Powder Skis</p>
+<div class="flex items-center gap-2 mb-4">
+<span class="material-symbols-outlined text-slate-400 text-sm">location_on</span>
+<span class="text-xs text-slate-400">15 miles away • Highland</span>
+</div>
+<div class="flex items-center justify-between border-t border-slate-100 dark:border-slate-700 pt-4">
+<div>
+<span class="text-xl font-bold">$60</span>
+<span class="text-slate-400 text-sm">/ day</span>
+</div>
+<button class="px-4 py-2 bg-primary text-white rounded-lg text-sm font-bold hover:brightness-110">Rent Now</button>
+</div>
+</div>
+</div>
+<!-- Additional Grid Items (Simulation) -->
+<div class="bg-white dark:bg-slate-800 rounded-xl overflow-hidden shadow-sm hover:shadow-xl transition-all group">
+<div class="relative h-64 overflow-hidden">
+<img class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500" data-alt="Inflatable stand up paddle board on water" src="https://lh3.googleusercontent.com/aida-public/AB6AXuCMn6mqqgBPtbtVN57s2ji1cCUsxG_lFyQUKsMF6LAZFHaJ8Afdr4KQHlPyZXh1OeZ6i52XhLTtoZB20wj0yX4XAJAsBFSZTDNBYK95bpa7asp6XVsEGrtDN0WSauVKoHW9YokmWfSfXChuvFfTthG5z0PBg1F_jYekLmuFE3kQMouBFeRleyQxwND8Fi-DcCB-KgCovLIjNcfG2Y9xSca_r3MsTCRMw7m4rogw3iNyYJgg0_2eHUjeppjsLik0K_X2sWo3W9aHgzGE"/>
+<button class="absolute top-3 right-3 p-2 bg-white/20 backdrop-blur-md rounded-full text-white hover:bg-white/40 transition-colors">
+<span class="material-symbols-outlined leading-none">favorite</span>
+</button>
+</div>
+<div class="p-4">
+<div class="flex justify-between items-start mb-1">
+<h3 class="font-bold text-lg">Red Paddle Co iSUP</h3>
+<div class="flex items-center gap-1 text-amber-400">
+<span class="material-symbols-outlined text-sm fill-1">star</span>
+<span class="text-xs font-bold text-slate-900 dark:text-slate-100">4.9</span>
+</div>
+</div>
+<p class="text-slate-500 text-sm mb-4">10'6" Inflatable Paddleboard</p>
+<div class="flex items-center gap-2 mb-4">
+<span class="material-symbols-outlined text-slate-400 text-sm">location_on</span>
+<span class="text-xs text-slate-400">0.5 miles away • Santa Monica</span>
+</div>
+<div class="flex items-center justify-between border-t border-slate-100 dark:border-slate-700 pt-4">
+<div>
+<span class="text-xl font-bold">$35</span>
+<span class="text-slate-400 text-sm">/ day</span>
+</div>
+<button class="px-4 py-2 bg-primary text-white rounded-lg text-sm font-bold hover:brightness-110">Rent Now</button>
+</div>
+</div>
+</div>
+<!-- Map Integration Card -->
+<div class="lg:col-span-2 xl:col-span-2 bg-white dark:bg-slate-800 rounded-xl overflow-hidden shadow-sm flex flex-col min-h-[400px]">
+<div class="relative flex-1 bg-slate-200 dark:bg-slate-700">
+<div class="absolute inset-0 flex items-center justify-center opacity-40">
+<span class="material-symbols-outlined text-6xl">map</span>
+</div>
+<!-- Mock map UI -->
+<div class="absolute inset-0 bg-gradient-to-br from-slate-200 to-slate-300 dark:from-slate-700 dark:to-slate-800" data-location="Santa Monica" style=""></div>
+<div class="absolute top-1/2 left-1/3 size-8 bg-primary/20 rounded-full flex items-center justify-center animate-pulse">
+<div class="size-3 bg-primary rounded-full ring-2 ring-white"></div>
+</div>
+<div class="absolute top-1/4 right-1/4 size-8 bg-primary/20 rounded-full flex items-center justify-center">
+<div class="size-3 bg-primary rounded-full ring-2 ring-white"></div>
+</div>
+<div class="absolute bottom-1/3 left-1/2 size-8 bg-primary/20 rounded-full flex items-center justify-center">
+<div class="size-3 bg-primary rounded-full ring-2 ring-white"></div>
+</div>
+</div>
+<div class="p-6">
+<div class="flex justify-between items-center">
+<div>
+<h3 class="font-bold text-lg">Browse by Map</h3>
+<p class="text-slate-500 text-sm">See exactly where gear is located</p>
+</div>
+<button class="px-6 py-2 bg-background-dark dark:bg-background-light text-white dark:text-background-dark font-bold rounded-xl hover:opacity-90 transition-opacity">
+                                    Expand Map
+                                </button>
+</div>
+</div>
+</div>
+</div>
+<!-- Pagination -->
+<div class="mt-16 flex items-center justify-center gap-2">
+<button class="size-10 flex items-center justify-center rounded-xl bg-white dark:bg-slate-800 shadow-sm hover:bg-slate-50 text-slate-500">
+<span class="material-symbols-outlined">chevron_left</span>
+</button>
+<button class="size-10 flex items-center justify-center rounded-xl bg-primary text-white font-bold shadow-md">1</button>
+<button class="size-10 flex items-center justify-center rounded-xl bg-white dark:bg-slate-800 shadow-sm hover:bg-slate-50 font-medium">2</button>
+<button class="size-10 flex items-center justify-center rounded-xl bg-white dark:bg-slate-800 shadow-sm hover:bg-slate-50 font-medium">3</button>
+<span class="px-2 text-slate-400">...</span>
+<button class="size-10 flex items-center justify-center rounded-xl bg-white dark:bg-slate-800 shadow-sm hover:bg-slate-50 font-medium">12</button>
+<button class="size-10 flex items-center justify-center rounded-xl bg-white dark:bg-slate-800 shadow-sm hover:bg-slate-50 text-slate-500">
+<span class="material-symbols-outlined">chevron_right</span>
+</button>
+</div>
+</section>
+</main>
+<!-- Footer -->
+<footer class="border-t border-slate-200 dark:border-slate-800 py-12 px-6 md:px-16 bg-background-light dark:bg-background-dark">
+<div class="max-w-7xl mx-auto flex flex-col md:flex-row justify-between gap-12">
+<div class="max-w-xs">
+<div class="flex items-center gap-2 mb-6">
+<div class="size-6 bg-primary rounded flex items-center justify-center text-white">
+<span class="material-symbols-outlined text-sm">grid_view</span>
+</div>
+<h2 class="text-lg font-bold tracking-tight">Gear2Go</h2>
+</div>
+<p class="text-slate-500 dark:text-slate-400 text-sm leading-relaxed mb-6">
+                        The world's leading community-driven gear sharing marketplace. Rent professional equipment from locals or list your own and start earning.
+                    </p>
+<div class="flex gap-4">
+<a class="text-slate-400 hover:text-primary transition-colors" href="#"><span class="material-symbols-outlined">public</span></a>
+<a class="text-slate-400 hover:text-primary transition-colors" href="#"><span class="material-symbols-outlined">mail</span></a>
+<a class="text-slate-400 hover:text-primary transition-colors" href="#"><span class="material-symbols-outlined">chat_bubble</span></a>
+</div>
+</div>
+<div class="grid grid-cols-2 sm:grid-cols-3 gap-8">
+<div>
+<h4 class="font-bold mb-4 text-sm uppercase tracking-widest text-slate-500">Explore</h4>
+<ul class="space-y-3 text-sm text-slate-600 dark:text-slate-400">
+<li><a class="hover:text-primary transition-colors" href="#">Browse Gear</a></li>
+<li><a class="hover:text-primary transition-colors" href="#">Popular Cities</a></li>
+<li><a class="hover:text-primary transition-colors" href="#">New Arrivals</a></li>
+</ul>
+</div>
+<div>
+<h4 class="font-bold mb-4 text-sm uppercase tracking-widest text-slate-500">Host</h4>
+<ul class="space-y-3 text-sm text-slate-600 dark:text-slate-400">
+<li><a class="hover:text-primary transition-colors" href="#">List your Gear</a></li>
+<li><a class="hover:text-primary transition-colors" href="#">Insurance Policy</a></li>
+<li><a class="hover:text-primary transition-colors" href="#">Earnings Calculator</a></li>
+</ul>
+</div>
+<div>
+<h4 class="font-bold mb-4 text-sm uppercase tracking-widest text-slate-500">Support</h4>
+<ul class="space-y-3 text-sm text-slate-600 dark:text-slate-400">
+<li><a class="hover:text-primary transition-colors" href="#">Help Center</a></li>
+<li><a class="hover:text-primary transition-colors" href="#">Safety Rules</a></li>
+<li><a class="hover:text-primary transition-colors" href="#">Contact Us</a></li>
+</ul>
+</div>
+</div>
+</div>
+<div class="max-w-7xl mx-auto border-t border-slate-200 dark:border-slate-800 mt-12 pt-8 flex flex-col md:flex-row justify-between items-center gap-4 text-xs text-slate-400">
+<p>© 2024 Gear2Go. All rights reserved.</p>
+<div class="flex gap-6">
+<a class="hover:text-primary" href="#">Privacy Policy</a>
+<a class="hover:text-primary" href="#">Terms of Service</a>
+<a class="hover:text-primary" href="#">Cookie Settings</a>
+</div>
+</div>
+</footer>
+<!-- Mobile Filter FAB -->
+<button class="lg:hidden fixed bottom-6 left-1/2 -translate-x-1/2 flex items-center gap-2 bg-background-dark dark:bg-background-light text-white dark:text-background-dark px-6 py-3 rounded-full font-bold shadow-2xl z-40">
+<span class="material-symbols-outlined">tune</span> Filters
+        </button>
+</div>
+</body></html>
