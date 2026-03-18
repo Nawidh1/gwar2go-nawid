@@ -3,6 +3,7 @@ declare(strict_types=1);
 ?>
 <!DOCTYPE html>
 <html class="dark" lang="en"><head>
+    <base href="<?= htmlspecialchars(g2g_base_url()) ?>"/>
     <meta charset="utf-8"/>
     <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
     <title>Login & Register | Gear2Go</title>
@@ -28,21 +29,12 @@ declare(strict_types=1);
     <style>body{font-family:'Lexend',sans-serif}</style>
 </head>
 <body class="bg-background-light dark:bg-background-dark text-slate-900 dark:text-slate-100 min-h-screen flex flex-col">
-<header class="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 px-6 md:px-20 py-4 bg-background-light dark:bg-background-dark sticky top-0 z-50">
-    <a href="/" class="flex items-center gap-3">
-        <div class="text-primary">
-            <svg class="w-8 h-8" fill="none" viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg">
-                <path clip-rule="evenodd" d="M47.2426 24L24 47.2426L0.757355 24L24 0.757355L47.2426 24ZM12.2426 21H35.7574L24 9.24264L12.2426 21Z" fill="currentColor" fill-rule="evenodd"></path>
-            </svg>
-        </div>
-        <h1 class="text-xl font-bold tracking-tight">Gear2Go</h1>
-    </a>
-    <nav class="hidden md:flex items-center gap-8">
-        <a class="text-sm font-medium hover:text-primary transition-colors" href="/">Rent Gear</a>
-        <a class="text-sm font-medium hover:text-primary transition-colors" href="/map">About</a>
-        <a class="text-sm font-bold text-primary px-4 py-2 bg-primary/10 rounded-lg hover:bg-primary/20 transition-colors" href="/list-your-gear">Become a Lender</a>
-    </nav>
-</header>
+<?php
+$header_title = 'Login & register';
+$header_show_search = false;
+$header_active = '';
+require __DIR__ . '/partials/header.php';
+?>
 
 <main class="flex-1 flex items-center justify-center p-6 md:p-12">
     <div class="w-full max-w-md">
@@ -59,7 +51,7 @@ declare(strict_types=1);
             <p class="text-slate-500 dark:text-slate-400">Use your email & password.</p>
         </div>
 
-        <form class="space-y-4" method="post" action="/auth/login">
+        <form class="space-y-4" method="post" action="auth/login">
             <div class="space-y-2">
                 <label class="text-sm font-semibold block px-1">Email</label>
                 <input name="email" class="w-full px-4 py-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 focus:ring-2 focus:ring-primary outline-none" type="email" required/>
@@ -78,7 +70,7 @@ declare(strict_types=1);
             <p class="text-slate-500 dark:text-slate-400 text-sm">Create an account (email confirmation required).</p>
         </div>
 
-        <form class="space-y-4" method="post" action="/auth/register">
+        <form class="space-y-4" method="post" action="auth/register">
             <div class="space-y-2">
                 <label class="text-sm font-semibold block px-1">Display name</label>
                 <input name="display_name" class="w-full px-4 py-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 focus:ring-2 focus:ring-primary outline-none" type="text" placeholder="Your name"/>
@@ -95,8 +87,8 @@ declare(strict_types=1);
         </form>
 
         <div class="mt-8 flex gap-3">
-            <a href="/" class="flex-1 text-center py-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 font-bold">Back Home</a>
-            <a href="/search" class="flex-1 text-center py-3 rounded-xl bg-primary text-white font-bold">Browse</a>
+            <a href="" class="flex-1 text-center py-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 font-bold">Back Home</a>
+            <a href="search" class="flex-1 text-center py-3 rounded-xl bg-primary text-white font-bold">Browse</a>
         </div>
     </div>
 </main>

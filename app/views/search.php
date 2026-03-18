@@ -5,6 +5,7 @@ $flash = flash_get();
 ?>
 <!DOCTYPE html>
 <html class="dark" lang="en"><head>
+    <base href="<?= htmlspecialchars(g2g_base_url()) ?>"/>
     <meta charset="utf-8"/>
     <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
     <title>Gear2Go | Browse Gear</title>
@@ -18,8 +19,8 @@ $flash = flash_get();
                 extend: {
                     colors: {
                         "primary": "#137fec",
-                        "background-light": "#f6f7f8",
-                        "background-dark": "#101922",
+                        "background-light": "#ffffff",
+                        "background-dark": "#0a0a0a",
                     },
                     fontFamily: { "display": ["Lexend", "sans-serif"] },
                     borderRadius: {"DEFAULT": "0.5rem", "lg": "1rem", "xl": "1.5rem", "full": "9999px"},
@@ -36,38 +37,14 @@ $flash = flash_get();
 </head>
 <body class="bg-background-light dark:bg-background-dark text-slate-900 dark:text-slate-100 min-h-screen">
 <div class="relative flex min-h-screen w-full flex-col overflow-x-hidden">
-    <header class="sticky top-0 z-50 flex items-center justify-between border-b border-slate-200 dark:border-slate-800 bg-background-light/80 dark:bg-background-dark/80 backdrop-blur-md px-6 md:px-16 py-4">
-        <div class="flex items-center gap-8">
-            <a href="/" class="flex items-center gap-3">
-                <div class="size-8 bg-primary rounded-lg flex items-center justify-center text-white">
-                    <span class="material-symbols-outlined text-2xl">grid_view</span>
-                </div>
-                <h2 class="text-xl font-bold tracking-tight">Gear2Go</h2>
-            </a>
-            <div class="hidden lg:flex items-center gap-2">
-                <form class="relative group" action="/search" method="get">
-                    <span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-primary transition-colors">search</span>
-                    <input name="q" class="w-80 bg-slate-100 dark:bg-slate-800 border-none rounded-xl pl-10 pr-4 py-2 text-sm focus:ring-2 focus:ring-primary outline-none transition-all" placeholder="Search gear nearby..." type="text" value="<?= htmlspecialchars((string)$q) ?>"/>
-                    <?php if (!empty($category)): ?>
-                        <input type="hidden" name="category" value="<?= htmlspecialchars((string)$category) ?>"/>
-                    <?php endif; ?>
-                </form>
-            </div>
-        </div>
-        <div class="flex items-center gap-6">
-            <nav class="hidden md:flex items-center gap-6 text-sm font-medium">
-                <a class="hover:text-primary transition-colors" href="/">Browse</a>
-                <a class="hover:text-primary transition-colors text-slate-500 dark:text-slate-400" href="/profile">Rentals</a>
-                <a class="hover:text-primary transition-colors text-slate-500 dark:text-slate-400" href="/list-your-gear">List Gear</a>
-                <a class="hover:text-primary transition-colors text-slate-500 dark:text-slate-400" href="/map">Map</a>
-            </nav>
-            <div class="flex items-center gap-3">
-                <a href="/login" class="p-2 bg-slate-100 dark:bg-slate-800 rounded-xl hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors" title="Account">
-                    <span class="material-symbols-outlined">person</span>
-                </a>
-            </div>
-        </div>
-    </header>
+    <?php
+    $header_title = 'Browse gear';
+    $header_show_search = true;
+    $header_search_action = 'search';
+    $header_search_value = (string)($q ?? '');
+    $header_active = 'search';
+    require __DIR__ . '/partials/header.php';
+    ?>
 
     <?php if ($flash): ?>
         <div class="px-6 md:px-16 mt-6">
@@ -87,8 +64,12 @@ $flash = flash_get();
 
                 <div class="mb-6">
                     <p class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-3">Category</p>
-                    <form action="/search" method="get" class="space-y-2">
+                    <form action="search" method="get" class="space-y-2">
                         <input type="hidden" name="q" value="<?= htmlspecialchars((string)$q) ?>"/>
+                        <label class="flex items-center gap-3 cursor-pointer group">
+                            <input class="rounded text-primary focus:ring-primary bg-slate-200 dark:bg-slate-700 border-none" type="radio" name="category" value="" <?= ($category ?? '') === '' ? 'checked' : '' ?>/>
+                            <span class="text-sm font-semibold group-hover:text-primary transition-colors">All categories</span>
+                        </label>
                         <?php foreach (['Watersport','Wintersport','Fiets','Balsport','Overige','Transport & Bagage'] as $cat): ?>
                             <label class="flex items-center gap-3 cursor-pointer group">
                                 <input class="rounded text-primary focus:ring-primary bg-slate-200 dark:bg-slate-700 border-none" type="radio" name="category" value="<?= htmlspecialchars($cat) ?>" <?= $category === $cat ? 'checked' : '' ?>/>
@@ -105,7 +86,7 @@ $flash = flash_get();
             <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-8">
                 <div>
                     <div class="flex items-center gap-2 text-slate-400 text-sm mb-2">
-                        <a class="hover:text-primary" href="/">Home</a>
+                        <a class="hover:text-primary" href="">Home</a>
                         <span class="material-symbols-outlined text-xs">chevron_right</span>
                         <span class="text-slate-900 dark:text-slate-100 font-medium">Search Results</span>
                     </div>
@@ -148,7 +129,7 @@ $flash = flash_get();
                                     <span class="text-xl font-bold">$<?= htmlspecialchars((string)($l['price_per_day'] ?? '')) ?></span>
                                     <span class="text-slate-400 text-sm">/ day</span>
                                 </div>
-                                <a href="/listing?id=<?= urlencode((string)($l['id'] ?? '')) ?>">
+                                <a href="listing?id=<?= urlencode((string)($l['id'] ?? '')) ?>">
                                     <button class="px-4 py-2 bg-primary text-white rounded-lg text-sm font-bold hover:brightness-110">View</button>
                                 </a>
                             </div>

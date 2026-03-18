@@ -1,0 +1,2 @@
+# Prefer index.php so users land in the live app (redirect → public/)
+DirectoryIndex index.php index.html

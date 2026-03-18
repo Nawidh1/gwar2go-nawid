@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+require_once __DIR__ . '/../helpers/url.php';
+
 function session_start_once(array $config): void
 {
     if (session_status() === PHP_SESSION_ACTIVE) {
@@ -26,7 +28,7 @@ function auth_user_id(): ?string
 function auth_require_login(): void
 {
     if (!auth_user_id()) {
-        header('Location: /login');
+        header('Location: ' . g2g_u('/login'));
         exit;
     }
 }

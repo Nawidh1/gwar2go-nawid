@@ -2,10 +2,13 @@
 declare(strict_types=1);
 
 $flash = flash_get();
+$logged_in = $logged_in ?? false;
+$categories = ['Watersport', 'Wintersport', 'Fiets', 'Balsport', 'Overige', 'Transport & Bagage'];
 ?>
 <!DOCTYPE html>
 <html class="dark" lang="en">
 <head>
+    <base href="<?= htmlspecialchars(g2g_base_url()) ?>"/>
     <meta charset="utf-8"/>
     <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
     <title>Gear2Go | Rent Sports Gear</title>
@@ -42,27 +45,14 @@ $flash = flash_get();
     </style>
 </head>
 <body class="bg-background-light dark:bg-background-dark text-slate-900 dark:text-slate-100 antialiased">
-<header class="sticky top-0 z-50 w-full border-b border-slate-200 dark:border-slate-800 bg-background-light/80 dark:bg-background-dark/80 backdrop-blur-md">
-    <div class="max-w-7xl mx-auto px-6 h-20 flex items-center justify-between gap-8">
-        <a href="/" class="flex items-center gap-2 shrink-0">
-            <div class="bg-slate-900 dark:bg-slate-100 text-white dark:text-black p-1.5 rounded-lg">
-                <span class="material-symbols-outlined block text-2xl">grid_view</span>
-            </div>
-            <h1 class="text-xl font-extrabold tracking-tight">Gear2Go</h1>
-        </a>
-        <div class="flex-1 max-w-2xl hidden md:block">
-            <form class="relative group" action="/search" method="get">
-                <span class="material-symbols-outlined absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-primary transition-colors">search</span>
-                <input name="q" class="w-full bg-slate-100 dark:bg-slate-900 border-none rounded-full py-3 pl-12 pr-4 focus:ring-2 focus:ring-primary text-sm transition-all" placeholder="Search for surfboards, bikes, skis..." type="text"/>
-            </form>
-        </div>
-        <div class="flex items-center gap-4 shrink-0">
-            <a href="/list-your-gear" class="hidden lg:block text-sm font-semibold hover:text-primary transition-colors">Become a host</a>
-            <a href="/login" class="px-5 py-2.5 text-sm font-semibold border border-slate-200 dark:border-slate-800 rounded-full hover:bg-slate-100 dark:hover:bg-slate-900 transition-colors">Login</a>
-            <a href="/login" class="px-5 py-2.5 text-sm font-semibold bg-slate-900 dark:bg-slate-100 text-white dark:text-black rounded-full hover:opacity-90 transition-opacity">Register</a>
-        </div>
-    </div>
-</header>
+<?php
+$header_title = null;
+$header_show_search = true;
+$header_search_action = 'search';
+$header_search_value = '';
+$header_active = 'home';
+require __DIR__ . '/partials/header.php';
+?>
 
 <?php if ($flash): ?>
     <div class="max-w-7xl mx-auto px-6 mt-6">
@@ -88,9 +78,29 @@ $flash = flash_get();
                     <span class="material-symbols-outlined absolute left-4 top-1/2 -translate-y-1/2 text-slate-400">location_on</span>
                     <input class="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl py-4 pl-12 pr-4 focus:ring-2 focus:ring-primary shadow-xl shadow-black/5" placeholder="Near Los Angeles, CA" type="text"/>
                 </div>
-                <a href="/search" class="w-full sm:w-auto">
+                <a href="search" class="w-full sm:w-auto">
                     <button class="w-full px-8 py-4 bg-primary text-white font-bold rounded-xl shadow-lg shadow-primary/25 hover:scale-105 transition-transform">Explore</button>
                 </a>
+            </div>
+        </div>
+    </section>
+
+    <section class="px-6 py-12 border-y border-slate-100 dark:border-slate-900 bg-slate-50/50 dark:bg-slate-900/20">
+        <div class="max-w-7xl mx-auto">
+            <h3 class="text-sm font-bold uppercase tracking-widest text-slate-500 mb-6 text-center">Browse by category</h3>
+            <div class="flex gap-6 md:justify-center overflow-x-auto pb-2 custom-scrollbar">
+                <?php
+                $catIcons = ['Watersport' => 'surfing', 'Wintersport' => 'downhill_skiing', 'Fiets' => 'pedal_bike', 'Balsport' => 'sports_basketball', 'Overige' => 'fitness_center', 'Transport & Bagage' => 'luggage'];
+                foreach ($categories as $cat):
+                    $icon = $catIcons[$cat] ?? 'category';
+                ?>
+                <a href="search?category=<?= urlencode($cat) ?>" class="flex flex-col items-center gap-3 shrink-0 group min-w-[88px]">
+                    <div class="w-14 h-14 rounded-2xl flex items-center justify-center border border-slate-200 dark:border-slate-800 bg-white dark:bg-background-dark group-hover:border-primary group-hover:text-primary transition-all shadow-sm">
+                        <span class="material-symbols-outlined text-2xl"><?= htmlspecialchars($icon) ?></span>
+                    </div>
+                    <span class="text-xs font-bold uppercase tracking-widest text-slate-500 group-hover:text-primary transition-colors text-center max-w-[100px] leading-tight"><?= htmlspecialchars($cat) ?></span>
+                </a>
+                <?php endforeach; ?>
             </div>
         </div>
     </section>
@@ -101,7 +111,7 @@ $flash = flash_get();
                 <h3 class="text-3xl font-bold tracking-tight">Top Rated Equipment</h3>
                 <p class="text-slate-500 mt-2">The most popular gear available for rent today.</p>
             </div>
-            <a href="/search" class="text-sm font-bold flex items-center gap-2 hover:text-primary transition-colors">
+            <a href="search" class="text-sm font-bold flex items-center gap-2 hover:text-primary transition-colors">
                 View all <span class="material-symbols-outlined text-lg">arrow_forward</span>
             </a>
         </div>
@@ -137,7 +147,7 @@ $flash = flash_get();
                             </p>
                             <div class="mt-auto pt-4 flex items-center justify-between">
                                 <div class="text-lg font-black">$<?= htmlspecialchars((string)($l['price_per_day'] ?? '')) ?><span class="text-slate-500 font-normal text-sm">/day</span></div>
-                                <a href="/listing?id=<?= urlencode((string)($l['id'] ?? '')) ?>">
+                                <a href="listing?id=<?= urlencode((string)($l['id'] ?? '')) ?>">
                                     <button class="px-4 py-2 bg-slate-900 dark:bg-slate-100 text-white dark:text-black rounded-lg font-bold text-sm hover:opacity-90 transition-opacity">View Details</button>
                                 </a>
                             </div>

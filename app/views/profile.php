@@ -5,15 +5,33 @@ $flash = flash_get();
 $user = $user ?? null;
 $user_listings = $user_listings ?? [];
 $reviews = $reviews ?? [];
+$is_self = $is_self ?? false;
+$can_review = $can_review ?? false;
+$is_admin = $is_admin ?? false;
+
+$listingCount = is_array($user_listings) ? count($user_listings) : 0;
+$reviewCount = is_array($reviews) ? count($reviews) : 0;
+$emailVerified = $user && !empty($user['email_verified_at']);
+$locationText = '';
+if (!empty($user_listings) && is_array($user_listings)) {
+    $locationText = (string) ($user_listings[0]['location_text'] ?? '');
+}
+$initials = '';
+if ($user && !empty($user['display_name'])) {
+    $parts = preg_split('/\s+/', trim((string) $user['display_name'])) ?: [];
+    $initials = strtoupper(substr((string)($parts[0] ?? ''), 0, 1) . substr((string)($parts[1] ?? ''), 0, 1));
+    $initials = trim($initials) !== '' ? $initials : strtoupper(substr((string) $user['display_name'], 0, 2));
+}
 ?>
 <!DOCTYPE html>
 <html class="dark" lang="en"><head>
+    <base href="<?= htmlspecialchars(g2g_base_url()) ?>"/>
     <meta charset="utf-8"/>
     <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
     <title>User Profile | Gear2Go</title>
     <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
     <link href="https://fonts.googleapis.com/css2?family=Lexend:wght@300;400;500;600;700&display=swap" rel="stylesheet"/>
-    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght@100..700,0..1&display=swap" rel="stylesheet"/>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0,0"/>
     <script id="tailwind-config">
         tailwind.config = {
             darkMode: "class",
@@ -21,8 +39,8 @@ $reviews = $reviews ?? [];
                 extend: {
                     colors: {
                         "primary": "#137fec",
-                        "background-light": "#f6f7f8",
-                        "background-dark": "#101922",
+                        "background-light": "#ffffff",
+                        "background-dark": "#0a0a0a",
                     },
                     fontFamily: { "display": ["Lexend"] },
                     borderRadius: {"DEFAULT": "0.5rem", "lg": "1rem", "xl": "1.5rem", "full": "9999px"},
@@ -32,28 +50,28 @@ $reviews = $reviews ?? [];
     </script>
     <style>
         body { font-family: 'Lexend', sans-serif; }
-        .material-symbols-outlined { font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24; }
+        .material-symbols-outlined{
+            font-family: "Material Symbols Outlined";
+            font-variation-settings: "FILL" 0, "wght" 400, "GRAD" 0, "opsz" 24;
+            -webkit-font-feature-settings: "liga";
+        }
         .fill-icon { font-variation-settings: 'FILL' 1; }
     </style>
 </head>
-<body class="bg-background-light dark:bg-background-dark text-slate-900 dark:text-slate-100 antialiased">
+<body class="bg-background-light dark:bg-[#0b1220] text-slate-900 dark:text-slate-100 antialiased">
 <div class="relative flex min-h-screen w-full flex-col overflow-x-hidden">
-    <header class="sticky top-0 z-50 w-full border-b border-slate-200 dark:border-slate-800 bg-background-light/80 dark:bg-background-dark/80 backdrop-blur-md px-4 md:px-10 py-3">
-        <div class="max-w-7xl mx-auto flex items-center justify-between gap-4">
-            <a href="/" class="flex items-center gap-2 text-primary">
-                <span class="material-symbols-outlined text-3xl font-bold">handyman</span>
-                <h2 class="text-slate-900 dark:text-white text-xl font-bold leading-tight tracking-tight">Gear2Go</h2>
-            </a>
-            <div class="flex items-center gap-3">
-                <a href="/search" class="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm font-semibold">Browse</a>
-                <a href="/map" class="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm font-semibold">Map</a>
-            </div>
-        </div>
-    </header>
+    <?php
+    $header_title = 'Profile';
+    $header_show_search = true;
+    $header_search_action = 'search';
+    $header_search_value = '';
+    $header_active = '';
+    require __DIR__ . '/partials/header.php';
+    ?>
 
     <main class="flex-1 w-full max-w-7xl mx-auto px-4 md:px-10 py-8">
         <?php if ($flash): ?>
-            <div class="mb-6 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/50 px-4 py-3 text-sm">
+            <div class="mb-6 rounded-xl border border-slate-200 dark:border-slate-800 bg-white/70 dark:bg-slate-900/50 backdrop-blur px-4 py-3 text-sm">
                 <span class="font-semibold"><?= htmlspecialchars((string)($flash['type'] ?? 'info')) ?></span>
                 <span class="ml-2"><?= htmlspecialchars((string)($flash['message'] ?? '')) ?></span>
             </div>
@@ -66,60 +84,210 @@ $reviews = $reviews ?? [];
             </div>
         <?php else: ?>
             <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
-                <aside class="lg:col-span-4">
-                    <div class="bg-white dark:bg-slate-900 rounded-xl p-6 border border-slate-200 dark:border-slate-800 shadow-sm">
-                        <h1 class="text-2xl font-bold"><?= htmlspecialchars((string)$user['display_name']) ?></h1>
-                        <p class="text-slate-500 dark:text-slate-400 text-sm mt-1"><?= htmlspecialchars((string)$user['email']) ?></p>
-                        <div class="mt-4 text-xs text-slate-500 dark:text-slate-400">
-                            Verified: <?= empty($user['email_verified_at']) ? 'no' : 'yes' ?>
+                <aside class="lg:col-span-4 space-y-6">
+                    <div class="rounded-3xl border border-slate-200/70 dark:border-slate-800 bg-white/70 dark:bg-slate-900/50 backdrop-blur p-6 shadow-xl shadow-black/5">
+                        <div class="flex items-center gap-4">
+                            <div class="h-16 w-16 rounded-2xl bg-gradient-to-br from-primary/30 to-slate-900/30 border border-slate-200/60 dark:border-slate-800 flex items-center justify-center text-lg font-black">
+                                <?= htmlspecialchars($initials !== '' ? $initials : 'G2') ?>
+                            </div>
+                            <div class="min-w-0">
+                                <div class="text-2xl font-black tracking-tight truncate"><?= htmlspecialchars((string)$user['display_name']) ?></div>
+                                <div class="text-sm text-slate-500 dark:text-slate-400">
+                                    <?= $is_self ? 'Your account' : 'Gear host' ?>
+                                </div>
+                            </div>
                         </div>
-                        <div class="mt-6 flex gap-3">
-                            <a href="/list-your-gear" class="flex-1 text-center py-3 rounded-xl bg-primary text-white font-bold">List Gear</a>
-                            <a href="/inbox" class="flex-1 text-center py-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 font-bold">Inbox</a>
+
+                        <div class="mt-6 grid grid-cols-3 gap-3 text-center">
+                            <div class="rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/60 dark:border-slate-800 p-3">
+                                <div class="text-lg font-black"><?= (int)$listingCount ?></div>
+                                <div class="text-[10px] uppercase tracking-widest text-slate-500">Items</div>
+                            </div>
+                            <div class="rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/60 dark:border-slate-800 p-3">
+                                <div class="text-lg font-black"><?= (int)$reviewCount ?></div>
+                                <div class="text-[10px] uppercase tracking-widest text-slate-500">Reviews</div>
+                            </div>
+                            <div class="rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/60 dark:border-slate-800 p-3">
+                                <div class="text-lg font-black"><?= $emailVerified ? '✓' : '—' ?></div>
+                                <div class="text-[10px] uppercase tracking-widest text-slate-500">Verified</div>
+                            </div>
                         </div>
-                        <a href="/logout" class="mt-3 block w-full text-center py-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 font-bold">Logout</a>
+
+                        <div class="mt-6 space-y-3">
+                            <?php if ($is_self): ?>
+                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                    <a href="profile/edit" class="w-full text-center py-3 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 font-bold hover:border-primary transition-colors">Edit profile</a>
+                                    <a href="inbox" class="w-full text-center py-3 rounded-2xl bg-primary text-white font-bold hover:opacity-95 transition-opacity">Inbox</a>
+                                </div>
+                                <a href="list-your-gear" class="block w-full text-center py-3 rounded-2xl bg-slate-900 dark:bg-slate-100 text-white dark:text-black font-bold hover:opacity-95 transition-opacity">List gear</a>
+                                <?php if ($is_admin): ?>
+                                    <a href="admin" class="block w-full text-center py-3 rounded-2xl border border-primary/40 bg-primary/10 text-primary font-bold hover:bg-primary/15 transition-colors">Admin moderation</a>
+                                <?php endif; ?>
+                                <a href="logout" class="block w-full text-center py-3 rounded-2xl border border-slate-200 dark:border-slate-800 font-bold hover:border-primary transition-colors">Logout</a>
+                            <?php else: ?>
+                                <a href="#gear" class="block w-full text-center py-3 rounded-2xl bg-primary text-white font-bold hover:opacity-95 transition-opacity">Browse <?= htmlspecialchars((string)$user['display_name']) ?>’s gear</a>
+                                <a href="search" class="block w-full text-center py-3 rounded-2xl border border-slate-200 dark:border-slate-800 font-bold hover:border-primary transition-colors">Browse all gear</a>
+                                <div class="text-xs text-slate-500 dark:text-slate-400">
+                                    To contact this host, open an item and use <strong>Message the owner</strong>.
+                                </div>
+                            <?php endif; ?>
+                        </div>
+
+                        <div class="mt-8">
+                            <div class="text-xs font-bold uppercase tracking-widest text-slate-500 mb-3">Verifications</div>
+                            <div class="space-y-2">
+                                <div class="flex items-center justify-between rounded-2xl border border-slate-200/70 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/60 px-4 py-3">
+                                    <div class="flex items-center gap-2 text-sm font-semibold"><span class="material-symbols-outlined text-base">mail</span> Email verified</div>
+                                    <span class="text-sm font-bold <?= $emailVerified ? 'text-emerald-500' : 'text-slate-500' ?>"><?= $emailVerified ? 'Yes' : 'No' ?></span>
+                                </div>
+                                <div class="flex items-center justify-between rounded-2xl border border-slate-200/70 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/60 px-4 py-3">
+                                    <div class="flex items-center gap-2 text-sm font-semibold"><span class="material-symbols-outlined text-base">badge</span> ID verified</div>
+                                    <span class="text-sm font-bold text-slate-500">—</span>
+                                </div>
+                                <div class="flex items-center justify-between rounded-2xl border border-slate-200/70 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/60 px-4 py-3">
+                                    <div class="flex items-center gap-2 text-sm font-semibold"><span class="material-symbols-outlined text-base">call</span> Phone verified</div>
+                                    <span class="text-sm font-bold text-slate-500">—</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="rounded-3xl border border-slate-200/70 dark:border-slate-800 bg-white/70 dark:bg-slate-900/50 backdrop-blur p-6 shadow-xl shadow-black/5">
+                        <div class="flex items-center justify-between mb-4">
+                            <div class="text-xs font-bold uppercase tracking-widest text-slate-500">Location</div>
+                            <div class="text-xs text-slate-500"><?= htmlspecialchars($locationText !== '' ? $locationText : '—') ?></div>
+                        </div>
+                        <div class="aspect-[16/10] rounded-2xl border border-slate-200/70 dark:border-slate-800 bg-gradient-to-br from-slate-100 to-slate-200 dark:from-slate-900 dark:to-slate-800 overflow-hidden flex items-center justify-center">
+                            <div class="text-center">
+                                <div class="text-2xl font-black text-slate-500 dark:text-slate-300">MAP</div>
+                                <div class="text-xs text-slate-500 dark:text-slate-400">POC location card</div>
+                            </div>
+                        </div>
                     </div>
                 </aside>
 
-                <section class="lg:col-span-8 space-y-8">
-                    <div class="bg-white dark:bg-slate-900 rounded-xl p-6 border border-slate-200 dark:border-slate-800 shadow-sm">
-                        <h2 class="text-xl font-bold mb-4">My Listings</h2>
-                        <?php if (!$user_listings): ?>
-                            <p class="text-sm text-slate-500 dark:text-slate-400">No listings yet.</p>
-                        <?php else: ?>
-                            <div class="space-y-3">
-                                <?php foreach ($user_listings as $l): ?>
-                                    <a class="block rounded-xl border border-slate-200 dark:border-slate-800 p-4 hover:border-primary transition-colors" href="/listing?id=<?= urlencode((string)$l['id']) ?>">
-                                        <div class="flex items-center justify-between">
-                                            <div>
-                                                <div class="font-bold"><?= htmlspecialchars((string)$l['title']) ?></div>
-                                                <div class="text-xs text-slate-500 dark:text-slate-400 mt-1"><?= htmlspecialchars((string)$l['location_text']) ?></div>
-                                            </div>
-                                            <div class="text-right">
-                                                <div class="font-black">$<?= htmlspecialchars((string)$l['price_per_day']) ?><span class="text-xs text-slate-500 font-normal">/day</span></div>
-                                                <div class="text-[10px] uppercase tracking-widest text-slate-400 mt-1"><?= htmlspecialchars((string)$l['status']) ?></div>
-                                            </div>
-                                        </div>
-                                    </a>
-                                <?php endforeach; ?>
-                            </div>
-                        <?php endif; ?>
-                    </div>
+                <section class="lg:col-span-8 space-y-6">
+                    <div class="rounded-3xl border border-slate-200/70 dark:border-slate-800 bg-white/70 dark:bg-slate-900/50 backdrop-blur p-4 md:p-6 shadow-xl shadow-black/5">
+                        <div class="flex flex-wrap items-center gap-2 border-b border-slate-200/70 dark:border-slate-800 pb-4">
+                            <a href="#gear" class="px-4 py-2 rounded-full text-sm font-bold bg-primary/10 text-primary hover:bg-primary/15 transition-colors">Gear listed (<?= (int)$listingCount ?>)</a>
+                            <a href="#reviews" class="px-4 py-2 rounded-full text-sm font-bold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:text-primary transition-colors">Reviews (<?= (int)$reviewCount ?>)</a>
+                            <a href="#about" class="px-4 py-2 rounded-full text-sm font-bold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:text-primary transition-colors">About</a>
+                        </div>
 
-                    <div class="bg-white dark:bg-slate-900 rounded-xl p-6 border border-slate-200 dark:border-slate-800 shadow-sm">
-                        <h2 class="text-xl font-bold mb-4">Reviews</h2>
-                        <?php if (!$reviews): ?>
-                            <p class="text-sm text-slate-500 dark:text-slate-400">No approved reviews yet.</p>
-                        <?php else: ?>
-                            <div class="space-y-3">
-                                <?php foreach ($reviews as $r): ?>
-                                    <div class="rounded-xl border border-slate-200 dark:border-slate-800 p-4">
-                                        <div class="font-bold">Rating: <?= htmlspecialchars((string)$r['rating']) ?>/5</div>
-                                        <div class="text-sm text-slate-600 dark:text-slate-400 mt-1"><?= htmlspecialchars((string)$r['comment']) ?></div>
-                                    </div>
-                                <?php endforeach; ?>
+                        <div id="gear" class="pt-6">
+                            <div class="flex items-end justify-between gap-4 mb-6">
+                                <div>
+                                    <h2 class="text-2xl font-black tracking-tight"><?= $is_self ? 'Your gear' : 'Gear listed' ?></h2>
+                                    <p class="text-slate-500 dark:text-slate-400 text-sm mt-1">Only available items are visible to others.</p>
+                                </div>
+                                <a class="text-sm font-bold text-primary hover:underline" href="search">Browse marketplace</a>
                             </div>
-                        <?php endif; ?>
+
+                            <?php if (!$user_listings): ?>
+                                <div class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/60 p-6 text-slate-500 dark:text-slate-400">
+                                    No listings yet.
+                                </div>
+                            <?php else: ?>
+                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                                    <?php foreach ($user_listings as $l): ?>
+                                        <?php
+                                        $photos = [];
+                                        if (isset($l['photos'])) {
+                                            $decoded = json_decode((string)$l['photos'], true);
+                                            if (is_array($decoded)) {
+                                                $photos = $decoded;
+                                            }
+                                        }
+                                        $img = $photos[0] ?? null;
+                                        ?>
+                                        <a href="listing?id=<?= urlencode((string)$l['id']) ?>" class="group rounded-3xl border border-slate-200/70 dark:border-slate-800 bg-white dark:bg-slate-900/40 overflow-hidden hover:shadow-2xl hover:shadow-black/10 transition-all">
+                                            <div class="aspect-[16/10] bg-slate-100 dark:bg-slate-800 overflow-hidden">
+                                                <?php if ($img): ?>
+                                                    <img src="<?= htmlspecialchars((string)$img) ?>" alt="" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"/>
+                                                <?php else: ?>
+                                                    <div class="w-full h-full flex items-center justify-center text-slate-400 text-sm">No photo</div>
+                                                <?php endif; ?>
+                                            </div>
+                                            <div class="p-5">
+                                                <div class="flex items-start justify-between gap-3">
+                                                    <div class="min-w-0">
+                                                        <div class="font-black truncate"><?= htmlspecialchars((string)($l['title'] ?? '')) ?></div>
+                                                        <div class="text-xs text-slate-500 dark:text-slate-400 mt-1 flex items-center gap-1">
+                                                            <span class="material-symbols-outlined text-[16px]">location_on</span>
+                                                            <span class="truncate"><?= htmlspecialchars((string)($l['location_text'] ?? '')) ?></span>
+                                                        </div>
+                                                    </div>
+                                                    <div class="text-right shrink-0">
+                                                        <div class="font-black text-primary">$<?= htmlspecialchars((string)($l['price_per_day'] ?? '')) ?><span class="text-xs font-normal text-slate-500">/day</span></div>
+                                                        <div class="text-[10px] uppercase tracking-widest text-slate-400 mt-1"><?= htmlspecialchars((string)($l['status'] ?? '')) ?></div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </a>
+                                    <?php endforeach; ?>
+                                </div>
+                            <?php endif; ?>
+                        </div>
+
+                        <div id="reviews" class="pt-10">
+                            <div class="flex items-end justify-between gap-4 mb-6">
+                                <div>
+                                    <h2 class="text-2xl font-black tracking-tight">Reviews</h2>
+                                    <p class="text-slate-500 dark:text-slate-400 text-sm mt-1">Approved reviews show here.</p>
+                                </div>
+                            </div>
+
+                            <?php if ($can_review && $user): ?>
+                                <div class="rounded-3xl border border-slate-200/70 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/60 p-5 mb-6">
+                                    <h3 class="font-black mb-3">Leave a review</h3>
+                                    <form method="post" action="reviews/create" class="grid grid-cols-1 md:grid-cols-12 gap-3 items-start">
+                                        <input type="hidden" name="reviewed_user_id" value="<?= htmlspecialchars((string)$user['id']) ?>"/>
+                                        <div class="md:col-span-3">
+                                            <label class="text-xs font-bold uppercase tracking-widest text-slate-500 block mb-2">Rating</label>
+                                            <select name="rating" class="w-full rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-4 py-3" required>
+                                                <option value="">Select…</option>
+                                                <?php for ($i = 5; $i >= 1; $i--): ?>
+                                                    <option value="<?= $i ?>"><?= $i ?> stars</option>
+                                                <?php endfor; ?>
+                                            </select>
+                                        </div>
+                                        <div class="md:col-span-7">
+                                            <label class="text-xs font-bold uppercase tracking-widest text-slate-500 block mb-2">Comment</label>
+                                            <textarea name="comment" rows="2" class="w-full rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-4 py-3" required placeholder="Quick experience summary…"></textarea>
+                                            <div class="text-[11px] text-slate-500 mt-2">Appears after admin approval.</div>
+                                        </div>
+                                        <div class="md:col-span-2 md:pt-7">
+                                            <button type="submit" class="w-full bg-primary text-white font-black py-3 rounded-2xl hover:opacity-95 transition-opacity">Submit</button>
+                                        </div>
+                                    </form>
+                                </div>
+                            <?php endif; ?>
+
+                            <?php if (!$reviews): ?>
+                                <div class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/60 p-6 text-slate-500 dark:text-slate-400">
+                                    No approved reviews yet.
+                                </div>
+                            <?php else: ?>
+                                <div class="space-y-4">
+                                    <?php foreach ($reviews as $r): ?>
+                                        <div class="rounded-3xl border border-slate-200/70 dark:border-slate-800 bg-white dark:bg-slate-900/40 p-5">
+                                            <div class="flex items-center justify-between gap-4">
+                                                <div class="font-black">Rating <?= htmlspecialchars((string)$r['rating']) ?>/5</div>
+                                                <div class="text-xs text-slate-500"><?= htmlspecialchars((string)($r['created_at'] ?? '')) ?></div>
+                                            </div>
+                                            <div class="text-sm text-slate-700 dark:text-slate-300 mt-2"><?= htmlspecialchars((string)$r['comment']) ?></div>
+                                        </div>
+                                    <?php endforeach; ?>
+                                </div>
+                            <?php endif; ?>
+                        </div>
+
+                        <div id="about" class="pt-10">
+                            <h2 class="text-2xl font-black tracking-tight mb-3">About</h2>
+                            <div class="rounded-3xl border border-slate-200/70 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/60 p-6 text-slate-600 dark:text-slate-300">
+                                <p>This is a proof-of-concept profile page. In a next iteration we can add a bio, response rate, and verified badges from real checks.</p>
+                            </div>
+                        </div>
                     </div>
                 </section>
             </div>

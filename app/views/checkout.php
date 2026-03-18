@@ -3,6 +3,7 @@ declare(strict_types=1);
 ?>
 <!DOCTYPE html>
 <html class="dark" lang="en"><head>
+    <base href="<?= htmlspecialchars(g2g_base_url()) ?>"/>
     <meta charset="utf-8"/>
     <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
     <title>Checkout | Gear2Go</title>
@@ -31,24 +32,16 @@ declare(strict_types=1);
     </style>
 </head>
 <body class="bg-background-light dark:bg-background-dark text-slate-900 dark:text-slate-100 min-h-screen">
-<header class="border-b border-slate-200 dark:border-slate-800 bg-background-light dark:bg-background-dark sticky top-0 z-50">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div class="flex items-center justify-between h-16">
-            <a href="/" class="flex items-center gap-2">
-                <div class="text-primary size-8">
-                    <svg fill="none" viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg">
-                        <path clip-rule="evenodd" d="M47.2426 24L24 47.2426L0.757355 24L24 0.757355L47.2426 24ZM12.2426 21H35.7574L24 9.24264L12.2426 21Z" fill="currentColor" fill-rule="evenodd"></path>
-                    </svg>
-                </div>
-                <h1 class="text-xl font-bold tracking-tight">Gear2Go</h1>
-            </a>
-        </div>
-    </div>
-</header>
+<?php
+$header_title = 'Checkout';
+$header_show_search = false;
+$header_active = '';
+require __DIR__ . '/partials/header.php';
+?>
 
 <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
     <nav class="flex items-center gap-2 text-sm font-medium text-slate-500 dark:text-slate-400 mb-8">
-        <a class="hover:text-primary" href="/search">Search</a>
+        <a class="hover:text-primary" href="search">Search</a>
         <span class="material-symbols-outlined text-xs">chevron_right</span>
         <span class="text-slate-900 dark:text-slate-100">Checkout</span>
     </nav>

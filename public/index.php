@@ -6,6 +6,7 @@ $config = require __DIR__ . '/../app/config/config.php';
 
 require_once __DIR__ . '/../app/db/pdo.php';
 require_once __DIR__ . '/../app/auth/session.php';
+require_once __DIR__ . '/../app/auth/admin.php';
 require_once __DIR__ . '/../app/auth/password.php';
 require_once __DIR__ . '/../app/auth/tokens.php';
 require_once __DIR__ . '/../app/views/render.php';
@@ -15,7 +16,8 @@ require_once __DIR__ . '/../app/mail/mailer.php';
 session_start_once($config);
 
 $method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
-$path = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/';
+require_once __DIR__ . '/../app/helpers/url.php';
+$path = g2g_route_path();
 
 function route_is(string $path, string $expected): bool
 {
@@ -39,7 +41,8 @@ if (route_is($path, '/')) {
         $stmt = $pdo->query("select id, title, price_per_day, location_text, photos from listings where status = 'available' order by created_at desc limit 12");
         $listings = $stmt->fetchAll();
     }
-    view_render(__DIR__ . '/../app/views/home.php', ['config' => $config, 'listings' => $listings]);
+    $loggedIn = auth_user_id() !== null;
+    view_render(__DIR__ . '/../app/views/home.php', ['config' => $config, 'listings' => $listings, 'logged_in' => $loggedIn]);
     exit;
 }
 
@@ -73,9 +76,24 @@ if (route_is($path, '/listing')) {
     $id = (string) ($_GET['id'] ?? '');
     $listing = null;
     if ($pdo && $id !== '') {
-        $stmt = $pdo->prepare("select l.*, u.display_name from listings l join users u on u.id = l.owner_user_id where l.id = :id");
+        $stmt = $pdo->prepare("select l.*, u.display_name, u.id as owner_id from listings l join users u on u.id = l.owner_user_id where l.id = :id");
         $stmt->execute([':id' => $id]);
         $listing = $stmt->fetch() ?: null;
+        if ($listing && ($listing['status'] ?? '') !== 'available') {
+            $uid = auth_user_id();
+            $isOwner = $uid && (string) $listing['owner_user_id'] === (string) $uid;
+            $isAdm = false;
+            if ($uid) {
+                try {
+                    $isAdm = auth_is_admin(db_require($config), $config);
+                } catch (Throwable $e) {
+                    $isAdm = false;
+                }
+            }
+            if (!$isOwner && !$isAdm) {
+                $listing = null;
+            }
+        }
     }
     view_render(__DIR__ . '/../app/views/listing.php', ['config' => $config, 'listing' => $listing]);
     exit;
@@ -83,28 +101,56 @@ if (route_is($path, '/listing')) {
 
 if (route_is($path, '/messages/send') && $method === 'POST') {
     auth_require_login();
-    $pdo = db_connect($config);
+    $pdo = db_require($config);
     $listingId = (string)($_POST['listing_id'] ?? '');
     $body = trim((string)($_POST['body'] ?? ''));
     if ($listingId === '' || $body === '') {
         flash_set('error', 'Message cannot be empty.');
-        header('Location: /listing?id=' . urlencode($listingId));
+        header('Location: ' . g2g_u('/listing?id=' . urlencode($listingId)));
         exit;
     }
-    $stmt = $pdo->prepare('select owner_user_id from listings where id = :id');
+    $stmt = $pdo->prepare("select l.owner_user_id, l.status, l.title, u.email as owner_email, u.display_name as owner_name from listings l join users u on u.id = l.owner_user_id where l.id = :id");
     $stmt->execute([':id' => $listingId]);
-    $ownerId = $stmt->fetchColumn();
-    if (!$ownerId) {
+    $row = $stmt->fetch();
+    if (!$row) {
         flash_set('error', 'Listing not found.');
-        header('Location: /search');
+        header('Location: ' . g2g_u('/search'));
         exit;
     }
-    $fromId = (string)auth_user_id();
-    $toId = (string)$ownerId;
+    if ((string) ($row['status'] ?? '') !== 'available') {
+        flash_set('error', 'This listing is not available for messages yet.');
+        header('Location: ' . g2g_u('/listing?id=' . urlencode($listingId)));
+        exit;
+    }
+    $ownerId = $row['owner_user_id'];
+    $fromId = (string) auth_user_id();
+    $toId = (string) $ownerId;
+    if ($fromId === $toId) {
+        flash_set('error', 'You cannot message yourself.');
+        header('Location: ' . g2g_u('/listing?id=' . urlencode($listingId)));
+        exit;
+    }
     $pdo->prepare('insert into messages (listing_id, from_user_id, to_user_id, body) values (:lid, :from, :to, :body)')
         ->execute([':lid' => $listingId, ':from' => $fromId, ':to' => $toId, ':body' => $body]);
+
+    $ownerEmail = (string) ($row['owner_email'] ?? '');
+    if ($ownerEmail !== '') {
+        $fromStmt = $pdo->prepare('select display_name, email from users where id = :id');
+        $fromStmt->execute([':id' => $fromId]);
+        $fromUser = $fromStmt->fetch() ?: [];
+        $fromName = (string) ($fromUser['display_name'] ?? 'A renter');
+        $listingTitle = htmlspecialchars((string) ($row['title'] ?? 'Your listing'));
+        $snippet = htmlspecialchars(function_exists('mb_substr') ? mb_substr($body, 0, 200) : substr($body, 0, 200));
+        $inboxUrl = rtrim(g2g_base_url(), '/') . '/inbox';
+        $subject = 'Gear2Go: new message about ' . (string) ($row['title'] ?? 'listing');
+        $html = '<p>Hi ' . htmlspecialchars((string) ($row['owner_name'] ?? '')) . ',</p>'
+            . '<p><strong>' . htmlspecialchars($fromName) . '</strong> sent a message about <strong>' . $listingTitle . '</strong>:</p>'
+            . '<blockquote style="border-left:4px solid #137fec;padding-left:12px;margin:16px 0;">' . nl2br($snippet) . '</blockquote>'
+            . '<p><a href="' . htmlspecialchars($inboxUrl) . '">Open your inbox</a></p>';
+        mail_send($config, $ownerEmail, $subject, $html);
+    }
     flash_set('success', 'Message sent.');
-    header('Location: /listing?id=' . urlencode($listingId));
+    header('Location: ' . g2g_u('/listing?id=' . urlencode($listingId)));
     exit;
 }
 
@@ -131,7 +177,7 @@ if (route_is($path, '/login')) {
 
 if (route_is($path, '/inbox')) {
     auth_require_login();
-    $pdo = db_connect($config);
+    $pdo = db_require($config);
     $uid = (string)auth_user_id();
     $stmt = $pdo->prepare("
         select m.id, m.body, m.created_at,
@@ -152,19 +198,19 @@ if (route_is($path, '/inbox')) {
 }
 
 if (route_is($path, '/auth/register') && $method === 'POST') {
-    $pdo = db_connect($config);
+    $pdo = db_require($config);
     $email = strtolower(trim((string)($_POST['email'] ?? '')));
     $password = (string)($_POST['password'] ?? '');
     $displayName = trim((string)($_POST['display_name'] ?? ''));
 
     if ($email === '' || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
         flash_set('error', 'Invalid email address.');
-        header('Location: /login');
+        header('Location: ' . g2g_u('/login'));
         exit;
     }
     if (strlen($password) < 8) {
         flash_set('error', 'Password must be at least 8 characters.');
-        header('Location: /login');
+        header('Location: ' . g2g_u('/login'));
         exit;
     }
     if ($displayName === '') {
@@ -178,7 +224,7 @@ if (route_is($path, '/auth/register') && $method === 'POST') {
         $userId = (string)$stmt->fetchColumn();
     } catch (Throwable $e) {
         flash_set('error', 'Account already exists or DB error.');
-        header('Location: /login');
+        header('Location: ' . g2g_u('/login'));
         exit;
     }
 
@@ -188,22 +234,22 @@ if (route_is($path, '/auth/register') && $method === 'POST') {
     $pdo->prepare('insert into email_verifications (user_id, token_hash, expires_at) values (:uid, :th, :exp)')
         ->execute([':uid' => $userId, ':th' => $tokenHash, ':exp' => $expiresAt]);
 
-    $confirmUrl = $config['app_url'] . '/auth/confirm?token=' . urlencode($token);
+    $confirmUrl = rtrim(g2g_base_url(), '/') . '/auth/confirm?token=' . urlencode($token);
     $subject = 'Confirm your Gear2Go account';
     $body = '<p>Confirm your account by clicking this link:</p><p><a href="' . htmlspecialchars($confirmUrl) . '">' . htmlspecialchars($confirmUrl) . '</a></p>';
     mail_send($config, $email, $subject, $body);
 
     flash_set('success', 'Registration successful. Check your email (or storage/mail.log) for the confirmation link.');
-    header('Location: /login');
+    header('Location: ' . g2g_u('/login'));
     exit;
 }
 
 if (route_is($path, '/auth/confirm')) {
-    $pdo = db_connect($config);
+    $pdo = db_require($config);
     $token = (string)($_GET['token'] ?? '');
     if ($token === '') {
         flash_set('error', 'Missing token.');
-        header('Location: /login');
+        header('Location: ' . g2g_u('/login'));
         exit;
     }
     $th = token_hash($token);
@@ -212,13 +258,13 @@ if (route_is($path, '/auth/confirm')) {
     $row = $stmt->fetch();
     if (!$row) {
         flash_set('error', 'Invalid token.');
-        header('Location: /login');
+        header('Location: ' . g2g_u('/login'));
         exit;
     }
     $expiresAt = new DateTimeImmutable((string)$row['expires_at']);
     if ($expiresAt < new DateTimeImmutable()) {
         flash_set('error', 'Token expired.');
-        header('Location: /login');
+        header('Location: ' . g2g_u('/login'));
         exit;
     }
     $uid = (string)$row['user_id'];
@@ -226,12 +272,12 @@ if (route_is($path, '/auth/confirm')) {
     $pdo->prepare('delete from email_verifications where user_id = :uid')->execute([':uid' => $uid]);
 
     flash_set('success', 'Email confirmed. You can now log in.');
-    header('Location: /login');
+    header('Location: ' . g2g_u('/login'));
     exit;
 }
 
 if (route_is($path, '/auth/login') && $method === 'POST') {
-    $pdo = db_connect($config);
+    $pdo = db_require($config);
     $email = strtolower(trim((string)($_POST['email'] ?? '')));
     $password = (string)($_POST['password'] ?? '');
 
@@ -240,30 +286,30 @@ if (route_is($path, '/auth/login') && $method === 'POST') {
     $u = $stmt->fetch();
     if (!$u || !password_verify_bcrypt($password, (string)$u['password_hash'])) {
         flash_set('error', 'Invalid credentials.');
-        header('Location: /login');
+        header('Location: ' . g2g_u('/login'));
         exit;
     }
     if (empty($u['email_verified_at'])) {
         flash_set('error', 'Please confirm your email before logging in.');
-        header('Location: /login');
+        header('Location: ' . g2g_u('/login'));
         exit;
     }
 
     $_SESSION['user_id'] = (string)$u['id'];
     flash_set('success', 'Logged in.');
-    header('Location: /');
+    header('Location: ' . g2g_u('/'));
     exit;
 }
 
 if (route_is($path, '/logout')) {
     session_destroy();
-    header('Location: /');
+    header('Location: ' . g2g_u('/'));
     exit;
 }
 
 if (route_is($path, '/profile')) {
     auth_require_login();
-    $pdo = db_connect($config);
+    $pdo = db_require($config);
     $userId = (string)($_GET['user'] ?? '');
     if ($userId === '') {
         $userId = (string)auth_user_id();
@@ -278,7 +324,12 @@ if (route_is($path, '/profile')) {
         exit;
     }
 
-    $stmt = $pdo->prepare("select id, title, price_per_day, location_text, photos, status, created_at from listings where owner_user_id = :id order by created_at desc limit 100");
+    $viewerId = (string) auth_user_id();
+    if ($viewerId === (string) $userId) {
+        $stmt = $pdo->prepare("select id, title, price_per_day, location_text, photos, status, created_at from listings where owner_user_id = :id order by created_at desc limit 100");
+    } else {
+        $stmt = $pdo->prepare("select id, title, price_per_day, location_text, photos, status, created_at from listings where owner_user_id = :id and status = 'available' order by created_at desc limit 100");
+    }
     $stmt->execute([':id' => $userId]);
     $userListings = $stmt->fetchAll();
 
@@ -286,7 +337,88 @@ if (route_is($path, '/profile')) {
     $stmt->execute([':id' => $userId]);
     $reviews = $stmt->fetchAll();
 
-    view_render(__DIR__ . '/../app/views/profile.php', ['config' => $config, 'user' => $user, 'user_listings' => $userListings, 'reviews' => $reviews]);
+    $isSelf = $viewerId === (string) $user['id'];
+    $canReview = !$isSelf && $viewerId !== '';
+    $isAdmin = auth_is_admin($pdo, $config);
+
+    view_render(__DIR__ . '/../app/views/profile.php', [
+        'config' => $config,
+        'user' => $user,
+        'user_listings' => $userListings,
+        'reviews' => $reviews,
+        'is_self' => $isSelf,
+        'can_review' => $canReview,
+        'is_admin' => $isAdmin,
+    ]);
+    exit;
+}
+
+if (route_is($path, '/profile/edit')) {
+    auth_require_login();
+    $pdo = db_require($config);
+    $uid = (string) auth_user_id();
+    $stmt = $pdo->prepare('select id, email, display_name from users where id = :id');
+    $stmt->execute([':id' => $uid]);
+    $user = $stmt->fetch();
+    if (!$user) {
+        flash_set('error', 'User not found.');
+        header('Location: ' . g2g_u('/login'));
+        exit;
+    }
+    view_render(__DIR__ . '/../app/views/profile_edit.php', ['config' => $config, 'user' => $user]);
+    exit;
+}
+
+if (route_is($path, '/profile/update') && $method === 'POST') {
+    auth_require_login();
+    $pdo = db_require($config);
+    $displayName = trim((string) ($_POST['display_name'] ?? ''));
+    if ($displayName === '' || strlen($displayName) > 120) {
+        flash_set('error', 'Display name is required (max 120 characters).');
+        header('Location: ' . g2g_u('/profile/edit'));
+        exit;
+    }
+    $uid = (string) auth_user_id();
+    $pdo->prepare('update users set display_name = :n where id = :id')->execute([':n' => $displayName, ':id' => $uid]);
+    flash_set('success', 'Profile updated.');
+    header('Location: ' . g2g_u('/profile'));
+    exit;
+}
+
+if (route_is($path, '/reviews/create') && $method === 'POST') {
+    auth_require_login();
+    $pdo = db_require($config);
+    $reviewedId = (string) ($_POST['reviewed_user_id'] ?? '');
+    $rating = (int) ($_POST['rating'] ?? 0);
+    $comment = trim((string) ($_POST['comment'] ?? ''));
+    $reviewerId = (string) auth_user_id();
+    if ($reviewedId === '' || $reviewedId === $reviewerId) {
+        flash_set('error', 'Invalid review target.');
+        header('Location: ' . g2g_u('/profile'));
+        exit;
+    }
+    if ($rating < 1 || $rating > 5 || $comment === '' || strlen($comment) > 2000) {
+        flash_set('error', 'Rating 1–5 and a comment are required.');
+        header('Location: ' . g2g_u('/profile?user=' . urlencode($reviewedId)));
+        exit;
+    }
+    $chk = $pdo->prepare('select id from users where id = :id');
+    $chk->execute([':id' => $reviewedId]);
+    if (!$chk->fetch()) {
+        flash_set('error', 'User not found.');
+        header('Location: ' . g2g_u('/profile'));
+        exit;
+    }
+    try {
+        $pdo->prepare("insert into reviews (reviewer_user_id, reviewed_user_id, rating, comment, status) values (:r, :t, :rating, :c, 'pending')")
+            ->execute([':r' => $reviewerId, ':t' => $reviewedId, ':rating' => $rating, ':c' => $comment]);
+    } catch (Throwable $e) {
+        flash_set('error', 'Could not submit review (maybe you already reviewed this host).');
+        header('Location: ' . g2g_u('/profile?user=' . urlencode($reviewedId)));
+        exit;
+    }
+    flash_set('success', 'Review submitted. It will appear after admin approval.');
+    header('Location: ' . g2g_u('/profile?user=' . urlencode($reviewedId)));
     exit;
 }
 
@@ -298,7 +430,7 @@ if (route_is($path, '/list-your-gear')) {
 
 if (route_is($path, '/listings/create') && $method === 'POST') {
     auth_require_login();
-    $pdo = db_connect($config);
+    $pdo = db_require($config);
 
     $title = trim((string)($_POST['title'] ?? ''));
     $description = trim((string)($_POST['description'] ?? ''));
@@ -310,7 +442,7 @@ if (route_is($path, '/listings/create') && $method === 'POST') {
 
     if ($title === '' || $description === '' || $category === '' || $price === '' || $location === '') {
         flash_set('error', 'Please fill all required fields.');
-        header('Location: /list-your-gear');
+        header('Location: ' . g2g_u('/list-your-gear'));
         exit;
     }
 
@@ -341,7 +473,7 @@ if (route_is($path, '/listings/create') && $method === 'POST') {
 
     $ownerId = (string)auth_user_id();
     $stmt = $pdo->prepare("insert into listings (owner_user_id, title, description, category, price_per_day, location_text, lat, lng, photos, status)
-                           values (:uid, :t, :d, :c, :p, :loc, :lat, :lng, :photos::jsonb, 'available')
+                           values (:uid, :t, :d, :c, :p, :loc, :lat, :lng, :photos::jsonb, 'pending')
                            returning id");
     $stmt->execute([
         ':uid' => $ownerId,
@@ -356,8 +488,113 @@ if (route_is($path, '/listings/create') && $method === 'POST') {
     ]);
     $id = (string)$stmt->fetchColumn();
 
-    flash_set('success', 'Listing created.');
-    header('Location: /listing?id=' . urlencode($id));
+    flash_set('success', 'Listing submitted. It will appear in search once an admin approves it. You can view it below.');
+    header('Location: ' . g2g_u('/listing?id=' . urlencode($id)));
+    exit;
+}
+
+if (route_is($path, '/admin')) {
+    auth_require_login();
+    $pdo = db_require($config);
+    if (!auth_is_admin($pdo, $config)) {
+        http_response_code(403);
+        echo '403 Forbidden — add your email to ADMIN_EMAILS in .env';
+        exit;
+    }
+    $pendingListings = (int) $pdo->query("select count(*) from listings where status = 'pending'")->fetchColumn();
+    $pendingReviews = (int) $pdo->query("select count(*) from reviews where status = 'pending'")->fetchColumn();
+    view_render(__DIR__ . '/../app/views/admin_dashboard.php', [
+        'config' => $config,
+        'pending_listings' => $pendingListings,
+        'pending_reviews' => $pendingReviews,
+    ]);
+    exit;
+}
+
+if (route_is($path, '/admin/listings')) {
+    auth_require_login();
+    $pdo = db_require($config);
+    if (!auth_is_admin($pdo, $config)) {
+        http_response_code(403);
+        echo '403 Forbidden';
+        exit;
+    }
+    $stmt = $pdo->query("select l.id, l.title, l.category, l.created_at, u.email, u.display_name from listings l join users u on u.id = l.owner_user_id where l.status = 'pending' order by l.created_at desc");
+    $rows = $stmt->fetchAll();
+    view_render(__DIR__ . '/../app/views/admin_listings.php', ['config' => $config, 'rows' => $rows]);
+    exit;
+}
+
+if (route_is($path, '/admin/listings/approve') && $method === 'POST') {
+    auth_require_login();
+    $pdo = db_require($config);
+    if (!auth_is_admin($pdo, $config)) {
+        http_response_code(403);
+        exit;
+    }
+    $id = (string) ($_POST['listing_id'] ?? '');
+    $action = (string) ($_POST['action'] ?? 'approve');
+    if ($id === '') {
+        flash_set('error', 'Missing listing.');
+        header('Location: ' . g2g_u('/admin/listings'));
+        exit;
+    }
+    if ($action === 'reject') {
+        $pdo->prepare("update listings set status = 'rejected' where id = :id and status = 'pending'")->execute([':id' => $id]);
+        flash_set('success', 'Listing rejected.');
+    } else {
+        $pdo->prepare("update listings set status = 'available' where id = :id and status = 'pending'")->execute([':id' => $id]);
+        flash_set('success', 'Listing approved and is now visible.');
+    }
+    header('Location: ' . g2g_u('/admin/listings'));
+    exit;
+}
+
+if (route_is($path, '/admin/reviews')) {
+    auth_require_login();
+    $pdo = db_require($config);
+    if (!auth_is_admin($pdo, $config)) {
+        http_response_code(403);
+        exit;
+    }
+    $stmt = $pdo->query("
+        select r.id, r.rating, r.comment, r.created_at,
+               reviewer.display_name as reviewer_name,
+               reviewed.display_name as reviewed_name,
+               reviewed.id as reviewed_user_id
+        from reviews r
+        join users reviewer on reviewer.id = r.reviewer_user_id
+        join users reviewed on reviewed.id = r.reviewed_user_id
+        where r.status = 'pending'
+        order by r.created_at desc
+    ");
+    $rows = $stmt->fetchAll();
+    view_render(__DIR__ . '/../app/views/admin_reviews.php', ['config' => $config, 'rows' => $rows]);
+    exit;
+}
+
+if (route_is($path, '/admin/reviews/approve') && $method === 'POST') {
+    auth_require_login();
+    $pdo = db_require($config);
+    if (!auth_is_admin($pdo, $config)) {
+        http_response_code(403);
+        exit;
+    }
+    $id = (string) ($_POST['review_id'] ?? '');
+    $action = (string) ($_POST['action'] ?? 'approve');
+    if ($id === '') {
+        flash_set('error', 'Missing review.');
+        header('Location: ' . g2g_u('/admin/reviews'));
+        exit;
+    }
+    if ($action === 'reject') {
+        $pdo->prepare("delete from reviews where id = :id and status = 'pending'")->execute([':id' => $id]);
+        flash_set('success', 'Review rejected.');
+    } else {
+        $pdo->prepare("update reviews set status = 'approved' where id = :id and status = 'pending'")->execute([':id' => $id]);
+        flash_set('success', 'Review approved.');
+    }
+    header('Location: ' . g2g_u('/admin/reviews'));
     exit;
 }
 
@@ -366,10 +603,26 @@ if (route_is($path, '/_health/db')) {
     try {
         $pdo = db_connect($config);
         $row = $pdo->query('select 1 as ok')->fetch();
-        echo json_encode(['ok' => true, 'db' => $row], JSON_PRETTY_PRINT);
+        echo json_encode([
+            'ok' => true,
+            'db' => $row,
+            'debug' => array_merge($config['debug'] ?? [], [
+                'db_host' => $config['db']['host'] ?? null,
+                'db_name' => $config['db']['name'] ?? null,
+                'db_user' => $config['db']['user'] ?? null,
+            ]),
+        ], JSON_PRETTY_PRINT);
     } catch (Throwable $e) {
         http_response_code(500);
-        echo json_encode(['ok' => false, 'error' => $e->getMessage()], JSON_PRETTY_PRINT);
+        echo json_encode([
+            'ok' => false,
+            'error' => $e->getMessage(),
+            'debug' => array_merge($config['debug'] ?? [], [
+                'db_host' => $config['db']['host'] ?? null,
+                'db_name' => $config['db']['name'] ?? null,
+                'db_user' => $config['db']['user'] ?? null,
+            ]),
+        ], JSON_PRETTY_PRINT);
     }
     exit;
 }
