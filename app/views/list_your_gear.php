@@ -31,7 +31,7 @@ declare(strict_types=1);
 <div class="relative flex h-auto min-h-screen w-full flex-col bg-background-light dark:bg-background-dark overflow-x-hidden">
     <div class="layout-container flex h-full grow flex-col">
         <?php
-        $header_title = 'List your gear';
+        $header_title = null;
         $header_show_search = true;
         $header_search_action = 'search';
         $header_search_value = '';

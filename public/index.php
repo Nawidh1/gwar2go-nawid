@@ -72,6 +72,11 @@ if (route_is($path, '/search')) {
 }
 
 if (route_is($path, '/listing')) {
+    if (auth_user_id() === null) {
+        flash_set('error', 'Log in first to open advertisements.');
+        header('Location: ' . g2g_u('/login'));
+        exit;
+    }
     $pdo = db_try($config);
     $id = (string) ($_GET['id'] ?? '');
     $listing = null;
@@ -171,11 +176,25 @@ if (route_is($path, '/checkout')) {
 if (route_is($path, '/map')) {
     $pdo = db_try($config);
     $listings = [];
+    $locationQuery = trim((string)($_GET['location'] ?? ''));
     if ($pdo) {
-        $stmt = $pdo->query("select id, title, price_per_day, location_text, lat, lng, photos from listings where status = 'available' and lat is not null and lng is not null limit 500");
+        $sql = "select id, title, price_per_day, location_text, lat, lng, photos from listings where status = 'available' and lat is not null and lng is not null";
+        $params = [];
+        if ($locationQuery !== '') {
+            $sql .= " and (location_text ilike :loc or title ilike :loc2)";
+            $params[':loc'] = '%' . $locationQuery . '%';
+            $params[':loc2'] = '%' . $locationQuery . '%';
+        }
+        $sql .= " order by created_at desc limit 500";
+        if ($params) {
+            $stmt = $pdo->prepare($sql);
+            $stmt->execute($params);
+        } else {
+            $stmt = $pdo->query($sql);
+        }
         $listings = $stmt->fetchAll();
     }
-    view_render(__DIR__ . '/../app/views/map.php', ['config' => $config, 'listings' => $listings]);
+    view_render(__DIR__ . '/../app/views/map.php', ['config' => $config, 'listings' => $listings, 'location_query' => $locationQuery]);
     exit;
 }
 

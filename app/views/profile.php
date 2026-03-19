@@ -317,7 +317,7 @@ $map_points_json = json_encode($map_points, JSON_UNESCAPED_UNICODE | JSON_UNESCA
 <script>
 (function() {
     var points = <?= $map_points_json ?? '[]' ?>;
-    var defaultCenter = [55.7558, 37.6173];
+    var defaultCenter = [52.1326, 5.2913];
     var mapEl = document.getElementById('profile-map');
     if (!mapEl) return;
     var map = L.map('profile-map', { scrollWheelZoom: true, tap: true });

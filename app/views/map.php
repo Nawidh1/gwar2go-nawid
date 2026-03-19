@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 
+$location_query = (string)($location_query ?? '');
 $points = [];
 foreach ($listings as $l) {
     if (!isset($l['lat'], $l['lng'])) {
@@ -59,9 +60,28 @@ require __DIR__ . '/partials/header.php';
 
 <div class="relative w-full flex flex-col md:flex-row md:h-[calc(100vh-5rem)] md:overflow-hidden">
     <aside class="z-[10] flex w-full md:w-[380px] lg:w-[420px] flex-col border-b md:border-b-0 md:border-r border-slate-200 dark:border-slate-800 bg-background-light dark:bg-background-dark shadow-xl max-h-[42vh] md:max-h-none md:h-full">
-        <div class="p-4 border-b border-slate-200 dark:border-slate-800 shrink-0">
-            <h3 class="text-lg font-bold">Gear near you</h3>
-            <span class="text-xs font-semibold bg-primary/10 text-primary px-2 py-1 rounded-full mt-2 inline-block"><?= count($points) ?> on map</span>
+        <div class="p-4 border-b border-slate-200 dark:border-slate-800 shrink-0 space-y-3">
+            <form action="map" method="get" class="flex gap-2">
+                <div class="relative flex-1 min-w-0">
+                    <span class="material-symbols-outlined text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 text-[20px] pointer-events-none">location_on</span>
+                    <input type="text" name="location" value="<?= htmlspecialchars($location_query) ?>" placeholder="Search by location..." class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 pl-10 pr-3 py-2.5 text-sm focus:ring-2 focus:ring-primary focus:border-primary" aria-label="Search by location"/>
+                </div>
+                <button type="submit" class="shrink-0 px-4 py-2.5 rounded-xl bg-primary text-white font-bold text-sm hover:opacity-90 transition-opacity flex items-center gap-1">
+                    <span class="material-symbols-outlined text-[18px]">search</span>
+                    Search
+                </button>
+            </form>
+            <?php if ($location_query !== ''): ?>
+                <div class="flex items-center gap-2 flex-wrap">
+                    <span class="text-xs text-slate-500 dark:text-slate-400">Location:</span>
+                    <span class="text-sm font-semibold text-slate-900 dark:text-slate-100"><?= htmlspecialchars($location_query) ?></span>
+                    <a href="map" class="text-xs font-bold text-primary hover:underline">Clear</a>
+                </div>
+            <?php endif; ?>
+            <div class="flex items-center justify-between gap-2">
+                <h3 class="text-lg font-bold">Gear near you</h3>
+                <span class="text-xs font-semibold bg-primary/10 text-primary px-2 py-1 rounded-full"><?= count($points) ?> on map</span>
+            </div>
         </div>
         <div class="flex-1 overflow-y-auto custom-scrollbar p-3 space-y-2">
             <?php if (!$points): ?>
@@ -93,7 +113,7 @@ require __DIR__ . '/partials/header.php';
 <script>
 (function() {
     var points = <?= $pointsJson ?: '[]' ?>;
-    var defaultCenter = [55.7558, 37.6173];
+    var defaultCenter = [52.1326, 5.2913];
     var map = L.map('map', { scrollWheelZoom: true, tap: true });
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
         attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',

@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/../helpers/url.php';
+require_once __DIR__ . '/../views/partials/flash.php';
 
 function session_start_once(array $config): void
 {
@@ -28,6 +29,7 @@ function auth_user_id(): ?string
 function auth_require_login(): void
 {
     if (!auth_user_id()) {
+        flash_set('error', 'Please log in to continue.');
         header('Location: ' . g2g_u('/login'));
         exit;
     }

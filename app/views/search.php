@@ -64,7 +64,7 @@ $flash = flash_get();
 
                 <div class="mb-6">
                     <p class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-3">Category</p>
-                    <form action="search" method="get" class="space-y-2">
+                    <form id="search-filters-form" action="search" method="get" class="space-y-2">
                         <input type="hidden" name="q" value="<?= htmlspecialchars((string)$q) ?>"/>
                         <label class="flex items-center gap-3 cursor-pointer group">
                             <input class="rounded text-primary focus:ring-primary bg-slate-200 dark:bg-slate-700 border-none" type="radio" name="category" value="" <?= ($category ?? '') === '' ? 'checked' : '' ?>/>
@@ -76,7 +76,6 @@ $flash = flash_get();
                                 <span class="text-sm group-hover:text-primary transition-colors <?= $category !== '' && $category !== $cat ? 'text-slate-500 dark:text-slate-400' : '' ?>"><?= htmlspecialchars($cat) ?></span>
                             </label>
                         <?php endforeach; ?>
-                        <button class="mt-4 w-full py-3 bg-primary text-white font-bold rounded-xl hover:opacity-90 transition-opacity">Apply</button>
                     </form>
                 </div>
             </div>
@@ -140,5 +139,15 @@ $flash = flash_get();
         </section>
     </main>
 </div>
+<script>
+(function() {
+    var form = document.getElementById('search-filters-form');
+    if (form) {
+        form.querySelectorAll('input[name="category"]').forEach(function(radio) {
+            radio.addEventListener('change', function() { form.submit(); });
+        });
+    }
+})();
+</script>
 </body></html>
 
