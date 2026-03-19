@@ -92,7 +92,7 @@ require __DIR__ . '/partials/header.php';
                    class="listing-card block rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-3 hover:border-primary transition-colors">
                     <div class="flex justify-between items-start gap-2">
                         <h4 class="font-bold text-sm leading-tight"><?= htmlspecialchars($p['title']) ?></h4>
-                        <span class="text-primary font-bold text-sm shrink-0">$<?= htmlspecialchars($p['price_per_day']) ?><span class="text-slate-500 font-normal text-xs">/d</span></span>
+                        <span class="text-primary font-bold text-sm shrink-0">€<?= htmlspecialchars($p['price_per_day']) ?><span class="text-slate-500 font-normal text-xs">/dag</span></span>
                     </div>
                     <div class="flex items-center gap-1 text-slate-500 dark:text-slate-400 text-xs mt-1">
                         <span class="material-symbols-outlined text-[14px]">location_on</span>
@@ -125,7 +125,7 @@ require __DIR__ . '/partials/header.php';
 
     points.forEach(function(p) {
         var m = L.marker([p.lat, p.lng]).addTo(map);
-        var html = '<div class="text-slate-900" style="min-width:160px"><strong>' + escapeHtml(p.title) + '</strong><br/>$' + escapeHtml(p.price_per_day) + '/day<br/><a href="listing?id=' + encodeURIComponent(p.id) + '" style="color:#137fec;font-weight:700">View</a></div>';
+        var html = '<div class="text-slate-900" style="min-width:160px"><strong>' + escapeHtml(p.title) + '</strong><br/>€' + escapeHtml(p.price_per_day) + '/dag<br/><a href="listing?id=' + encodeURIComponent(p.id) + '" style="color:#137fec;font-weight:700">View</a></div>';
         m.bindPopup(html);
         markers[p.id] = m;
         bounds.push([p.lat, p.lng]);

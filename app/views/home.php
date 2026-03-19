@@ -146,7 +146,7 @@ require __DIR__ . '/partials/header.php';
                                 <?= htmlspecialchars((string)($l['location_text'] ?? '')) ?>
                             </p>
                             <div class="mt-auto pt-4 flex items-center justify-between">
-                                <div class="text-lg font-black">$<?= htmlspecialchars((string)($l['price_per_day'] ?? '')) ?><span class="text-slate-500 font-normal text-sm" data-i18n="home_per_day">/day</span></div>
+                                <div class="text-lg font-black">€<?= htmlspecialchars((string)($l['price_per_day'] ?? '')) ?><span class="text-slate-500 font-normal text-sm" data-i18n="home_per_day">/day</span></div>
                                 <a href="listing?id=<?= urlencode((string)($l['id'] ?? '')) ?>">
                                     <button type="button" class="px-4 py-2 bg-slate-900 dark:bg-slate-100 text-white dark:text-black rounded-lg font-bold text-sm hover:opacity-90 transition-opacity" data-i18n="home_view_details">View Details</button>
                                 </a>

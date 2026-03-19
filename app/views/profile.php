@@ -236,7 +236,7 @@ $map_points_json = json_encode($map_points, JSON_UNESCAPED_UNICODE | JSON_UNESCA
                                                         </div>
                                                     </div>
                                                     <div class="text-right shrink-0">
-                                                        <div class="font-black text-primary">$<?= htmlspecialchars((string)($l['price_per_day'] ?? '')) ?><span class="text-xs font-normal text-slate-500">/day</span></div>
+                                                        <div class="font-black text-primary">€<?= htmlspecialchars((string)($l['price_per_day'] ?? '')) ?><span class="text-xs font-normal text-slate-500">/dag</span></div>
                                                         <div class="text-[10px] uppercase tracking-widest text-slate-400 mt-1"><?= htmlspecialchars((string)($l['status'] ?? '')) ?></div>
                                                     </div>
                                                 </div>

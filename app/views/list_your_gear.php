@@ -8,7 +8,7 @@ declare(strict_types=1);
     <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
     <title>List Your Gear - Gear2Go</title>
     <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
-    <link href="https://fonts.googleapis.com/css2?family=Lexend:wght@300;400;500;600;700;800&display=swap" rel="stylesheet"/>
+    <link href="https://fonts.googleapis.com/css2?family=Lexend:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet"/>
     <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght@100..700,0..1&display=swap" rel="stylesheet"/>
     <script id="tailwind-config">
         tailwind.config = {
@@ -20,12 +20,13 @@ declare(strict_types=1);
                         "background-light": "#ffffff",
                         "background-dark": "#0a0a0a",
                     },
-                    fontFamily: { "display": ["Lexend"] },
+                    fontFamily: { "display": ["Lexend", "sans-serif"] },
                     borderRadius: {"DEFAULT": "0.5rem", "lg": "1rem", "xl": "1.5rem", "full": "9999px"},
                 },
             },
         }
     </script>
+    <style>body { font-family: 'Lexend', sans-serif; }</style>
 </head>
 <body class="bg-background-light dark:bg-background-dark text-slate-900 dark:text-slate-100 antialiased min-h-screen">
 <div class="relative flex h-auto min-h-screen w-full flex-col bg-background-light dark:bg-background-dark overflow-x-hidden">
@@ -98,7 +99,7 @@ declare(strict_types=1);
                         </div>
                         <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
                             <div class="flex flex-col gap-2">
-                                <label class="text-sm font-semibold text-slate-700 dark:text-slate-300 ml-1">Price / day ($)</label>
+                                <label class="text-sm font-semibold text-slate-700 dark:text-slate-300 ml-1">Price / day (€)</label>
                                 <input name="price_per_day" class="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg px-4 py-3 focus:ring-2 focus:ring-primary outline-none transition-all text-slate-900 dark:text-white" type="number" step="0.01" min="0" required/>
                             </div>
                             <div class="flex flex-col gap-2 md:col-span-2">

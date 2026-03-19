@@ -123,7 +123,7 @@ $isAvailable = $listing && (($listing['status'] ?? '') === 'available');
                     <div class="sticky top-28 space-y-6">
                         <div class="p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xl">
                             <div class="flex items-baseline justify-between mb-6">
-                                <span class="text-3xl font-black text-slate-900 dark:text-slate-100">$<?= htmlspecialchars((string)($listing['price_per_day'] ?? '')) ?> <span class="text-sm font-normal text-slate-500">/ day</span></span>
+                                <span class="text-3xl font-black text-slate-900 dark:text-slate-100">€<?= htmlspecialchars((string)($listing['price_per_day'] ?? '')) ?> <span class="text-sm font-normal text-slate-500">/ dag</span></span>
                             </div>
                             <?php if ($isAvailable): ?>
                             <a href="checkout" class="block">
