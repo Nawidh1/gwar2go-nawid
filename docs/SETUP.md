@@ -46,11 +46,21 @@ Or configure Apache so `gear2go/public` is the site root.
 
 PHP `mail()` often fails locally. Confirmation and notifications are still written to `storage/mail.log` when send fails.
 
-## Seed demo account
+## Seed demo account & POC placeholders
 
-After `002_seed.sql`:
+After `002_seed.sql` you get:
 
-- Email: `demo@gear2go.local`
-- Password: `password`
+- **Demo users** (all use password: `password`):
+  - `demo@gear2go.local` – Demo Host Moscow
+  - `anna@gear2go.local` – Anna K.
+  - `boris@gear2go.local` – Boris M.
+  - `maria@gear2go.local` – Maria S.
+  - `ivan@gear2go.local` – Ivan P.
+  - `lisa@gear2go.local` – Lisa V.
 
-(Change or remove in production.)
+- **Placeholder data** for the proof of concept:
+  - **Listings (ads)** – Home, Browse, and Map show multiple items (surfboard, skis, bikes, tennis, kayak, yoga, backpacks, etc.) from different users.
+  - **Messages** – Log in as `demo@gear2go.local` to see an inbox with messages from Anna, Boris, Maria, and Ivan about demo’s listings. Other users have messages too (e.g. demo wrote to Anna about her paddle board).
+  - **Reviews** – Profile pages show approved reviews (e.g. Demo’s profile has reviews from Anna, Boris, Maria; Anna/Boris/Maria have reviews from other demo users).
+
+(Change or remove seed data in production.)

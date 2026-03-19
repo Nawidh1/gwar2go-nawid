@@ -22,6 +22,24 @@ if ($user && !empty($user['display_name'])) {
     $initials = strtoupper(substr((string)($parts[0] ?? ''), 0, 1) . substr((string)($parts[1] ?? ''), 0, 1));
     $initials = trim($initials) !== '' ? $initials : strtoupper(substr((string) $user['display_name'], 0, 2));
 }
+// Keep tab links on this page: <base> makes href="#x" resolve to app root, so use current path + hash
+$profile_uri = preg_replace('/#.*/', '', (string)($_SERVER['REQUEST_URI'] ?? ''));
+$profile_uri = $profile_uri !== '' ? $profile_uri : 'profile';
+
+// Map points from user's listings (with lat/lng)
+$map_points = [];
+foreach ($user_listings as $l) {
+    if (isset($l['lat'], $l['lng']) && $l['lat'] !== null && $l['lng'] !== null && (string)$l['lat'] !== '' && (string)$l['lng'] !== '') {
+        $map_points[] = [
+            'id' => (string)($l['id'] ?? ''),
+            'title' => (string)($l['title'] ?? ''),
+            'location_text' => (string)($l['location_text'] ?? ''),
+            'lat' => (float)$l['lat'],
+            'lng' => (float)$l['lng'],
+        ];
+    }
+}
+$map_points_json = json_encode($map_points, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
 ?>
 <!DOCTYPE html>
 <html class="dark" lang="en"><head>
@@ -48,6 +66,7 @@ if ($user && !empty($user['display_name'])) {
             },
         }
     </script>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
     <style>
         body { font-family: 'Lexend', sans-serif; }
         .material-symbols-outlined{
@@ -56,6 +75,8 @@ if ($user && !empty($user['display_name'])) {
             -webkit-font-feature-settings: "liga";
         }
         .fill-icon { font-variation-settings: 'FILL' 1; }
+        #profile-map { height: 100%; min-height: 200px; }
+        .leaflet-popup-content-wrapper { border-radius: 12px; }
     </style>
 </head>
 <body class="bg-background-light dark:bg-[#0b1220] text-slate-900 dark:text-slate-100 antialiased">
@@ -125,7 +146,7 @@ if ($user && !empty($user['display_name'])) {
                                 <?php endif; ?>
                                 <a href="logout" class="block w-full text-center py-3 rounded-2xl border border-slate-200 dark:border-slate-800 font-bold hover:border-primary transition-colors">Logout</a>
                             <?php else: ?>
-                                <a href="#gear" class="block w-full text-center py-3 rounded-2xl bg-primary text-white font-bold hover:opacity-95 transition-opacity">Browse <?= htmlspecialchars((string)$user['display_name']) ?>’s gear</a>
+                                <a href="<?= htmlspecialchars($profile_uri) ?>#gear" class="block w-full text-center py-3 rounded-2xl bg-primary text-white font-bold hover:opacity-95 transition-opacity">Browse <?= htmlspecialchars((string)$user['display_name']) ?>’s gear</a>
                                 <a href="search" class="block w-full text-center py-3 rounded-2xl border border-slate-200 dark:border-slate-800 font-bold hover:border-primary transition-colors">Browse all gear</a>
                                 <div class="text-xs text-slate-500 dark:text-slate-400">
                                     To contact this host, open an item and use <strong>Message the owner</strong>.
@@ -155,13 +176,10 @@ if ($user && !empty($user['display_name'])) {
                     <div class="rounded-3xl border border-slate-200/70 dark:border-slate-800 bg-white/70 dark:bg-slate-900/50 backdrop-blur p-6 shadow-xl shadow-black/5">
                         <div class="flex items-center justify-between mb-4">
                             <div class="text-xs font-bold uppercase tracking-widest text-slate-500">Location</div>
-                            <div class="text-xs text-slate-500"><?= htmlspecialchars($locationText !== '' ? $locationText : '—') ?></div>
+                            <div class="text-xs text-slate-500 truncate max-w-[180px]" title="<?= htmlspecialchars($locationText !== '' ? $locationText : '—') ?>"><?= htmlspecialchars($locationText !== '' ? $locationText : '—') ?></div>
                         </div>
-                        <div class="aspect-[16/10] rounded-2xl border border-slate-200/70 dark:border-slate-800 bg-gradient-to-br from-slate-100 to-slate-200 dark:from-slate-900 dark:to-slate-800 overflow-hidden flex items-center justify-center">
-                            <div class="text-center">
-                                <div class="text-2xl font-black text-slate-500 dark:text-slate-300">MAP</div>
-                                <div class="text-xs text-slate-500 dark:text-slate-400">POC location card</div>
-                            </div>
+                        <div class="aspect-[16/10] rounded-2xl border border-slate-200/70 dark:border-slate-800 overflow-hidden bg-slate-100 dark:bg-slate-800">
+                            <div id="profile-map" class="w-full h-full rounded-2xl"></div>
                         </div>
                     </div>
                 </aside>
@@ -169,9 +187,9 @@ if ($user && !empty($user['display_name'])) {
                 <section class="lg:col-span-8 space-y-6">
                     <div class="rounded-3xl border border-slate-200/70 dark:border-slate-800 bg-white/70 dark:bg-slate-900/50 backdrop-blur p-4 md:p-6 shadow-xl shadow-black/5">
                         <div class="flex flex-wrap items-center gap-2 border-b border-slate-200/70 dark:border-slate-800 pb-4">
-                            <a href="#gear" class="px-4 py-2 rounded-full text-sm font-bold bg-primary/10 text-primary hover:bg-primary/15 transition-colors">Gear listed (<?= (int)$listingCount ?>)</a>
-                            <a href="#reviews" class="px-4 py-2 rounded-full text-sm font-bold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:text-primary transition-colors">Reviews (<?= (int)$reviewCount ?>)</a>
-                            <a href="#about" class="px-4 py-2 rounded-full text-sm font-bold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:text-primary transition-colors">About</a>
+                            <a href="<?= htmlspecialchars($profile_uri) ?>#gear" class="px-4 py-2 rounded-full text-sm font-bold bg-primary/10 text-primary hover:bg-primary/15 transition-colors">Gear listed (<?= (int)$listingCount ?>)</a>
+                            <a href="<?= htmlspecialchars($profile_uri) ?>#reviews" class="px-4 py-2 rounded-full text-sm font-bold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:text-primary transition-colors">Reviews (<?= (int)$reviewCount ?>)</a>
+                            <a href="<?= htmlspecialchars($profile_uri) ?>#about" class="px-4 py-2 rounded-full text-sm font-bold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:text-primary transition-colors">About</a>
                         </div>
 
                         <div id="gear" class="pt-6">
@@ -294,5 +312,34 @@ if ($user && !empty($user['display_name'])) {
         <?php endif; ?>
     </main>
 </div>
+<?php if (!empty($user)): ?>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+<script>
+(function() {
+    var points = <?= $map_points_json ?? '[]' ?>;
+    var defaultCenter = [55.7558, 37.6173];
+    var mapEl = document.getElementById('profile-map');
+    if (!mapEl) return;
+    var map = L.map('profile-map', { scrollWheelZoom: true, tap: true });
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
+        maxZoom: 19,
+    }).addTo(map);
+    var bounds = [];
+    points.forEach(function(p) {
+        var m = L.marker([p.lat, p.lng]).addTo(map);
+        var title = (function(s){ var d=document.createElement('div'); d.textContent=s; return d.innerHTML; })(p.title);
+        var loc = (function(s){ var d=document.createElement('div'); d.textContent=s; return d.innerHTML; })(p.location_text || '');
+        m.bindPopup('<div style="min-width:140px"><strong>' + title + '</strong><br/><span style="color:#64748b;font-size:12px">' + loc + '</span><br/><a href="listing?id=' + encodeURIComponent(p.id) + '" style="color:#137fec;font-weight:700">View listing</a></div>');
+        bounds.push([p.lat, p.lng]);
+    });
+    if (bounds.length) {
+        map.fitBounds(bounds, { padding: [24, 24], maxZoom: 13 });
+    } else {
+        map.setView(defaultCenter, 10);
+    }
+})();
+</script>
+<?php endif; ?>
 </body></html>
 

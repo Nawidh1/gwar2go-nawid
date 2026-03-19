@@ -104,9 +104,10 @@ if (route_is($path, '/messages/send') && $method === 'POST') {
     $pdo = db_require($config);
     $listingId = (string)($_POST['listing_id'] ?? '');
     $body = trim((string)($_POST['body'] ?? ''));
+    $replyToUserId = trim((string)($_POST['to_user_id'] ?? ''));
     if ($listingId === '' || $body === '') {
         flash_set('error', 'Message cannot be empty.');
-        header('Location: ' . g2g_u('/listing?id=' . urlencode($listingId)));
+        header('Location: ' . g2g_u($replyToUserId !== '' ? '/inbox?listing=' . urlencode($listingId) : '/listing?id=' . urlencode($listingId)));
         exit;
     }
     $stmt = $pdo->prepare("select l.owner_user_id, l.status, l.title, u.email as owner_email, u.display_name as owner_name from listings l join users u on u.id = l.owner_user_id where l.id = :id");
@@ -119,38 +120,46 @@ if (route_is($path, '/messages/send') && $method === 'POST') {
     }
     if ((string) ($row['status'] ?? '') !== 'available') {
         flash_set('error', 'This listing is not available for messages yet.');
-        header('Location: ' . g2g_u('/listing?id=' . urlencode($listingId)));
+        header('Location: ' . g2g_u('/inbox?listing=' . urlencode($listingId)));
         exit;
     }
-    $ownerId = $row['owner_user_id'];
+    $ownerId = (string) $row['owner_user_id'];
     $fromId = (string) auth_user_id();
-    $toId = (string) $ownerId;
+    $toId = $ownerId;
+    if ($fromId === $ownerId && $replyToUserId !== '') {
+        $toId = $replyToUserId;
+    }
     if ($fromId === $toId) {
         flash_set('error', 'You cannot message yourself.');
-        header('Location: ' . g2g_u('/listing?id=' . urlencode($listingId)));
+        header('Location: ' . g2g_u('/inbox?listing=' . urlencode($listingId)));
         exit;
     }
     $pdo->prepare('insert into messages (listing_id, from_user_id, to_user_id, body) values (:lid, :from, :to, :body)')
         ->execute([':lid' => $listingId, ':from' => $fromId, ':to' => $toId, ':body' => $body]);
 
-    $ownerEmail = (string) ($row['owner_email'] ?? '');
-    if ($ownerEmail !== '') {
-        $fromStmt = $pdo->prepare('select display_name, email from users where id = :id');
+    $recipientEmail = null;
+    if ($toId === $ownerId) {
+        $recipientEmail = (string) ($row['owner_email'] ?? '');
+    } else {
+        $stmt = $pdo->prepare('select email from users where id = :id');
+        $stmt->execute([':id' => $toId]);
+        $recipientEmail = (string) ($stmt->fetchColumn() ?: '');
+    }
+    if ($recipientEmail !== '') {
+        $fromStmt = $pdo->prepare('select display_name from users where id = :id');
         $fromStmt->execute([':id' => $fromId]);
-        $fromUser = $fromStmt->fetch() ?: [];
-        $fromName = (string) ($fromUser['display_name'] ?? 'A renter');
+        $fromName = (string) ($fromStmt->fetchColumn() ?: 'A user');
         $listingTitle = htmlspecialchars((string) ($row['title'] ?? 'Your listing'));
         $snippet = htmlspecialchars(function_exists('mb_substr') ? mb_substr($body, 0, 200) : substr($body, 0, 200));
-        $inboxUrl = rtrim(g2g_base_url(), '/') . '/inbox';
+        $inboxUrl = rtrim(g2g_base_url(), '/') . '/inbox?listing=' . urlencode($listingId);
         $subject = 'Gear2Go: new message about ' . (string) ($row['title'] ?? 'listing');
-        $html = '<p>Hi ' . htmlspecialchars((string) ($row['owner_name'] ?? '')) . ',</p>'
-            . '<p><strong>' . htmlspecialchars($fromName) . '</strong> sent a message about <strong>' . $listingTitle . '</strong>:</p>'
+        $html = '<p><strong>' . htmlspecialchars($fromName) . '</strong> sent a message about <strong>' . $listingTitle . '</strong>:</p>'
             . '<blockquote style="border-left:4px solid #137fec;padding-left:12px;margin:16px 0;">' . nl2br($snippet) . '</blockquote>'
-            . '<p><a href="' . htmlspecialchars($inboxUrl) . '">Open your inbox</a></p>';
-        mail_send($config, $ownerEmail, $subject, $html);
+            . '<p><a href="' . htmlspecialchars($inboxUrl) . '">Reply in your inbox</a></p>';
+        mail_send($config, $recipientEmail, $subject, $html);
     }
     flash_set('success', 'Message sent.');
-    header('Location: ' . g2g_u('/listing?id=' . urlencode($listingId)));
+    header('Location: ' . g2g_u('/inbox?listing=' . urlencode($listingId)));
     exit;
 }
 
@@ -178,22 +187,91 @@ if (route_is($path, '/login')) {
 if (route_is($path, '/inbox')) {
     auth_require_login();
     $pdo = db_require($config);
-    $uid = (string)auth_user_id();
+    $uid = (string) auth_user_id();
+    $listingParam = trim((string)($_GET['listing'] ?? ''));
+
+    if ($listingParam !== '') {
+        $stmt = $pdo->prepare("select id, title, owner_user_id, status from listings where id = :id");
+        $stmt->execute([':id' => $listingParam]);
+        $listing = $stmt->fetch();
+        if (!$listing) {
+            flash_set('error', 'Listing not found.');
+            header('Location: ' . g2g_u('/inbox'));
+            exit;
+        }
+        $stmt = $pdo->prepare("
+            select m.id, m.body, m.created_at, m.from_user_id, m.to_user_id,
+                   fu.display_name as from_name, tu.display_name as to_name
+            from messages m
+            join users fu on fu.id = m.from_user_id
+            join users tu on tu.id = m.to_user_id
+            where m.listing_id = :lid and (m.from_user_id = :uid or m.to_user_id = :uid2)
+            order by m.created_at asc
+        ");
+        $stmt->execute([':lid' => $listingParam, ':uid' => $uid, ':uid2' => $uid]);
+        $thread = $stmt->fetchAll();
+        $otherUserId = null;
+        $otherUserName = '';
+        foreach ($thread as $m) {
+            $from = (string) $m['from_user_id'];
+            $to = (string) $m['to_user_id'];
+            if ($from !== $uid) {
+                $otherUserId = $from;
+                $otherUserName = (string) ($m['from_name'] ?? '');
+                break;
+            }
+            if ($to !== $uid) {
+                $otherUserId = $to;
+                $otherUserName = (string) ($m['to_name'] ?? '');
+                break;
+            }
+        }
+        if ($otherUserId === null && $thread) {
+            $last = end($thread);
+            $otherUserId = (string) $uid === (string) $last['from_user_id'] ? $last['to_user_id'] : $last['from_user_id'];
+            $otherUserName = (string) $uid === (string) $last['from_user_id'] ? ($last['to_name'] ?? '') : ($last['from_name'] ?? '');
+        }
+        if ($otherUserId !== null && $otherUserName === '') {
+            $stmt = $pdo->prepare('select display_name from users where id = :id');
+            $stmt->execute([':id' => $otherUserId]);
+            $otherUserName = (string) ($stmt->fetchColumn() ?: 'User');
+        }
+        view_render(__DIR__ . '/../app/views/inbox.php', [
+            'config' => $config,
+            'conversations' => [],
+            'messages' => [],
+            'conversation_listing' => $listing,
+            'thread' => $thread,
+            'other_user_id' => $otherUserId,
+            'other_user_name' => $otherUserName,
+        ]);
+        exit;
+    }
+
     $stmt = $pdo->prepare("
-        select m.id, m.body, m.created_at,
-               u.display_name as from_name,
-               l.title as listing_title,
-               l.id as listing_id
-        from messages m
-        join users u on u.id = m.from_user_id
-        join listings l on l.id = m.listing_id
-        where m.to_user_id = :uid
-        order by m.created_at desc
-        limit 200
+        select sub.listing_id, sub.listing_title, sub.last_body, sub.last_at, sub.other_user_id, u.display_name as other_user_name
+        from (
+            select distinct on (l.id) l.id as listing_id, l.title as listing_title, m.body as last_body, m.created_at as last_at,
+                case when m.from_user_id = :uid then m.to_user_id else m.from_user_id end as other_user_id
+            from messages m
+            join listings l on l.id = m.listing_id
+            where m.to_user_id = :uid2 or m.from_user_id = :uid3
+            order by l.id, m.created_at desc
+        ) sub
+        join users u on u.id = sub.other_user_id
+        order by sub.last_at desc
     ");
-    $stmt->execute([':uid' => $uid]);
-    $messages = $stmt->fetchAll();
-    view_render(__DIR__ . '/../app/views/inbox.php', ['config' => $config, 'messages' => $messages]);
+    $stmt->execute([':uid' => $uid, ':uid2' => $uid, ':uid3' => $uid]);
+    $conversations = $stmt->fetchAll();
+    view_render(__DIR__ . '/../app/views/inbox.php', [
+        'config' => $config,
+        'conversations' => $conversations,
+        'messages' => [],
+        'conversation_listing' => null,
+        'thread' => null,
+        'other_user_id' => null,
+        'other_user_name' => null,
+    ]);
     exit;
 }
 
@@ -326,9 +404,9 @@ if (route_is($path, '/profile')) {
 
     $viewerId = (string) auth_user_id();
     if ($viewerId === (string) $userId) {
-        $stmt = $pdo->prepare("select id, title, price_per_day, location_text, photos, status, created_at from listings where owner_user_id = :id order by created_at desc limit 100");
+        $stmt = $pdo->prepare("select id, title, price_per_day, location_text, lat, lng, photos, status, created_at from listings where owner_user_id = :id order by created_at desc limit 100");
     } else {
-        $stmt = $pdo->prepare("select id, title, price_per_day, location_text, photos, status, created_at from listings where owner_user_id = :id and status = 'available' order by created_at desc limit 100");
+        $stmt = $pdo->prepare("select id, title, price_per_day, location_text, lat, lng, photos, status, created_at from listings where owner_user_id = :id and status = 'available' order by created_at desc limit 100");
     }
     $stmt->execute([':id' => $userId]);
     $userListings = $stmt->fetchAll();

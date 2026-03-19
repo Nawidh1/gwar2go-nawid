@@ -2,14 +2,19 @@
 declare(strict_types=1);
 
 $flash = flash_get();
-$messages = $messages ?? [];
+$conversations = $conversations ?? [];
+$conversation_listing = $conversation_listing ?? null;
+$thread = $thread ?? null;
+$other_user_id = $other_user_id ?? null;
+$other_user_name = $other_user_name ?? '';
+$my_id = function_exists('auth_user_id') ? (string) auth_user_id() : '';
 ?>
 <!DOCTYPE html>
 <html class="dark" lang="en"><head>
     <base href="<?= htmlspecialchars(g2g_base_url()) ?>"/>
     <meta charset="utf-8"/>
     <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
-    <title>Inbox | Gear2Go</title>
+    <title><?= $conversation_listing ? 'Chat' : 'Inbox' ?> | Gear2Go</title>
     <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
     <link href="https://fonts.googleapis.com/css2?family=Lexend:wght@300;400;500;600;700&display=swap" rel="stylesheet"/>
     <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght@100..700,0..1&display=swap" rel="stylesheet"/>
@@ -33,7 +38,7 @@ $messages = $messages ?? [];
 </head>
 <body class="bg-background-light dark:bg-background-dark text-slate-900 dark:text-slate-100 antialiased min-h-screen">
 <?php
-$header_title = 'Inbox';
+$header_title = $conversation_listing ? 'Chat' : 'Inbox';
 $header_show_search = true;
 $header_search_action = 'search';
 $header_search_value = '';
@@ -51,24 +56,86 @@ require __DIR__ . '/partials/header.php';
 
     <header class="mb-8 flex flex-col md:flex-row md:items-end md:justify-between gap-4">
         <div>
-            <h2 class="text-3xl font-black tracking-tight">Inbox</h2>
-            <p class="text-slate-500 dark:text-slate-400 mt-1">All messages sent to you as a host.</p>
+            <h2 class="text-3xl font-black tracking-tight"><?= $conversation_listing ? 'Conversation' : 'Inbox' ?></h2>
+            <p class="text-slate-500 dark:text-slate-400 mt-1">
+                <?php if ($conversation_listing): ?>
+                    About <strong><?= htmlspecialchars((string)($conversation_listing['title'] ?? '')) ?></strong>
+                <?php else: ?>
+                    Open a conversation to chat and respond.
+                <?php endif; ?>
+            </p>
         </div>
-        <a href="profile" class="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-2xl bg-white/70 dark:bg-slate-900/50 backdrop-blur border border-slate-200 dark:border-slate-800 font-bold hover:border-primary transition-colors">
-            <span class="material-symbols-outlined text-[20px]">person</span>
-            Profile
-        </a>
+        <div class="flex items-center gap-3">
+            <?php if ($conversation_listing): ?>
+                <a href="inbox" class="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-2xl bg-white/70 dark:bg-slate-900/50 backdrop-blur border border-slate-200 dark:border-slate-800 font-bold hover:border-primary transition-colors">
+                    <span class="material-symbols-outlined text-[20px]">arrow_back</span>
+                    Back to inbox
+                </a>
+            <?php endif; ?>
+            <a href="profile" class="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-2xl bg-white/70 dark:bg-slate-900/50 backdrop-blur border border-slate-200 dark:border-slate-800 font-bold hover:border-primary transition-colors">
+                <span class="material-symbols-outlined text-[20px]">person</span>
+                Profile
+            </a>
+        </div>
     </header>
 
-    <?php if (!$messages): ?>
+    <?php if ($conversation_listing): ?>
+        <?php
+        $listingId = (string)($conversation_listing['id'] ?? '');
+        $listingTitle = (string)($conversation_listing['title'] ?? '');
+        ?>
+        <div class="rounded-3xl border border-slate-200/70 dark:border-slate-800 bg-white/70 dark:bg-slate-900/50 backdrop-blur shadow-xl overflow-hidden">
+            <div class="border-b border-slate-200/70 dark:border-slate-800 px-5 py-4 flex items-center justify-between gap-4">
+                <div class="flex items-center gap-3 min-w-0">
+                    <a href="listing?id=<?= htmlspecialchars($listingId) ?>" class="text-primary font-bold hover:underline truncate"><?= htmlspecialchars($listingTitle) ?></a>
+                    <span class="text-slate-400 dark:text-slate-500">·</span>
+                    <span class="text-slate-600 dark:text-slate-300 font-semibold truncate"><?= htmlspecialchars($other_user_name) ?></span>
+                </div>
+                <a href="listing?id=<?= htmlspecialchars($listingId) ?>" class="shrink-0 text-sm font-bold text-primary hover:underline">View listing</a>
+            </div>
+
+            <div class="min-h-[280px] max-h-[55vh] overflow-y-auto p-5 space-y-4 bg-slate-50/50 dark:bg-slate-900/30">
+                <?php if (!$thread): ?>
+                    <p class="text-slate-500 dark:text-slate-400 text-sm py-4">No messages in this conversation yet.</p>
+                <?php else: ?>
+                    <?php foreach ($thread as $m): ?>
+                        <?php $isMe = ($my_id !== '' && (string)$m['from_user_id'] === $my_id); ?>
+                        <div class="flex <?= $isMe ? 'justify-end' : 'justify-start' ?>">
+                            <div class="max-w-[85%] sm:max-w-[75%] rounded-2xl px-4 py-3 <?= $isMe ? 'bg-primary text-white rounded-br-md' : 'bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-bl-md' ?>">
+                                <?php if (!$isMe): ?>
+                                    <div class="text-xs font-bold text-slate-500 dark:text-slate-400 mb-1"><?= htmlspecialchars((string)$m['from_name']) ?></div>
+                                <?php endif; ?>
+                                <div class="text-sm whitespace-pre-wrap break-words"><?= nl2br(htmlspecialchars((string)$m['body'])) ?></div>
+                                <div class="text-[10px] <?= $isMe ? 'text-white/80' : 'text-slate-400' ?> mt-2"><?= htmlspecialchars((string)($m['created_at'] ?? '')) ?></div>
+                            </div>
+                        </div>
+                    <?php endforeach; ?>
+                <?php endif; ?>
+            </div>
+
+            <?php if ($other_user_id): ?>
+                <div class="border-t border-slate-200/70 dark:border-slate-800 p-4 bg-white dark:bg-slate-900/50">
+                    <form method="post" action="messages/send" class="flex gap-3">
+                        <input type="hidden" name="listing_id" value="<?= htmlspecialchars($listingId) ?>"/>
+                        <input type="hidden" name="to_user_id" value="<?= htmlspecialchars($other_user_id) ?>"/>
+                        <textarea name="body" rows="2" required placeholder="Type your message…" class="flex-1 rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-4 py-3 text-sm resize-none focus:ring-2 focus:ring-primary focus:border-primary"></textarea>
+                        <button type="submit" class="shrink-0 px-6 py-3 rounded-2xl bg-primary text-white font-bold hover:opacity-95 transition-opacity flex items-center gap-2">
+                            <span class="material-symbols-outlined text-[20px]">send</span>
+                            Send
+                        </button>
+                    </form>
+                </div>
+            <?php endif; ?>
+        </div>
+    <?php elseif (!$conversations): ?>
         <div class="rounded-3xl border border-slate-200/70 dark:border-slate-800 bg-white/70 dark:bg-slate-900/50 backdrop-blur p-8">
             <div class="flex items-start gap-4">
                 <div class="h-12 w-12 rounded-2xl bg-primary/10 text-primary flex items-center justify-center">
                     <span class="material-symbols-outlined">mark_email_unread</span>
                 </div>
                 <div>
-                    <h3 class="text-xl font-black">No messages yet</h3>
-                    <p class="text-slate-500 dark:text-slate-400 mt-1 text-sm">Once renters message you from a listing, youâ€™ll see it here.</p>
+                    <h3 class="text-xl font-black">No conversations yet</h3>
+                    <p class="text-slate-500 dark:text-slate-400 mt-1 text-sm">When someone messages you from a listing (or you message a host), you’ll see the chat here.</p>
                     <div class="mt-4 flex flex-wrap gap-3">
                         <a href="list-your-gear" class="px-5 py-3 rounded-2xl bg-primary text-white font-black">List gear</a>
                         <a href="search" class="px-5 py-3 rounded-2xl border border-slate-200 dark:border-slate-800 font-bold hover:border-primary transition-colors">Browse marketplace</a>
@@ -78,30 +145,30 @@ require __DIR__ . '/partials/header.php';
         </div>
     <?php else: ?>
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
-            <?php foreach ($messages as $m): ?>
+            <?php foreach ($conversations as $c): ?>
                 <a class="group block rounded-3xl border border-slate-200/70 dark:border-slate-800 bg-white/70 dark:bg-slate-900/50 backdrop-blur p-5 hover:border-primary hover:shadow-2xl hover:shadow-black/10 transition-all"
-                   href="listing?id=<?= urlencode((string)$m['listing_id']) ?>">
+                   href="inbox?listing=<?= urlencode((string)$c['listing_id']) ?>">
                     <div class="flex items-start justify-between gap-4">
                         <div class="min-w-0">
                             <div class="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
                                 <span class="inline-flex items-center gap-1">
                                     <span class="material-symbols-outlined text-[16px]">person</span>
-                                    <span class="font-bold text-slate-900 dark:text-slate-100"><?= htmlspecialchars((string)$m['from_name']) ?></span>
+                                    <span class="font-bold text-slate-900 dark:text-slate-100"><?= htmlspecialchars((string)($c['other_user_name'] ?? '')) ?></span>
                                 </span>
-                                <span class="text-slate-300 dark:text-slate-700">â€¢</span>
+                                <span class="text-slate-300 dark:text-slate-700">·</span>
                                 <span class="inline-flex items-center gap-1 min-w-0">
                                     <span class="material-symbols-outlined text-[16px]">inventory_2</span>
-                                    <span class="font-semibold truncate"><?= htmlspecialchars((string)$m['listing_title']) ?></span>
+                                    <span class="font-semibold truncate"><?= htmlspecialchars((string)($c['listing_title'] ?? '')) ?></span>
                                 </span>
                             </div>
-                            <div class="mt-3 text-slate-900 dark:text-slate-100 font-semibold leading-snug">
-                                <?= htmlspecialchars((string)$m['body']) ?>
+                            <div class="mt-3 text-slate-900 dark:text-slate-100 font-semibold leading-snug line-clamp-2">
+                                <?= htmlspecialchars((string)($c['last_body'] ?? '')) ?>
                             </div>
                         </div>
                         <div class="text-right shrink-0">
-                            <div class="text-xs text-slate-400 whitespace-nowrap"><?= htmlspecialchars((string)$m['created_at']) ?></div>
+                            <div class="text-xs text-slate-400 whitespace-nowrap"><?= htmlspecialchars((string)($c['last_at'] ?? '')) ?></div>
                             <div class="mt-3 inline-flex items-center gap-1 text-primary font-bold text-sm">
-                                Open
+                                Open chat
                                 <span class="material-symbols-outlined text-[18px] group-hover:translate-x-0.5 transition-transform">arrow_forward</span>
                             </div>
                         </div>
@@ -112,4 +179,3 @@ require __DIR__ . '/partials/header.php';
     <?php endif; ?>
 </main>
 </body></html>
-

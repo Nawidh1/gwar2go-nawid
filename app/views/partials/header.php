@@ -65,28 +65,33 @@ function header_link_classes(string $active, string $key): string
       <div class="flex-1 max-w-2xl hidden md:block">
         <form class="relative group" action="<?= htmlspecialchars($header_search_action) ?>" method="get">
           <span class="material-symbols-outlined absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-primary transition-colors">search</span>
-          <input name="q" value="<?= htmlspecialchars($header_search_value) ?>" class="w-full bg-slate-100 dark:bg-slate-900 border-none rounded-full py-3 pl-12 pr-4 focus:ring-2 focus:ring-primary text-sm transition-all" placeholder="Search for surfboards, bikes, skis..." type="text"/>
+          <input name="q" value="<?= htmlspecialchars($header_search_value) ?>" class="w-full bg-slate-100 dark:bg-slate-900 border-none rounded-full py-3 pl-12 pr-4 focus:ring-2 focus:ring-primary text-sm transition-all" data-i18n-placeholder="search_placeholder" placeholder="Search for surfboards, bikes, skis..." type="text"/>
         </form>
       </div>
     <?php endif; ?>
 
     <nav class="hidden lg:flex items-center gap-6">
-      <a class="<?= header_link_classes($header_active, 'home') ?>" href="">Home</a>
-      <a class="<?= header_link_classes($header_active, 'search') ?>" href="search">Browse</a>
-      <a class="<?= header_link_classes($header_active, 'map') ?>" href="map">Map</a>
-      <a class="<?= header_link_classes($header_active, 'list') ?>" href="list-your-gear">List gear</a>
+      <a class="<?= header_link_classes($header_active, 'home') ?>" href="" data-i18n="nav_home">Home</a>
+      <a class="<?= header_link_classes($header_active, 'search') ?>" href="search" data-i18n="nav_browse">Browse</a>
+      <a class="<?= header_link_classes($header_active, 'map') ?>" href="map" data-i18n="nav_map">Map</a>
+      <a class="<?= header_link_classes($header_active, 'list') ?>" href="list-your-gear" data-i18n="nav_list_gear">List gear</a>
     </nav>
 
     <div class="flex items-center gap-3 shrink-0">
+      <div id="g2g-lang-toggle" class="flex rounded-full overflow-hidden border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 p-0.5 shadow-inner" title="Language / Taal">
+        <button type="button" data-lang-option="en" class="px-3 py-1.5 text-xs font-bold rounded-full transition-colors bg-primary text-white dark:bg-primary dark:text-white">EN</button>
+        <button type="button" data-lang-option="nl" class="px-3 py-1.5 text-xs font-bold rounded-full transition-colors bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300 hover:opacity-90">NL</button>
+      </div>
       <?php if ($logged_in): ?>
-        <a href="profile" class="px-4 py-2 text-sm font-semibold border border-slate-200 dark:border-slate-800 rounded-full hover:bg-slate-100 dark:hover:bg-slate-900 transition-colors">Profile</a>
-        <a href="inbox" class="px-4 py-2 text-sm font-semibold border border-slate-200 dark:border-slate-800 rounded-full hover:bg-slate-100 dark:hover:bg-slate-900 transition-colors">Inbox</a>
-        <a href="logout" class="px-4 py-2 text-sm font-semibold bg-slate-900 dark:bg-slate-100 text-white dark:text-black rounded-full hover:opacity-90 transition-opacity">Logout</a>
+        <a href="profile" class="px-4 py-2 text-sm font-semibold border border-slate-200 dark:border-slate-800 rounded-full hover:bg-slate-100 dark:hover:bg-slate-900 transition-colors" data-i18n="nav_profile">Profile</a>
+        <a href="inbox" class="px-4 py-2 text-sm font-semibold border border-slate-200 dark:border-slate-800 rounded-full hover:bg-slate-100 dark:hover:bg-slate-900 transition-colors" data-i18n="nav_inbox">Inbox</a>
+        <a href="logout" class="px-4 py-2 text-sm font-semibold bg-slate-900 dark:bg-slate-100 text-white dark:text-black rounded-full hover:opacity-90 transition-opacity" data-i18n="nav_logout">Logout</a>
       <?php else: ?>
-        <a href="login" class="px-4 py-2 text-sm font-semibold border border-slate-200 dark:border-slate-800 rounded-full hover:bg-slate-100 dark:hover:bg-slate-900 transition-colors">Login</a>
-        <a href="login" class="px-4 py-2 text-sm font-semibold bg-slate-900 dark:bg-slate-100 text-white dark:text-black rounded-full hover:opacity-90 transition-opacity">Register</a>
+        <a href="login" class="px-4 py-2 text-sm font-semibold border border-slate-200 dark:border-slate-800 rounded-full hover:bg-slate-100 dark:hover:bg-slate-900 transition-colors" data-i18n="nav_login">Login</a>
+        <a href="login" class="px-4 py-2 text-sm font-semibold bg-slate-900 dark:bg-slate-100 text-white dark:text-black rounded-full hover:opacity-90 transition-opacity" data-i18n="nav_register">Register</a>
       <?php endif; ?>
     </div>
   </div>
 </header>
+<script src="assets/js/i18n.js"></script>
 

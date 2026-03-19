@@ -68,18 +68,18 @@ require __DIR__ . '/partials/header.php';
         <div class="max-w-7xl mx-auto text-center">
             <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary/10 text-primary text-xs font-bold mb-6 tracking-wider uppercase">
                 <span class="material-symbols-outlined text-sm">bolt</span>
-                Adventure Awaits
+                <span data-i18n="hero_badge">Adventure Awaits</span>
             </div>
-            <h2 class="text-5xl md:text-7xl font-black tracking-tight mb-8 max-w-4xl mx-auto leading-[1.1]">
+            <h2 class="text-5xl md:text-7xl font-black tracking-tight mb-8 max-w-4xl mx-auto leading-[1.1]" data-i18n-html="hero_title_full">
                 Rent sports gear <span class="text-slate-400 dark:text-slate-600 italic">before</span> you buy it.
             </h2>
             <div class="flex flex-col sm:flex-row items-center justify-center gap-4 max-w-lg mx-auto">
                 <div class="relative w-full">
                     <span class="material-symbols-outlined absolute left-4 top-1/2 -translate-y-1/2 text-slate-400">location_on</span>
-                    <input class="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl py-4 pl-12 pr-4 focus:ring-2 focus:ring-primary shadow-xl shadow-black/5" placeholder="Near Los Angeles, CA" type="text"/>
+                    <input class="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl py-4 pl-12 pr-4 focus:ring-2 focus:ring-primary shadow-xl shadow-black/5" data-i18n-placeholder="hero_placeholder" placeholder="Near Los Angeles, CA" type="text"/>
                 </div>
                 <a href="search" class="w-full sm:w-auto">
-                    <button class="w-full px-8 py-4 bg-primary text-white font-bold rounded-xl shadow-lg shadow-primary/25 hover:scale-105 transition-transform">Explore</button>
+                    <button type="button" class="w-full px-8 py-4 bg-primary text-white font-bold rounded-xl shadow-lg shadow-primary/25 hover:scale-105 transition-transform" data-i18n="hero_explore">Explore</button>
                 </a>
             </div>
         </div>
@@ -87,7 +87,7 @@ require __DIR__ . '/partials/header.php';
 
     <section class="px-6 py-12 border-y border-slate-100 dark:border-slate-900 bg-slate-50/50 dark:bg-slate-900/20">
         <div class="max-w-7xl mx-auto">
-            <h3 class="text-sm font-bold uppercase tracking-widest text-slate-500 mb-6 text-center">Browse by category</h3>
+            <h3 class="text-sm font-bold uppercase tracking-widest text-slate-500 mb-6 text-center" data-i18n="home_browse_category">Browse by category</h3>
             <div class="flex gap-6 md:justify-center overflow-x-auto pb-2 custom-scrollbar">
                 <?php
                 $catIcons = ['Watersport' => 'surfing', 'Wintersport' => 'downhill_skiing', 'Fiets' => 'pedal_bike', 'Balsport' => 'sports_basketball', 'Overige' => 'fitness_center', 'Transport & Bagage' => 'luggage'];
@@ -108,11 +108,11 @@ require __DIR__ . '/partials/header.php';
     <section class="px-6 py-20 max-w-7xl mx-auto">
         <div class="flex items-end justify-between mb-12">
             <div>
-                <h3 class="text-3xl font-bold tracking-tight">Top Rated Equipment</h3>
-                <p class="text-slate-500 mt-2">The most popular gear available for rent today.</p>
+                <h3 class="text-3xl font-bold tracking-tight" data-i18n="home_top_rated">Top Rated Equipment</h3>
+                <p class="text-slate-500 mt-2" data-i18n="home_top_rated_sub">The most popular gear available for rent today.</p>
             </div>
             <a href="search" class="text-sm font-bold flex items-center gap-2 hover:text-primary transition-colors">
-                View all <span class="material-symbols-outlined text-lg">arrow_forward</span>
+                <span data-i18n="home_view_all">View all</span> <span class="material-symbols-outlined text-lg">arrow_forward</span>
             </a>
         </div>
 
@@ -146,9 +146,9 @@ require __DIR__ . '/partials/header.php';
                                 <?= htmlspecialchars((string)($l['location_text'] ?? '')) ?>
                             </p>
                             <div class="mt-auto pt-4 flex items-center justify-between">
-                                <div class="text-lg font-black">$<?= htmlspecialchars((string)($l['price_per_day'] ?? '')) ?><span class="text-slate-500 font-normal text-sm">/day</span></div>
+                                <div class="text-lg font-black">$<?= htmlspecialchars((string)($l['price_per_day'] ?? '')) ?><span class="text-slate-500 font-normal text-sm" data-i18n="home_per_day">/day</span></div>
                                 <a href="listing?id=<?= urlencode((string)($l['id'] ?? '')) ?>">
-                                    <button class="px-4 py-2 bg-slate-900 dark:bg-slate-100 text-white dark:text-black rounded-lg font-bold text-sm hover:opacity-90 transition-opacity">View Details</button>
+                                    <button type="button" class="px-4 py-2 bg-slate-900 dark:bg-slate-100 text-white dark:text-black rounded-lg font-bold text-sm hover:opacity-90 transition-opacity" data-i18n="home_view_details">View Details</button>
                                 </a>
                             </div>
                         </div>
@@ -156,11 +156,12 @@ require __DIR__ . '/partials/header.php';
                 <?php endforeach; ?>
             </div>
         <?php else: ?>
-            <div class="rounded-2xl border border-slate-200 dark:border-slate-800 p-6 text-slate-500">
+            <div class="rounded-2xl border border-slate-200 dark:border-slate-800 p-6 text-slate-500" data-i18n="home_no_listings">
                 No listings yet (or DB not configured). Run the migration in `sql/001_init.sql` and add some listings.
             </div>
         <?php endif; ?>
     </section>
+    <?php require __DIR__ . '/partials/footer.php'; ?>
 </main>
 </body>
 </html>
