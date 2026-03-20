@@ -4,6 +4,9 @@ declare(strict_types=1);
 $flash = flash_get();
 $logged_in = $logged_in ?? false;
 $categories = ['Watersport', 'Wintersport', 'Fiets', 'Balsport', 'Overige', 'Transport & Bagage'];
+$current_page = max(1, (int)($current_page ?? 1));
+$total_pages = max(1, (int)($total_pages ?? 1));
+$total_items = max(0, (int)($total_items ?? 0));
 ?>
 <!DOCTYPE html>
 <html class="dark" lang="en">
@@ -105,7 +108,7 @@ require __DIR__ . '/partials/header.php';
         </div>
     </section>
 
-    <section class="px-6 py-20 max-w-7xl mx-auto">
+    <section id="home-listings" class="px-6 py-20 max-w-7xl mx-auto">
         <div class="flex items-end justify-between mb-12">
             <div>
                 <h3 class="text-3xl font-bold tracking-tight" data-i18n="home_top_rated">Top Rated Equipment</h3>
@@ -155,6 +158,28 @@ require __DIR__ . '/partials/header.php';
                     </div>
                 <?php endforeach; ?>
             </div>
+            <?php if ($total_pages > 1): ?>
+                <div class="mt-10 flex items-center justify-between gap-4">
+                    <div class="text-sm text-slate-500 dark:text-slate-400">
+                        <?= htmlspecialchars((string)$total_items) ?> available items
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <?php if ($current_page > 1): ?>
+                            <a href="?page=<?= (int)($current_page - 1) ?>#home-listings" class="px-4 py-2 rounded-lg border border-slate-200 dark:border-slate-800 text-sm font-semibold hover:border-primary transition-colors">Previous</a>
+                        <?php else: ?>
+                            <span class="px-4 py-2 rounded-lg border border-slate-200 dark:border-slate-800 text-sm font-semibold text-slate-400 cursor-not-allowed">Previous</span>
+                        <?php endif; ?>
+                        <span class="px-3 py-2 text-sm font-semibold text-slate-600 dark:text-slate-300">
+                            Page <?= (int)$current_page ?> / <?= (int)$total_pages ?>
+                        </span>
+                        <?php if ($current_page < $total_pages): ?>
+                            <a href="?page=<?= (int)($current_page + 1) ?>#home-listings" class="px-4 py-2 rounded-lg border border-slate-200 dark:border-slate-800 text-sm font-semibold hover:border-primary transition-colors">Next</a>
+                        <?php else: ?>
+                            <span class="px-4 py-2 rounded-lg border border-slate-200 dark:border-slate-800 text-sm font-semibold text-slate-400 cursor-not-allowed">Next</span>
+                        <?php endif; ?>
+                    </div>
+                </div>
+            <?php endif; ?>
         <?php else: ?>
             <div class="rounded-2xl border border-slate-200 dark:border-slate-800 p-6 text-slate-500" data-i18n="home_no_listings">
                 No listings yet (or DB not configured). Run the migration in `sql/001_init.sql` and add some listings.

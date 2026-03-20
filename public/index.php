@@ -37,12 +37,32 @@ function db_try(array $config): ?PDO
 if (route_is($path, '/')) {
     $pdo = db_try($config);
     $listings = [];
+    $currentPage = max(1, (int)($_GET['page'] ?? 1));
+    $perPage = 12;
+    $totalItems = 0;
+    $totalPages = 1;
     if ($pdo) {
-        $stmt = $pdo->query("select id, title, price_per_day, location_text, photos from listings where status = 'available' order by created_at desc limit 12");
+        $totalItems = (int)$pdo->query("select count(*) from listings where status = 'available'")->fetchColumn();
+        $totalPages = max(1, (int)ceil($totalItems / $perPage));
+        if ($currentPage > $totalPages) {
+            $currentPage = $totalPages;
+        }
+        $offset = ($currentPage - 1) * $perPage;
+        $stmt = $pdo->prepare("select id, title, price_per_day, location_text, photos from listings where status = 'available' order by created_at desc limit :limit offset :offset");
+        $stmt->bindValue(':limit', $perPage, PDO::PARAM_INT);
+        $stmt->bindValue(':offset', $offset, PDO::PARAM_INT);
+        $stmt->execute();
         $listings = $stmt->fetchAll();
     }
     $loggedIn = auth_user_id() !== null;
-    view_render(__DIR__ . '/../app/views/home.php', ['config' => $config, 'listings' => $listings, 'logged_in' => $loggedIn]);
+    view_render(__DIR__ . '/../app/views/home.php', [
+        'config' => $config,
+        'listings' => $listings,
+        'logged_in' => $loggedIn,
+        'current_page' => $currentPage,
+        'total_pages' => $totalPages,
+        'total_items' => $totalItems,
+    ]);
     exit;
 }
 
@@ -72,11 +92,6 @@ if (route_is($path, '/search')) {
 }
 
 if (route_is($path, '/listing')) {
-    if (auth_user_id() === null) {
-        flash_set('error', 'Log in first to open advertisements.');
-        header('Location: ' . g2g_u('/login'));
-        exit;
-    }
     $pdo = db_try($config);
     $id = (string) ($_GET['id'] ?? '');
     $listing = null;
@@ -177,13 +192,22 @@ if (route_is($path, '/map')) {
     $pdo = db_try($config);
     $listings = [];
     $locationQuery = trim((string)($_GET['location'] ?? ''));
+    $categoryQuery = trim((string)($_GET['category'] ?? ''));
+    $allowedCategories = ['Watersport', 'Wintersport', 'Fiets', 'Balsport', 'Overige', 'Transport & Bagage'];
+    if ($categoryQuery !== '' && !in_array($categoryQuery, $allowedCategories, true)) {
+        $categoryQuery = '';
+    }
     if ($pdo) {
-        $sql = "select id, title, price_per_day, location_text, lat, lng, photos from listings where status = 'available' and lat is not null and lng is not null";
+        $sql = "select id, title, category, price_per_day, location_text, lat, lng, photos from listings where status = 'available' and lat is not null and lng is not null";
         $params = [];
         if ($locationQuery !== '') {
             $sql .= " and (location_text ilike :loc or title ilike :loc2)";
             $params[':loc'] = '%' . $locationQuery . '%';
             $params[':loc2'] = '%' . $locationQuery . '%';
+        }
+        if ($categoryQuery !== '') {
+            $sql .= " and category = :category";
+            $params[':category'] = $categoryQuery;
         }
         $sql .= " order by created_at desc limit 500";
         if ($params) {
@@ -194,7 +218,20 @@ if (route_is($path, '/map')) {
         }
         $listings = $stmt->fetchAll();
     }
-    view_render(__DIR__ . '/../app/views/map.php', ['config' => $config, 'listings' => $listings, 'location_query' => $locationQuery]);
+    view_render(__DIR__ . '/../app/views/map.php', ['config' => $config, 'listings' => $listings, 'location_query' => $locationQuery, 'category_query' => $categoryQuery, 'categories' => $allowedCategories]);
+    exit;
+}
+
+if (route_is($path, '/info')) {
+    $section = trim((string)($_GET['section'] ?? 'about'));
+    $allowedSections = ['about', 'contact', 'terms', 'privacy'];
+    if (!in_array($section, $allowedSections, true)) {
+        $section = 'about';
+    }
+    view_render(__DIR__ . '/../app/views/info.php', [
+        'config' => $config,
+        'section' => $section,
+    ]);
     exit;
 }
 

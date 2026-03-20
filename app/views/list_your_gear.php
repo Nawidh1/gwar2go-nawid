@@ -1,5 +1,15 @@
 <?php
 declare(strict_types=1);
+
+$categories = ['Watersport', 'Wintersport', 'Fiets', 'Balsport', 'Overige', 'Transport & Bagage'];
+$catIcons = [
+    'Watersport' => 'surfing',
+    'Wintersport' => 'downhill_skiing',
+    'Fiets' => 'pedal_bike',
+    'Balsport' => 'sports_soccer',
+    'Overige' => 'fitness_center',
+    'Transport & Bagage' => 'luggage',
+];
 ?>
 <!DOCTYPE html>
 <html class="dark" lang="en"><head>
@@ -26,113 +36,248 @@ declare(strict_types=1);
             },
         }
     </script>
-    <style>body { font-family: 'Lexend', sans-serif; }</style>
+    <style>
+        body { font-family: 'Lexend', sans-serif; }
+        .list-gear-hero {
+            background: radial-gradient(ellipse 100% 60% at 50% -10%, rgba(19, 127, 236, 0.08), transparent 50%);
+        }
+        .dark .list-gear-hero {
+            background: radial-gradient(ellipse 100% 60% at 50% -10%, rgba(19, 127, 236, 0.15), transparent 50%);
+        }
+    </style>
 </head>
 <body class="bg-background-light dark:bg-background-dark text-slate-900 dark:text-slate-100 antialiased min-h-screen">
-<div class="relative flex h-auto min-h-screen w-full flex-col bg-background-light dark:bg-background-dark overflow-x-hidden">
-    <div class="layout-container flex h-full grow flex-col">
-        <?php
-        $header_title = null;
-        $header_show_search = true;
-        $header_search_action = 'search';
-        $header_search_value = '';
-        $header_active = 'list';
-        require __DIR__ . '/partials/header.php';
-        ?>
+<div class="relative flex min-h-screen w-full flex-col overflow-x-hidden">
+    <?php
+    $header_title = 'List gear';
+    $header_show_search = true;
+    $header_search_action = 'search';
+    $header_search_value = '';
+    $header_active = 'list';
+    require __DIR__ . '/partials/header.php';
+    ?>
 
-        <main class="flex flex-1 justify-center py-8 px-6 lg:px-40">
-            <div class="layout-content-container flex flex-col max-w-[800px] flex-1">
-                <div class="rounded-xl border border-primary/30 bg-primary/5 px-4 py-3 text-sm text-slate-700 dark:text-slate-300 mb-6">
-                    <strong>Moderation:</strong> New listings are reviewed by an admin before they appear in search and on the map. You can open your listing from the confirmation page to preview or edit context.
+    <main class="flex-1 list-gear-hero">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10">
+            <p class="text-sm text-slate-500 dark:text-slate-400 mb-6">
+                <a href="" class="hover:text-primary font-medium" data-i18n="nav_home">Home</a>
+                <span class="mx-2 opacity-50">/</span>
+                <span class="text-slate-700 dark:text-slate-300 font-medium" data-i18n="nav_list_gear">List gear</span>
+            </p>
+
+            <div class="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-6 mb-8">
+                <div>
+                    <div class="inline-flex items-center gap-2 rounded-full bg-primary/10 text-primary text-xs font-bold uppercase tracking-wider px-3 py-1 mb-4">
+                        <span class="material-symbols-outlined text-[16px]">add_circle</span>
+                        New listing
+                    </div>
+                    <h1 class="text-3xl sm:text-4xl font-black tracking-tight text-slate-900 dark:text-white">List your gear</h1>
+                    <p class="text-slate-500 dark:text-slate-400 mt-2 max-w-xl">Add photos, set a fair daily price, and help renters find you on search and the map.</p>
                 </div>
-                <div class="flex flex-col gap-4 mb-10">
-                    <div class="flex justify-between items-end">
-                        <div>
-                            <h1 class="text-slate-900 dark:text-white text-3xl font-extrabold tracking-tight">List Your Gear</h1>
-                            <p class="text-slate-500 dark:text-slate-400 mt-1">Gear details &amp; photos</p>
+                <div class="flex gap-2 sm:gap-3 shrink-0">
+                    <div class="flex items-center gap-2 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white/80 dark:bg-slate-900/60 px-3 py-2">
+                        <span class="material-symbols-outlined text-primary text-xl">photo_library</span>
+                        <div class="text-left">
+                            <div class="text-[10px] font-bold uppercase tracking-wider text-slate-500">Step 1</div>
+                            <div class="text-xs font-bold">Photos</div>
                         </div>
-                        <span class="text-primary font-bold">33%</span>
                     </div>
-                    <div class="w-full bg-slate-200 dark:bg-slate-800 h-2.5 rounded-full overflow-hidden">
-                        <div class="bg-primary h-full rounded-full w-1/3 transition-all duration-500"></div>
+                    <div class="flex items-center gap-2 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white/80 dark:bg-slate-900/60 px-3 py-2 opacity-80">
+                        <span class="material-symbols-outlined text-slate-400 text-xl">edit_note</span>
+                        <div class="text-left">
+                            <div class="text-[10px] font-bold uppercase tracking-wider text-slate-500">Step 2</div>
+                            <div class="text-xs font-bold">Details</div>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-2 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white/80 dark:bg-slate-900/60 px-3 py-2 opacity-80">
+                        <span class="material-symbols-outlined text-slate-400 text-xl">pin_drop</span>
+                        <div class="text-left">
+                            <div class="text-[10px] font-bold uppercase tracking-wider text-slate-500">Step 3</div>
+                            <div class="text-xs font-bold">Location</div>
+                        </div>
                     </div>
                 </div>
-
-                <?php $flash = flash_get(); ?>
-                <?php if ($flash): ?>
-                    <div class="mb-6 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/50 px-4 py-3 text-sm">
-                        <span class="font-semibold"><?= htmlspecialchars((string)($flash['type'] ?? 'info')) ?></span>
-                        <span class="ml-2"><?= htmlspecialchars((string)($flash['message'] ?? '')) ?></span>
-                    </div>
-                <?php endif; ?>
-
-                <form class="space-y-6" method="post" action="listings/create" enctype="multipart/form-data">
-                    <section class="mb-6">
-                        <h2 class="text-slate-900 dark:text-white text-xl font-bold mb-4">Photos</h2>
-                        <input class="block w-full text-sm text-slate-500 file:mr-4 file:py-2 file:px-4 file:rounded-xl file:border-0 file:bg-primary file:text-white file:font-bold hover:file:bg-primary/90" type="file" name="photos[]" accept="image/*" multiple/>
-                        <p class="text-xs text-slate-500 dark:text-slate-400 mt-2">JPG/PNG/WebP, max 6 images.</p>
-                    </section>
-
-                    <section class="space-y-4">
-                        <h2 class="text-slate-900 dark:text-white text-xl font-bold">Basics</h2>
-                        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-                            <div class="flex flex-col gap-2">
-                                <label class="text-sm font-semibold text-slate-700 dark:text-slate-300 ml-1">Title</label>
-                                <input name="title" class="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg px-4 py-3 focus:ring-2 focus:ring-primary outline-none transition-all text-slate-900 dark:text-white" placeholder="e.g. Sony A7IV Camera Body" type="text" required/>
-                            </div>
-                            <div class="flex flex-col gap-2">
-                                <label class="text-sm font-semibold text-slate-700 dark:text-slate-300 ml-1">Category</label>
-                                <select name="category" class="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg px-4 py-3 focus:ring-2 focus:ring-primary outline-none transition-all text-slate-900 dark:text-white" required>
-                                    <option value="">Selectâ€¦</option>
-                                    <option>Watersport</option>
-                                    <option>Wintersport</option>
-                                    <option>Fiets</option>
-                                    <option>Balsport</option>
-                                    <option>Overige</option>
-                                    <option>Transport &amp; Bagage</option>
-                                </select>
-                            </div>
-                        </div>
-                        <div class="flex flex-col gap-2">
-                            <label class="text-sm font-semibold text-slate-700 dark:text-slate-300 ml-1">Description</label>
-                            <textarea name="description" class="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg px-4 py-3 focus:ring-2 focus:ring-primary outline-none transition-all text-slate-900 dark:text-white" rows="4" required></textarea>
-                        </div>
-                        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
-                            <div class="flex flex-col gap-2">
-                                <label class="text-sm font-semibold text-slate-700 dark:text-slate-300 ml-1">Price / day (€)</label>
-                                <input name="price_per_day" class="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg px-4 py-3 focus:ring-2 focus:ring-primary outline-none transition-all text-slate-900 dark:text-white" type="number" step="0.01" min="0" required/>
-                            </div>
-                            <div class="flex flex-col gap-2 md:col-span-2">
-                                <label class="text-sm font-semibold text-slate-700 dark:text-slate-300 ml-1">Location</label>
-                                <input name="location_text" class="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg px-4 py-3 focus:ring-2 focus:ring-primary outline-none transition-all text-slate-900 dark:text-white" placeholder="e.g. Amsterdam" type="text" required/>
-                            </div>
-                        </div>
-
-                        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-                            <div class="flex flex-col gap-2">
-                                <label class="text-sm font-semibold text-slate-700 dark:text-slate-300 ml-1">Latitude (optional)</label>
-                                <input name="lat" class="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg px-4 py-3 focus:ring-2 focus:ring-primary outline-none transition-all text-slate-900 dark:text-white" placeholder="52.3702" type="number" step="0.000001"/>
-                            </div>
-                            <div class="flex flex-col gap-2">
-                                <label class="text-sm font-semibold text-slate-700 dark:text-slate-300 ml-1">Longitude (optional)</label>
-                                <input name="lng" class="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg px-4 py-3 focus:ring-2 focus:ring-primary outline-none transition-all text-slate-900 dark:text-white" placeholder="4.8952" type="number" step="0.000001"/>
-                            </div>
-                        </div>
-                    </section>
-
-                    <div class="pt-8 border-t border-slate-200 dark:border-slate-800 flex items-center justify-between">
-                        <a href="search" class="flex items-center gap-2 text-slate-500 dark:text-slate-400 font-semibold hover:text-slate-700 dark:hover:text-slate-200 transition-colors">
-                            <span class="material-symbols-outlined">arrow_back</span>
-                            Back
-                        </a>
-                        <button class="bg-primary hover:bg-primary/90 text-white font-bold py-3 px-10 rounded-xl transition-all shadow-lg shadow-primary/20 active:scale-95" type="submit">
-                            Create Listing
-                        </button>
-                    </div>
-                </form>
             </div>
-        </main>
-    </div>
+
+            <div class="rounded-2xl border border-amber-500/25 bg-amber-50/80 dark:bg-amber-500/10 dark:border-amber-500/20 px-4 sm:px-5 py-4 flex gap-3 mb-8">
+                <span class="material-symbols-outlined text-amber-600 dark:text-amber-400 shrink-0">verified_user</span>
+                <div class="text-sm text-amber-950 dark:text-amber-100/90">
+                    <strong class="font-bold">Moderation</strong>
+                    <span class="block mt-1 text-amber-900/90 dark:text-amber-200/80">New listings are reviewed by an admin before they appear in search and on the map. After submit you can open your listing to preview it.</span>
+                </div>
+            </div>
+
+            <?php $flash = flash_get(); ?>
+            <?php if ($flash): ?>
+                <div class="mb-6 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white/90 dark:bg-slate-900/70 px-4 py-3 text-sm shadow-sm">
+                    <span class="font-semibold text-primary"><?= htmlspecialchars((string)($flash['type'] ?? 'info')) ?></span>
+                    <span class="ml-2 text-slate-700 dark:text-slate-300"><?= htmlspecialchars((string)($flash['message'] ?? '')) ?></span>
+                </div>
+            <?php endif; ?>
+
+            <div class="grid grid-cols-1 xl:grid-cols-12 gap-8 lg:gap-10">
+                <div class="xl:col-span-8 space-y-8">
+                    <form id="list-gear-form" class="space-y-8" method="post" action="listings/create" enctype="multipart/form-data">
+                        <section class="rounded-2xl border border-slate-200/90 dark:border-slate-800 bg-white/90 dark:bg-slate-900/50 backdrop-blur-sm p-6 sm:p-8 shadow-sm">
+                            <div class="flex items-center gap-3 mb-6">
+                                <div class="h-11 w-11 rounded-xl bg-primary/15 text-primary flex items-center justify-center">
+                                    <span class="material-symbols-outlined text-2xl">photo_camera</span>
+                                </div>
+                                <div>
+                                    <h2 class="text-lg font-black tracking-tight">Photos</h2>
+                                    <p class="text-xs text-slate-500 dark:text-slate-400">Clear, well-lit shots get more requests.</p>
+                                </div>
+                            </div>
+                            <label class="flex flex-col items-center justify-center gap-3 rounded-2xl border-2 border-dashed border-slate-200 dark:border-slate-700 bg-slate-50/80 dark:bg-slate-800/40 px-6 py-10 cursor-pointer hover:border-primary/50 hover:bg-primary/[0.03] transition-colors">
+                                <span class="material-symbols-outlined text-4xl text-slate-400">cloud_upload</span>
+                                <div class="text-center">
+                                    <span class="text-sm font-bold text-slate-900 dark:text-white">Click to upload</span>
+                                    <span class="block text-xs text-slate-500 dark:text-slate-400 mt-1">JPG, PNG or WebP — up to 6 images</span>
+                                </div>
+                                <input class="sr-only" type="file" name="photos[]" accept="image/*" multiple/>
+                            </label>
+                            <p id="list-gear-file-hint" class="text-xs text-slate-500 dark:text-slate-400 mt-3 text-center">No files selected</p>
+                        </section>
+
+                        <section class="rounded-2xl border border-slate-200/90 dark:border-slate-800 bg-white/90 dark:bg-slate-900/50 backdrop-blur-sm p-6 sm:p-8 shadow-sm space-y-6">
+                            <div class="flex items-center gap-3">
+                                <div class="h-11 w-11 rounded-xl bg-primary/15 text-primary flex items-center justify-center">
+                                    <span class="material-symbols-outlined text-2xl">tune</span>
+                                </div>
+                                <div>
+                                    <h2 class="text-lg font-black tracking-tight">Basics</h2>
+                                    <p class="text-xs text-slate-500 dark:text-slate-400">Title, category, and what renters should know.</p>
+                                </div>
+                            </div>
+
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                <div class="flex flex-col gap-2">
+                                    <label class="text-xs font-bold uppercase tracking-wider text-slate-500 ml-0.5">Title</label>
+                                    <input name="title" class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-4 py-3 text-sm focus:ring-2 focus:ring-primary outline-none" placeholder="e.g. City gravel bike" type="text" required/>
+                                </div>
+                                <div class="flex flex-col gap-2">
+                                    <label class="text-xs font-bold uppercase tracking-wider text-slate-500 ml-0.5">Category</label>
+                                    <div class="relative">
+                                        <span class="material-symbols-outlined pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xl">category</span>
+                                        <select name="category" class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 pl-11 pr-4 py-3 text-sm focus:ring-2 focus:ring-primary outline-none appearance-none" required>
+                                            <option value="">Select…</option>
+                                            <?php foreach ($categories as $cat): ?>
+                                                <option value="<?= htmlspecialchars($cat) ?>"><?= htmlspecialchars($cat) ?></option>
+                                            <?php endforeach; ?>
+                                        </select>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="flex flex-col gap-2">
+                                <label class="text-xs font-bold uppercase tracking-wider text-slate-500 ml-0.5">Description</label>
+                                <textarea name="description" class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-4 py-3 text-sm focus:ring-2 focus:ring-primary outline-none min-h-[120px]" rows="4" placeholder="Condition, what's included, pickup rules…" required></textarea>
+                            </div>
+
+                            <div class="grid grid-cols-1 sm:grid-cols-3 gap-6">
+                                <div class="flex flex-col gap-2">
+                                    <label class="text-xs font-bold uppercase tracking-wider text-slate-500 ml-0.5">Price / day</label>
+                                    <div class="relative">
+                                        <span class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500 font-bold text-sm">€</span>
+                                        <input name="price_per_day" class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 pl-8 pr-4 py-3 text-sm focus:ring-2 focus:ring-primary outline-none" type="number" step="0.01" min="0" placeholder="0.00" required/>
+                                    </div>
+                                </div>
+                                <div class="flex flex-col gap-2 sm:col-span-2">
+                                    <label class="text-xs font-bold uppercase tracking-wider text-slate-500 ml-0.5">Location</label>
+                                    <div class="relative">
+                                        <span class="material-symbols-outlined pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400">location_on</span>
+                                        <input name="location_text" class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 pl-11 pr-4 py-3 text-sm focus:ring-2 focus:ring-primary outline-none" placeholder="e.g. Amsterdam, Centrum" type="text" required/>
+                                    </div>
+                                </div>
+                            </div>
+                        </section>
+
+                        <section class="rounded-2xl border border-slate-200/90 dark:border-slate-800 bg-white/90 dark:bg-slate-900/50 backdrop-blur-sm p-6 sm:p-8 shadow-sm">
+                            <div class="flex items-center gap-3 mb-6">
+                                <div class="h-11 w-11 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 flex items-center justify-center">
+                                    <span class="material-symbols-outlined text-2xl">map</span>
+                                </div>
+                                <div>
+                                    <h2 class="text-lg font-black tracking-tight">Map pin <span class="text-slate-400 font-semibold text-sm">(optional)</span></h2>
+                                    <p class="text-xs text-slate-500 dark:text-slate-400">Add coordinates so your gear shows on the interactive map.</p>
+                                </div>
+                            </div>
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                <div class="flex flex-col gap-2">
+                                    <label class="text-xs font-bold uppercase tracking-wider text-slate-500 ml-0.5">Latitude</label>
+                                    <input name="lat" class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-4 py-3 text-sm focus:ring-2 focus:ring-primary outline-none font-mono text-xs" placeholder="52.3702" type="number" step="0.000001"/>
+                                </div>
+                                <div class="flex flex-col gap-2">
+                                    <label class="text-xs font-bold uppercase tracking-wider text-slate-500 ml-0.5">Longitude</label>
+                                    <input name="lng" class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-4 py-3 text-sm focus:ring-2 focus:ring-primary outline-none font-mono text-xs" placeholder="4.8952" type="number" step="0.000001"/>
+                                </div>
+                            </div>
+                        </section>
+
+                        <div class="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-between gap-4 pt-2">
+                            <a href="search" class="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 dark:border-slate-800 px-5 py-3 text-sm font-bold text-slate-600 dark:text-slate-300 hover:border-primary hover:text-primary transition-colors">
+                                <span class="material-symbols-outlined text-lg">arrow_back</span>
+                                Cancel
+                            </a>
+                            <button class="inline-flex items-center justify-center gap-2 bg-primary hover:bg-primary/92 text-white font-black py-3.5 px-10 rounded-2xl transition-all shadow-lg shadow-primary/20 text-sm sm:text-base" type="submit">
+                                <span class="material-symbols-outlined text-xl">rocket_launch</span>
+                                Publish listing
+                            </button>
+                        </div>
+                    </form>
+                </div>
+
+                <aside class="xl:col-span-4 space-y-4">
+                    <div class="xl:sticky xl:top-28 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white/90 dark:bg-slate-900/50 p-6 shadow-sm">
+                        <h3 class="text-sm font-black uppercase tracking-wider text-slate-500 mb-4">Quick tips</h3>
+                        <ul class="space-y-4 text-sm text-slate-600 dark:text-slate-400">
+                            <li class="flex gap-3">
+                                <span class="material-symbols-outlined text-primary shrink-0 text-xl">check_circle</span>
+                                <span>Use natural light and show wear honestly — trust wins rentals.</span>
+                            </li>
+                            <li class="flex gap-3">
+                                <span class="material-symbols-outlined text-primary shrink-0 text-xl">euro</span>
+                                <span>Price per day should match similar gear in your area.</span>
+                            </li>
+                            <li class="flex gap-3">
+                                <span class="material-symbols-outlined text-primary shrink-0 text-xl">map</span>
+                                <span>Lat/lng is optional but helps you appear on the map.</span>
+                            </li>
+                        </ul>
+                    </div>
+                    <div class="rounded-2xl border border-primary/20 bg-primary/[0.06] dark:bg-primary/10 p-5 text-sm">
+                        <div class="flex items-center gap-2 font-bold text-slate-900 dark:text-white mb-2">
+                            <span class="material-symbols-outlined text-primary">inventory_2</span>
+                            Categories
+                        </div>
+                        <p class="text-slate-600 dark:text-slate-400 text-xs leading-relaxed mb-3">Pick the category that best matches your gear. Same labels are used in search filters.</p>
+                        <div class="flex flex-wrap gap-2">
+                            <?php foreach ($categories as $cat): ?>
+                                <span class="inline-flex items-center gap-1 rounded-full bg-white/80 dark:bg-slate-900/80 border border-slate-200/80 dark:border-slate-700 px-2.5 py-1 text-[11px] font-semibold text-slate-700 dark:text-slate-300">
+                                    <span class="material-symbols-outlined text-[14px] text-primary"><?= htmlspecialchars($catIcons[$cat] ?? 'category') ?></span>
+                                    <?= htmlspecialchars($cat) ?>
+                                </span>
+                            <?php endforeach; ?>
+                        </div>
+                    </div>
+                </aside>
+            </div>
+        </div>
+    </main>
+
+    <script>
+    (function() {
+        var form = document.getElementById('list-gear-form');
+        var input = form && form.querySelector('input[type="file"][name="photos[]"]');
+        var hint = document.getElementById('list-gear-file-hint');
+        if (!input || !hint) return;
+        input.addEventListener('change', function() {
+            var n = input.files ? input.files.length : 0;
+            hint.textContent = n === 0 ? 'No files selected' : (n === 1 ? '1 image selected' : n + ' images selected');
+        });
+    })();
+    </script>
+
+    <?php require __DIR__ . '/partials/footer.php'; ?>
 </div>
 </body></html>
-

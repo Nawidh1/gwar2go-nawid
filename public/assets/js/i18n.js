@@ -31,7 +31,36 @@
             footer_terms: 'Terms',
             footer_privacy: 'Privacy',
             footer_copyright: '© Gear2Go. Rent sports gear in your city.',
-            footer_lang: 'Language'
+            footer_lang: 'Language',
+            map_search: 'Search',
+            map_all_categories: 'All categories',
+            map_filter_category_aria: 'Filter by sport category',
+            map_location_label: 'Location:',
+            map_category_label: 'Category:',
+            map_clear: 'Clear',
+            map_gear_near_you: 'Gear near you',
+            map_on_map_suffix: 'on map',
+            map_no_coords: 'No listings with coordinates. Add lat/lng when listing gear, or run seed data.',
+            listing_breadcrumb_browse: 'Browse',
+            listing_not_found: 'Listing not found',
+            listing_not_found_hint: 'Go back to',
+            listing_price_per_day: 'Price per day',
+            listing_per_day: '/ day',
+            listing_rent_now: 'Rent now',
+            listing_not_bookable: 'Not bookable yet',
+            listing_not_charged: "You won't be charged yet",
+            listing_pending_title: 'Pending approval.',
+            listing_pending_body: 'This listing is visible only to you until an admin publishes it.',
+            listing_rejected_title: 'Not published.',
+            listing_rejected_body: 'This listing was not approved.',
+            listing_unavailable: 'Unavailable.',
+            listing_description: 'Description',
+            listing_message_owner: 'Message the owner',
+            listing_hosted_by: 'Hosted by',
+            listing_message_placeholder: 'Hi! Is this available next weekend?',
+            listing_send_message: 'Send message',
+            listing_login_required_msg: 'Log in required. You will see a confirmation after sending.',
+            common_view: 'View'
         },
         nl: {
             nav_home: 'Home',
@@ -63,7 +92,36 @@
             footer_terms: 'Voorwaarden',
             footer_privacy: 'Privacy',
             footer_copyright: '© Gear2Go. Huur sportmateriaal in jouw stad.',
-            footer_lang: 'Taal'
+            footer_lang: 'Taal',
+            map_search: 'Zoeken',
+            map_all_categories: 'Alle categorieen',
+            map_filter_category_aria: 'Filter op sportcategorie',
+            map_location_label: 'Locatie:',
+            map_category_label: 'Categorie:',
+            map_clear: 'Wissen',
+            map_gear_near_you: 'Spullen bij jou in de buurt',
+            map_on_map_suffix: 'op de kaart',
+            map_no_coords: 'Geen listings met coordinaten. Voeg lat/lng toe bij het plaatsen, of run seed data.',
+            listing_breadcrumb_browse: 'Zoeken',
+            listing_not_found: 'Advertentie niet gevonden',
+            listing_not_found_hint: 'Ga terug naar',
+            listing_price_per_day: 'Prijs per dag',
+            listing_per_day: '/ dag',
+            listing_rent_now: 'Nu huren',
+            listing_not_bookable: 'Nog niet boekbaar',
+            listing_not_charged: 'Je wordt nog niet belast',
+            listing_pending_title: 'Wacht op goedkeuring.',
+            listing_pending_body: 'Deze advertentie is alleen voor jou zichtbaar tot een admin publiceert.',
+            listing_rejected_title: 'Niet gepubliceerd.',
+            listing_rejected_body: 'Deze advertentie is niet goedgekeurd.',
+            listing_unavailable: 'Niet beschikbaar.',
+            listing_description: 'Beschrijving',
+            listing_message_owner: 'Stuur de eigenaar een bericht',
+            listing_hosted_by: 'Aangeboden door',
+            listing_message_placeholder: 'Hoi! Is dit volgend weekend beschikbaar?',
+            listing_send_message: 'Bericht verzenden',
+            listing_login_required_msg: 'Inloggen vereist. Je ziet een bevestiging na verzenden.',
+            common_view: 'Bekijken'
         }
     };
 
@@ -93,6 +151,10 @@
             var key = el.getAttribute('data-i18n-html');
             if (t[key] !== undefined) el.innerHTML = t[key];
         });
+        document.querySelectorAll('[data-i18n-aria-label]').forEach(function(el) {
+            var key = el.getAttribute('data-i18n-aria-label');
+            if (t[key] !== undefined) el.setAttribute('aria-label', t[key]);
+        });
 
         var toggle = document.getElementById('g2g-lang-toggle');
         if (toggle) {
@@ -108,6 +170,14 @@
                 btn.classList.toggle('dark:text-slate-300', opt !== lang);
             });
         }
+    }
+
+    function t(key) {
+        var lang = getLang();
+        var dict = translations[lang] || translations.en;
+        if (dict[key] !== undefined) return dict[key];
+        if (translations.en[key] !== undefined) return translations.en[key];
+        return key;
     }
 
     function init() {
@@ -134,4 +204,5 @@
 
     window.g2gApplyLang = applyLang;
     window.g2gGetLang = getLang;
+    window.g2gT = t;
 })();

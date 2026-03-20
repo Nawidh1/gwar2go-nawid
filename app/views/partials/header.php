@@ -50,7 +50,7 @@ function header_link_classes(string $active, string $key): string
 <header class="sticky top-0 z-50 w-full border-b border-slate-200 dark:border-slate-800 bg-background-light/80 dark:bg-background-dark/80 backdrop-blur-md">
   <div class="max-w-7xl mx-auto px-6 h-20 flex items-center justify-between gap-6">
     <a href="" class="flex items-center gap-3 shrink-0">
-      <div class="bg-slate-900 dark:bg-slate-100 p-2 rounded-xl shadow-sm">
+      <div class="bg-slate-900 dark:bg-slate-100 p-2 rounded-full shadow-sm">
         <img src="assets/img/uploads/image.png" alt="Gear2Go" class="h-7 w-7 object-contain"/>
       </div>
       <div class="leading-tight">

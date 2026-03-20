@@ -2,6 +2,16 @@
 declare(strict_types=1);
 
 $location_query = (string)($location_query ?? '');
+$category_query = (string)($category_query ?? '');
+$categories = $categories ?? ['Watersport', 'Wintersport', 'Fiets', 'Balsport', 'Overige', 'Transport & Bagage'];
+$category_icons = [
+    'Watersport' => 'surfing',
+    'Wintersport' => 'downhill_skiing',
+    'Fiets' => 'pedal_bike',
+    'Balsport' => 'sports_soccer',
+    'Overige' => 'category',
+    'Transport & Bagage' => 'luggage',
+];
 $points = [];
 foreach ($listings as $l) {
     if (!isset($l['lat'], $l['lng'])) {
@@ -10,6 +20,8 @@ foreach ($listings as $l) {
     $points[] = [
         'id' => (string)($l['id'] ?? ''),
         'title' => (string)($l['title'] ?? ''),
+        'category' => (string)($l['category'] ?? ''),
+        'category_icon' => (string)($category_icons[(string)($l['category'] ?? '')] ?? 'category'),
         'price_per_day' => (string)($l['price_per_day'] ?? ''),
         'location_text' => (string)($l['location_text'] ?? ''),
         'lat' => (float)$l['lat'],
@@ -61,44 +73,69 @@ require __DIR__ . '/partials/header.php';
 <div class="relative w-full flex flex-col md:flex-row md:h-[calc(100vh-5rem)] md:overflow-hidden">
     <aside class="z-[10] flex w-full md:w-[380px] lg:w-[420px] flex-col border-b md:border-b-0 md:border-r border-slate-200 dark:border-slate-800 bg-background-light dark:bg-background-dark shadow-xl max-h-[42vh] md:max-h-none md:h-full">
         <div class="p-4 border-b border-slate-200 dark:border-slate-800 shrink-0 space-y-3">
-            <form action="map" method="get" class="flex gap-2">
+            <form id="map-filters-form" action="map" method="get" class="space-y-2">
+                <div class="flex gap-2">
                 <div class="relative flex-1 min-w-0">
                     <span class="material-symbols-outlined text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 text-[20px] pointer-events-none">location_on</span>
                     <input type="text" name="location" value="<?= htmlspecialchars($location_query) ?>" placeholder="Search by location..." class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 pl-10 pr-3 py-2.5 text-sm focus:ring-2 focus:ring-primary focus:border-primary" aria-label="Search by location"/>
                 </div>
                 <button type="submit" class="shrink-0 px-4 py-2.5 rounded-xl bg-primary text-white font-bold text-sm hover:opacity-90 transition-opacity flex items-center gap-1">
                     <span class="material-symbols-outlined text-[18px]">search</span>
-                    Search
+                    <span data-i18n="map_search">Search</span>
                 </button>
+                </div>
+                <div class="relative">
+                    <span class="material-symbols-outlined text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 text-[18px] pointer-events-none">sports_soccer</span>
+                    <select id="map-category-filter" name="category" class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 pl-10 pr-3 py-2.5 text-sm focus:ring-2 focus:ring-primary focus:border-primary" data-i18n-aria-label="map_filter_category_aria" aria-label="Filter by sport category">
+                        <option value="" data-i18n="map_all_categories">All categories</option>
+                        <?php foreach ($categories as $cat): ?>
+                            <option value="<?= htmlspecialchars((string)$cat) ?>" <?= $category_query === (string)$cat ? 'selected' : '' ?>><?= htmlspecialchars((string)$cat) ?></option>
+                        <?php endforeach; ?>
+                    </select>
+                </div>
             </form>
-            <?php if ($location_query !== ''): ?>
+            <?php if ($location_query !== '' || $category_query !== ''): ?>
                 <div class="flex items-center gap-2 flex-wrap">
-                    <span class="text-xs text-slate-500 dark:text-slate-400">Location:</span>
+                    <?php if ($location_query !== ''): ?>
+                    <span class="text-xs text-slate-500 dark:text-slate-400" data-i18n="map_location_label">Location:</span>
                     <span class="text-sm font-semibold text-slate-900 dark:text-slate-100"><?= htmlspecialchars($location_query) ?></span>
-                    <a href="map" class="text-xs font-bold text-primary hover:underline">Clear</a>
+                    <?php endif; ?>
+                    <?php if ($category_query !== ''): ?>
+                    <span class="text-xs text-slate-500 dark:text-slate-400" data-i18n="map_category_label">Category:</span>
+                    <span class="text-sm font-semibold text-slate-900 dark:text-slate-100"><?= htmlspecialchars($category_query) ?></span>
+                    <?php endif; ?>
+                    <a href="map" class="text-xs font-bold text-primary hover:underline" data-i18n="map_clear">Clear</a>
                 </div>
             <?php endif; ?>
             <div class="flex items-center justify-between gap-2">
-                <h3 class="text-lg font-bold">Gear near you</h3>
-                <span class="text-xs font-semibold bg-primary/10 text-primary px-2 py-1 rounded-full"><?= count($points) ?> on map</span>
+                <h3 class="text-lg font-bold" data-i18n="map_gear_near_you">Gear near you</h3>
+                <span class="text-xs font-semibold bg-primary/10 text-primary px-2 py-1 rounded-full"><?= count($points) ?> <span data-i18n="map_on_map_suffix">on map</span></span>
             </div>
         </div>
         <div class="flex-1 overflow-y-auto custom-scrollbar p-3 space-y-2">
             <?php if (!$points): ?>
-                <p class="text-sm text-slate-500 dark:text-slate-400 p-2">No listings with coordinates. Add lat/lng when listing gear, or run seed data.</p>
+                <p class="text-sm text-slate-500 dark:text-slate-400 p-2" data-i18n="map_no_coords">No listings with coordinates. Add lat/lng when listing gear, or run seed data.</p>
             <?php else: ?>
                 <?php foreach ($points as $p): ?>
-                <a href="listing?id=<?= urlencode($p['id']) ?>" data-lat="<?= htmlspecialchars((string)$p['lat']) ?>" data-lng="<?= htmlspecialchars((string)$p['lng']) ?>" data-id="<?= htmlspecialchars($p['id']) ?>"
-                   class="listing-card block rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-3 hover:border-primary transition-colors">
+                <button type="button" data-lat="<?= htmlspecialchars((string)$p['lat']) ?>" data-lng="<?= htmlspecialchars((string)$p['lng']) ?>" data-id="<?= htmlspecialchars($p['id']) ?>"
+                   class="listing-card w-full text-left block rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-3 hover:border-primary transition-colors">
                     <div class="flex justify-between items-start gap-2">
                         <h4 class="font-bold text-sm leading-tight"><?= htmlspecialchars($p['title']) ?></h4>
                         <span class="text-primary font-bold text-sm shrink-0">€<?= htmlspecialchars($p['price_per_day']) ?><span class="text-slate-500 font-normal text-xs">/dag</span></span>
                     </div>
+                    <?php if (!empty($p['category'])): ?>
+                    <div class="mt-1">
+                        <span class="inline-flex items-center gap-1 rounded-full bg-primary/10 text-primary px-2 py-0.5 text-[11px] font-semibold">
+                            <span class="material-symbols-outlined text-[12px] leading-none"><?= htmlspecialchars((string)$p['category_icon']) ?></span>
+                            <?= htmlspecialchars((string)$p['category']) ?>
+                        </span>
+                    </div>
+                    <?php endif; ?>
                     <div class="flex items-center gap-1 text-slate-500 dark:text-slate-400 text-xs mt-1">
                         <span class="material-symbols-outlined text-[14px]">location_on</span>
                         <?= htmlspecialchars($p['location_text']) ?>
                     </div>
-                </a>
+                </button>
                 <?php endforeach; ?>
             <?php endif; ?>
         </div>
@@ -125,7 +162,14 @@ require __DIR__ . '/partials/header.php';
 
     points.forEach(function(p) {
         var m = L.marker([p.lat, p.lng]).addTo(map);
-        var html = '<div class="text-slate-900" style="min-width:160px"><strong>' + escapeHtml(p.title) + '</strong><br/>€' + escapeHtml(p.price_per_day) + '/dag<br/><a href="listing?id=' + encodeURIComponent(p.id) + '" style="color:#137fec;font-weight:700">View</a></div>';
+        var t = window.g2gT || function(k){ return k; };
+        var categoryHtml = p.category
+            ? '<br/><span style="display:inline-flex;align-items:center;gap:4px;background:#e6f2ff;color:#137fec;font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;">'
+                + '<span class="material-symbols-outlined" style="font-size:12px;line-height:1;">' + escapeHtml(p.category_icon || 'category') + '</span>'
+                + escapeHtml(p.category)
+                + '</span>'
+            : '';
+        var html = '<div class="text-slate-900" style="min-width:160px"><strong>' + escapeHtml(p.title) + '</strong>' + categoryHtml + '<br/>€' + escapeHtml(p.price_per_day) + ' ' + escapeHtml(t('listing_per_day')) + '<br/><a href="listing?id=' + encodeURIComponent(p.id) + '" style="color:#137fec;font-weight:700">' + escapeHtml(t('common_view')) + '</a></div>';
         m.bindPopup(html);
         markers[p.id] = m;
         bounds.push([p.lat, p.lng]);
@@ -159,6 +203,20 @@ require __DIR__ . '/partials/header.php';
                 map.setView([parseFloat(el.getAttribute('data-lat')), parseFloat(el.getAttribute('data-lng'))], Math.max(map.getZoom(), 13), { animate: true });
             }
         });
+    });
+
+    var filtersForm = document.getElementById('map-filters-form');
+    var categoryFilter = document.getElementById('map-category-filter');
+    if (filtersForm && categoryFilter) {
+        categoryFilter.addEventListener('change', function() {
+            filtersForm.submit();
+        });
+    }
+
+    var t = window.g2gT || function(k){ return k; };
+    document.querySelectorAll('[data-i18n-aria-label]').forEach(function(el) {
+        var key = el.getAttribute('data-i18n-aria-label');
+        if (key) el.setAttribute('aria-label', t(key));
     });
 })();
 </script>
