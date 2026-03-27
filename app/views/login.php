@@ -57,13 +57,13 @@ require __DIR__ . '/partials/header.php';
                         <span class="material-symbols-outlined text-[16px]">bolt</span>
                         Gear2Go Marketplace
                     </div>
-                    <h1 class="text-5xl leading-tight font-black text-white">Access premium gear without the premium price.</h1>
-                    <p class="text-white/85 mt-5 text-lg">Join thousands of outdoor enthusiasts who share and rent quality equipment.</p>
+                    <h1 class="text-5xl leading-tight font-black text-white" data-i18n="auth_hero_title">Access premium gear without the premium price.</h1>
+                    <p class="text-white/85 mt-5 text-lg" data-i18n="auth_hero_subtitle">Join thousands of outdoor enthusiasts who share and rent quality equipment.</p>
                     <div class="mt-8 inline-flex items-center gap-3 bg-black/30 border border-white/20 rounded-2xl px-4 py-3 text-white">
                         <span class="material-symbols-outlined">verified</span>
                         <div>
-                            <div class="font-bold text-sm">4.9/5 Rating</div>
-                            <div class="text-xs text-white/75">from active Gear2Go users</div>
+                            <div class="font-bold text-sm" data-i18n="auth_rating_title">4.9/5 Rating</div>
+                            <div class="text-xs text-white/75" data-i18n="auth_rating_subtitle">from active Gear2Go users</div>
                         </div>
                     </div>
                 </div>
@@ -78,66 +78,66 @@ require __DIR__ . '/partials/header.php';
                 <?php endif; ?>
 
                 <div class="mb-7">
-                    <h2 class="text-4xl font-black tracking-tight">Welcome back</h2>
-                    <p class="text-slate-500 dark:text-slate-400 mt-2">Login or create an account to access your gear locker.</p>
+                    <h2 class="text-4xl font-black tracking-tight" data-i18n="auth_welcome_back">Welcome back</h2>
+                    <p class="text-slate-500 dark:text-slate-400 mt-2" data-i18n="auth_welcome_subtitle">Login or create an account to access your gear locker.</p>
                 </div>
 
                 <div class="grid grid-cols-2 gap-2 p-1 rounded-2xl bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 mb-6">
-                    <button id="tab-login" type="button" class="rounded-xl py-2.5 text-sm font-bold bg-primary text-white">Login</button>
-                    <button id="tab-register" type="button" class="rounded-xl py-2.5 text-sm font-bold text-slate-500 dark:text-slate-300">Register</button>
+                    <button id="tab-login" type="button" class="rounded-xl py-2.5 text-sm font-bold bg-primary text-white" data-i18n="nav_login">Login</button>
+                    <button id="tab-register" type="button" class="rounded-xl py-2.5 text-sm font-bold text-slate-500 dark:text-slate-300" data-i18n="nav_register">Register</button>
                 </div>
 
                 <div id="panel-login">
                     <form class="space-y-4" method="post" action="auth/login">
                         <div class="space-y-2">
-                            <label class="text-sm font-semibold block px-1">Email address</label>
+                            <label class="text-sm font-semibold block px-1" data-i18n="auth_email">Email address</label>
                             <div class="relative">
                                 <span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-[20px]">mail</span>
-                                <input name="email" class="w-full pl-10 pr-4 py-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 focus:ring-2 focus:ring-primary outline-none" type="email" placeholder="name@example.com" required/>
+                                <input name="email" class="w-full pl-10 pr-4 py-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 focus:ring-2 focus:ring-primary outline-none" type="email" data-i18n-placeholder="auth_email_placeholder" placeholder="name@example.com" required/>
                             </div>
                         </div>
                         <div class="space-y-2">
-                            <label class="text-sm font-semibold block px-1">Password</label>
+                            <label class="text-sm font-semibold block px-1" data-i18n="auth_password">Password</label>
                             <div class="relative">
                                 <span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-[20px]">lock</span>
                                 <input name="password" class="w-full pl-10 pr-4 py-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 focus:ring-2 focus:ring-primary outline-none" type="password" required/>
                             </div>
                         </div>
-                        <button class="w-full bg-primary text-white font-bold py-3 rounded-xl shadow-lg shadow-primary/20 hover:bg-primary/90 transition-all" type="submit">Sign In</button>
+                        <button class="w-full bg-primary text-white font-bold py-3 rounded-xl shadow-lg shadow-primary/20 hover:bg-primary/90 transition-all" type="submit" data-i18n="auth_sign_in">Sign In</button>
                     </form>
                 </div>
 
                 <div id="panel-register" class="hidden">
                     <form class="space-y-4" method="post" action="auth/register">
                         <div class="space-y-2">
-                            <label class="text-sm font-semibold block px-1">Display name</label>
+                            <label class="text-sm font-semibold block px-1" data-i18n="auth_display_name">Display name</label>
                             <div class="relative">
                                 <span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-[20px]">person</span>
-                                <input name="display_name" class="w-full pl-10 pr-4 py-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 focus:ring-2 focus:ring-primary outline-none" type="text" placeholder="Your name"/>
+                                <input name="display_name" class="w-full pl-10 pr-4 py-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 focus:ring-2 focus:ring-primary outline-none" type="text" data-i18n-placeholder="auth_display_name_placeholder" placeholder="Your name"/>
                             </div>
                         </div>
                         <div class="space-y-2">
-                            <label class="text-sm font-semibold block px-1">Email address</label>
+                            <label class="text-sm font-semibold block px-1" data-i18n="auth_email">Email address</label>
                             <div class="relative">
                                 <span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-[20px]">mail</span>
-                                <input name="email" class="w-full pl-10 pr-4 py-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 focus:ring-2 focus:ring-primary outline-none" type="email" placeholder="name@example.com" required/>
+                                <input name="email" class="w-full pl-10 pr-4 py-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 focus:ring-2 focus:ring-primary outline-none" type="email" data-i18n-placeholder="auth_email_placeholder" placeholder="name@example.com" required/>
                             </div>
                         </div>
                         <div class="space-y-2">
-                            <label class="text-sm font-semibold block px-1">Password</label>
+                            <label class="text-sm font-semibold block px-1" data-i18n="auth_password">Password</label>
                             <div class="relative">
                                 <span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-[20px]">lock</span>
                                 <input name="password" class="w-full pl-10 pr-4 py-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 focus:ring-2 focus:ring-primary outline-none" type="password" minlength="8" required/>
                             </div>
                         </div>
-                        <button class="w-full bg-slate-900 dark:bg-slate-100 text-white dark:text-black font-bold py-3 rounded-xl hover:opacity-90 transition-all" type="submit">Create Account</button>
-                        <p class="text-xs text-slate-500 dark:text-slate-400">Email confirmation is required after registration.</p>
+                        <button class="w-full bg-slate-900 dark:bg-slate-100 text-white dark:text-black font-bold py-3 rounded-xl hover:opacity-90 transition-all" type="submit" data-i18n="auth_create_account">Create Account</button>
+                        <p class="text-xs text-slate-500 dark:text-slate-400" data-i18n="auth_email_confirmation_required">Email confirmation is required after registration.</p>
                     </form>
                 </div>
 
                 <div class="mt-7 grid grid-cols-2 gap-3">
-                    <a href="" class="text-center py-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 font-bold">Back home</a>
-                    <a href="search" class="text-center py-3 rounded-xl bg-primary text-white font-bold">Browse gear</a>
+                    <a href="" class="text-center py-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 font-bold" data-i18n="auth_back_home">Back home</a>
+                    <a href="search" class="text-center py-3 rounded-xl bg-primary text-white font-bold" data-i18n="auth_browse_gear">Browse gear</a>
                 </div>
             </section>
         </div>
@@ -169,6 +169,7 @@ require __DIR__ . '/partials/header.php';
 
     tabLogin.addEventListener('click', function() { setTab('login'); });
     tabRegister.addEventListener('click', function() { setTab('register'); });
+
 })();
 </script>
 </body></html>

@@ -9,16 +9,19 @@ declare(strict_types=1);
 // - $header_active (string) one of: '', 'home','search','map','list'
 
 $header_title = $header_title ?? null;
+$header_title_i18n_key = (string)($header_title_i18n_key ?? '');
 $header_show_search = (bool)($header_show_search ?? false);
 $header_search_action = (string)($header_search_action ?? 'search');
 $header_search_value = (string)($header_search_value ?? '');
 $header_active = (string)($header_active ?? '');
 
 $logged_in = function_exists('auth_user_id') && auth_user_id() !== null;
+$can_use_profile = $logged_in;
 
 function header_link_classes(string $active, string $key): string
 {
-    $base = 'text-sm font-semibold transition-colors';
+    // Keep translated labels on one line to avoid sticky header layout shift.
+    $base = 'text-sm font-semibold transition-colors whitespace-nowrap';
     if ($active === $key) {
         return $base . ' text-primary';
     }
@@ -51,12 +54,18 @@ function header_link_classes(string $active, string $key): string
   <div class="max-w-7xl mx-auto px-6 h-20 flex items-center justify-between gap-6">
     <a href="" class="flex items-center gap-3 shrink-0">
       <div class="bg-slate-900 dark:bg-slate-100 p-2 rounded-full shadow-sm">
-        <img src="assets/img/uploads/image.png" alt="Gear2Go" class="h-7 w-7 object-contain"/>
+        <img src="logo.php" alt="Gear2Go" class="h-7 w-7 object-contain"/>
       </div>
       <div class="leading-tight">
         <div class="text-xl font-extrabold tracking-tight">Gear2Go</div>
         <?php if ($header_title): ?>
-          <div class="text-xs font-semibold text-slate-500 dark:text-slate-400"><?= htmlspecialchars($header_title) ?></div>
+          <div class="text-xs font-semibold text-slate-500 dark:text-slate-400">
+            <?php if ($header_title_i18n_key !== ''): ?>
+              <span data-i18n="<?= htmlspecialchars($header_title_i18n_key) ?>"><?= htmlspecialchars($header_title) ?></span>
+            <?php else: ?>
+              <?= htmlspecialchars($header_title) ?>
+            <?php endif; ?>
+          </div>
         <?php endif; ?>
       </div>
     </a>
@@ -83,15 +92,77 @@ function header_link_classes(string $active, string $key): string
         <button type="button" data-lang-option="nl" class="px-3 py-1.5 text-xs font-bold rounded-full transition-colors bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300 hover:opacity-90">NL</button>
       </div>
       <?php if ($logged_in): ?>
-        <a href="profile" class="px-4 py-2 text-sm font-semibold border border-slate-200 dark:border-slate-800 rounded-full hover:bg-slate-100 dark:hover:bg-slate-900 transition-colors" data-i18n="nav_profile">Profile</a>
-        <a href="inbox" class="px-4 py-2 text-sm font-semibold border border-slate-200 dark:border-slate-800 rounded-full hover:bg-slate-100 dark:hover:bg-slate-900 transition-colors" data-i18n="nav_inbox">Inbox</a>
-        <a href="logout" class="px-4 py-2 text-sm font-semibold bg-slate-900 dark:bg-slate-100 text-white dark:text-black rounded-full hover:opacity-90 transition-opacity" data-i18n="nav_logout">Logout</a>
+        <a href="profile" class="px-4 py-2 text-sm font-semibold border border-slate-200 dark:border-slate-800 rounded-full hover:bg-slate-100 dark:hover:bg-slate-900 transition-colors whitespace-nowrap" data-i18n="nav_profile">Profile</a>
+        <a href="inbox" class="px-4 py-2 text-sm font-semibold border border-slate-200 dark:border-slate-800 rounded-full hover:bg-slate-100 dark:hover:bg-slate-900 transition-colors whitespace-nowrap" data-i18n="nav_inbox">Inbox</a>
+        <a href="logout" class="px-4 py-2 text-sm font-semibold bg-slate-900 dark:bg-slate-100 text-white dark:text-black rounded-full hover:opacity-90 transition-opacity whitespace-nowrap" data-i18n="nav_logout">Logout</a>
       <?php else: ?>
-        <a href="login" class="px-4 py-2 text-sm font-semibold border border-slate-200 dark:border-slate-800 rounded-full hover:bg-slate-100 dark:hover:bg-slate-900 transition-colors" data-i18n="nav_login">Login</a>
-        <a href="login" class="px-4 py-2 text-sm font-semibold bg-slate-900 dark:bg-slate-100 text-white dark:text-black rounded-full hover:opacity-90 transition-opacity" data-i18n="nav_register">Register</a>
+        <a href="login" class="px-4 py-2 text-sm font-semibold border border-slate-200 dark:border-slate-800 rounded-full hover:bg-slate-100 dark:hover:bg-slate-900 transition-colors whitespace-nowrap" data-i18n="nav_login">Login</a>
+        <a href="login" class="px-4 py-2 text-sm font-semibold bg-slate-900 dark:bg-slate-100 text-white dark:text-black rounded-full hover:opacity-90 transition-opacity whitespace-nowrap" data-i18n="nav_register">Register</a>
       <?php endif; ?>
     </div>
   </div>
 </header>
+<?php
+// Dev-only connection badge (bottom-left) to quickly spot Supabase/DB issues.
+// Intentionally avoids printing secrets (passwords / full DSNs).
+$g2gEnv = (string)($config['env'] ?? 'prod');
+if ($g2gEnv === 'dev') {
+    $g2gDbOk = false;
+    $g2gDbErr = '';
+    try {
+        if (function_exists('db_connect')) {
+            $g2gPdo = db_connect($config);
+            $g2gPdo->query('select 1');
+            $g2gDbOk = true;
+        } else {
+            $g2gDbErr = 'db_connect() not available';
+        }
+    } catch (Throwable $e) {
+        $g2gDbErr = $e->getMessage();
+    }
+
+    $g2gHost = (string)($config['db']['host'] ?? '');
+    $g2gDb = (string)($config['db']['name'] ?? '');
+    $g2gUser = (string)($config['db']['user'] ?? '');
+    $g2gEnvPath = (string)($config['debug']['env_path'] ?? '');
+
+    $g2gTitle = $g2gDbOk
+        ? ("DB connected\nhost={$g2gHost}\ndb={$g2gDb}\nuser={$g2gUser}\n.env={$g2gEnvPath}")
+        : ("DB error\n{$g2gDbErr}\n\nhost={$g2gHost}\ndb={$g2gDb}\nuser={$g2gUser}\n.env={$g2gEnvPath}");
+    ?>
+    <div
+      id="g2g-dev-db-badge"
+      title="<?= htmlspecialchars($g2gTitle) ?>"
+      style="
+        position: fixed;
+        left: 12px;
+        bottom: 12px;
+        z-index: 9999;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 8px 10px;
+        border-radius: 9999px;
+        border: 1px solid rgba(148,163,184,.35);
+        background: rgba(2,6,23,.65);
+        color: #e2e8f0;
+        font: 600 12px/1.2 system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+        box-shadow: 0 10px 20px rgba(0,0,0,.22);
+        backdrop-filter: blur(10px);
+      "
+    >
+      <span
+        aria-hidden="true"
+        style="
+          width: 10px;
+          height: 10px;
+          border-radius: 9999px;
+          background: <?= $g2gDbOk ? '#22c55e' : '#ef4444' ?>;
+          box-shadow: 0 0 0 3px rgba(255,255,255,.08);
+        "
+      ></span>
+      <span><?= $g2gDbOk ? 'DB ok' : 'DB error' ?></span>
+    </div>
+<?php } ?>
 <script src="assets/js/i18n.js"></script>
 

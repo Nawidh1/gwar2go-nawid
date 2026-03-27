@@ -72,6 +72,9 @@ $loggedIn = function_exists('auth_user_id') && auth_user_id() !== null;
                 }
             }
             $hero = $photos[0] ?? null;
+            if (is_string($hero)) {
+                $hero = ltrim($hero, '/');
+            }
             $category = trim((string)($listing['category'] ?? ''));
             $listingId = (string)($listing['id'] ?? '');
             $ownerId = (string)($listing['owner_user_id'] ?? '');
@@ -79,7 +82,7 @@ $loggedIn = function_exists('auth_user_id') && auth_user_id() !== null;
             ?>
 
             <p class="text-sm text-slate-500 dark:text-slate-400 mb-6">
-                <a href="" class="hover:text-primary">Home</a>
+                <a href="" class="hover:text-primary" data-i18n="nav_home">Home</a>
                 <span class="mx-2">/</span>
                 <a href="search" class="hover:text-primary" data-i18n="listing_breadcrumb_browse">Browse</a>
                 <span class="mx-2">/</span>
@@ -93,15 +96,17 @@ $loggedIn = function_exists('auth_user_id') && auth_user_id() !== null;
                             <?php if ($hero): ?>
                                 <img id="listing-main-img" class="w-full h-full object-cover" src="<?= htmlspecialchars((string)$hero) ?>" alt="<?= htmlspecialchars($pageTitle) ?>"/>
                             <?php else: ?>
-                                <div class="w-full h-full flex items-center justify-center text-slate-400 text-sm">No photo</div>
+                                <div class="w-full h-full flex items-center justify-center text-slate-400 text-sm" data-i18n="search_no_photo">No photo</div>
                             <?php endif; ?>
                         </div>
                         <?php if (count($photos) > 1): ?>
                             <div class="flex gap-2 mt-3 overflow-x-auto pb-1" id="listing-thumbs">
                                 <?php foreach ($photos as $i => $url): ?>
+                                    <?php $url = is_string($url) ? ltrim($url, '/') : $url; ?>
                                     <button type="button"
                                             class="listing-thumb shrink-0 w-16 h-16 rounded-lg overflow-hidden border border-slate-200 dark:border-slate-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary <?= $i === 0 ? 'ring-2 ring-primary' : 'opacity-60 hover:opacity-100' ?>"
                                             data-src="<?= htmlspecialchars((string)$url) ?>"
+                                            data-i18n-aria-label="listing_photo_aria"
                                             aria-label="Photo <?= (int)($i + 1) ?>">
                                         <img src="<?= htmlspecialchars((string)$url) ?>" alt="" class="w-full h-full object-cover"/>
                                     </button>
@@ -158,7 +163,7 @@ $loggedIn = function_exists('auth_user_id') && auth_user_id() !== null;
                                 <p class="text-slate-600 dark:text-slate-300 mb-3" data-i18n="listing_login_required_msg">Log in required. You will see a confirmation after sending.</p>
                                 <a href="login" class="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-primary text-white font-semibold hover:opacity-90 transition-opacity">
                                     <span class="material-symbols-outlined text-base">login</span>
-                                    Login to message
+                                    <span data-i18n="listing_login_to_message">Login to message</span>
                                 </a>
                             </div>
                         <?php endif; ?>
@@ -176,8 +181,8 @@ $loggedIn = function_exists('auth_user_id') && auth_user_id() !== null;
                                     <a href="checkout" class="mt-6 block w-full text-center py-3 rounded-xl bg-primary text-white font-bold text-sm hover:opacity-90 transition-opacity" data-i18n="listing_rent_now">Rent now</a>
                                     <p class="text-center text-xs text-slate-500 mt-2" data-i18n="listing_not_charged">You won&apos;t be charged yet</p>
                                 <?php else: ?>
-                                    <a href="login" class="mt-6 block w-full text-center py-3 rounded-xl bg-primary text-white font-bold text-sm hover:opacity-90 transition-opacity">Login to rent</a>
-                                    <p class="text-center text-xs text-slate-500 mt-2">Please sign in before checkout.</p>
+                                    <a href="login" class="mt-6 block w-full text-center py-3 rounded-xl bg-primary text-white font-bold text-sm hover:opacity-90 transition-opacity" data-i18n="listing_login_to_rent">Login to rent</a>
+                                    <p class="text-center text-xs text-slate-500 mt-2" data-i18n="listing_login_before_checkout">Please sign in before checkout.</p>
                                 <?php endif; ?>
                             <?php else: ?>
                             <button type="button" disabled class="mt-6 w-full py-3 rounded-xl bg-slate-200 dark:bg-slate-800 text-slate-500 text-sm font-bold cursor-not-allowed" data-i18n="listing_not_bookable">Not bookable yet</button>

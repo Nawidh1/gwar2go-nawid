@@ -50,6 +50,12 @@ return [
     'env' => env_get($env, 'APP_ENV', 'dev'),
     'app_url' => rtrim((string) env_get($env, 'APP_URL', 'http://localhost:8000'), '/'),
     'app_secret' => (string) env_get($env, 'APP_SECRET', 'change_me'),
+        // Extra secret required to unlock admin moderation actions.
+        // This prevents normal users (and even admins who only log in normally)
+        // from accessing /admin moderation pages.
+        // Simple admin login password (used by /login admin flow).
+        // Can be overridden via .env (ADMIN_LOGIN_CODE).
+        'admin_login_code' => (string) env_get($env, 'ADMIN_LOGIN_CODE', 'admin123wachtwoord'),
     'debug' => [
         'env_path' => $envPathUsed,
         'env_candidates' => $envCandidates,

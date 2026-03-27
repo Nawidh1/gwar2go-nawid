@@ -131,6 +131,9 @@ require __DIR__ . '/partials/header.php';
                         }
                     }
                     $img = $photos[0] ?? null;
+                    if (is_string($img)) {
+                        $img = ltrim($img, '/');
+                    }
                     ?>
                     <div class="group border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden hover:shadow-2xl hover:shadow-black/5 transition-all flex flex-col">
                         <div class="aspect-[4/3] relative overflow-hidden bg-slate-100 dark:bg-slate-900">
@@ -159,30 +162,25 @@ require __DIR__ . '/partials/header.php';
                 <?php endforeach; ?>
             </div>
             <?php if ($total_pages > 1): ?>
-                <div class="mt-10 flex items-center justify-between gap-4">
+                <div class="mt-10 flex items-end justify-between gap-4">
                     <div class="text-sm text-slate-500 dark:text-slate-400">
                         <?= htmlspecialchars((string)$total_items) ?> available items
                     </div>
-                    <div class="flex items-center gap-2">
-                        <?php if ($current_page > 1): ?>
-                            <a href="?page=<?= (int)($current_page - 1) ?>#home-listings" class="px-4 py-2 rounded-lg border border-slate-200 dark:border-slate-800 text-sm font-semibold hover:border-primary transition-colors">Previous</a>
-                        <?php else: ?>
-                            <span class="px-4 py-2 rounded-lg border border-slate-200 dark:border-slate-800 text-sm font-semibold text-slate-400 cursor-not-allowed">Previous</span>
-                        <?php endif; ?>
-                        <span class="px-3 py-2 text-sm font-semibold text-slate-600 dark:text-slate-300">
-                            Page <?= (int)$current_page ?> / <?= (int)$total_pages ?>
-                        </span>
-                        <?php if ($current_page < $total_pages): ?>
-                            <a href="?page=<?= (int)($current_page + 1) ?>#home-listings" class="px-4 py-2 rounded-lg border border-slate-200 dark:border-slate-800 text-sm font-semibold hover:border-primary transition-colors">Next</a>
-                        <?php else: ?>
-                            <span class="px-4 py-2 rounded-lg border border-slate-200 dark:border-slate-800 text-sm font-semibold text-slate-400 cursor-not-allowed">Next</span>
-                        <?php endif; ?>
-                    </div>
+                    <?php if ($current_page < $total_pages): ?>
+                        <a href="?page=<?= (int)($current_page + 1) ?>#home-listings" class="inline-flex items-center gap-2 px-5 py-3 rounded-lg bg-primary text-white text-sm font-bold hover:brightness-110 transition-all shadow-lg shadow-primary/25">
+                            Show more samples
+                            <span class="material-symbols-outlined text-base">arrow_forward</span>
+                        </a>
+                    <?php else: ?>
+                        <a href="?page=1#home-listings" class="inline-flex items-center gap-2 px-5 py-3 rounded-lg border border-slate-200 dark:border-slate-800 text-sm font-semibold hover:border-primary transition-colors">
+                            Back to first samples
+                        </a>
+                    <?php endif; ?>
                 </div>
             <?php endif; ?>
         <?php else: ?>
             <div class="rounded-2xl border border-slate-200 dark:border-slate-800 p-6 text-slate-500" data-i18n="home_no_listings">
-                No listings yet (or DB not configured). Run the migration in `sql/001_init.sql` and add some listings.
+                No listings yet. Run `sql/001_init.sql` in Supabase, then (optional) run `sql/002_seed.sql` to add demo listings.
             </div>
         <?php endif; ?>
     </section>

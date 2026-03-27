@@ -34,6 +34,7 @@ declare(strict_types=1);
 <body class="bg-background-light dark:bg-background-dark text-slate-900 dark:text-slate-100 min-h-screen">
 <?php
 $header_title = 'Checkout';
+$header_title_i18n_key = 'checkout_title';
 $header_show_search = false;
 $header_active = '';
 require __DIR__ . '/partials/header.php';
@@ -41,14 +42,14 @@ require __DIR__ . '/partials/header.php';
 
 <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
     <nav class="flex items-center gap-2 text-sm font-medium text-slate-500 dark:text-slate-400 mb-8">
-        <a class="hover:text-primary" href="search">Search</a>
+        <a class="hover:text-primary" href="search" data-i18n="checkout_breadcrumb_search">Search</a>
         <span class="material-symbols-outlined text-xs">chevron_right</span>
-        <span class="text-slate-900 dark:text-slate-100">Checkout</span>
+        <span class="text-slate-900 dark:text-slate-100" data-i18n="checkout_title">Checkout</span>
     </nav>
 
     <header class="mb-10">
-        <h2 class="text-4xl font-black tracking-tight mb-2">Checkout</h2>
-        <p class="text-slate-500 dark:text-slate-400">Review your gear rental details and complete your booking.</p>
+        <h2 class="text-4xl font-black tracking-tight mb-2" data-i18n="checkout_title">Checkout</h2>
+        <p class="text-slate-500 dark:text-slate-400" data-i18n="checkout_review_sub">Review your gear rental details and complete your booking.</p>
     </header>
 
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-12">
@@ -56,19 +57,19 @@ require __DIR__ . '/partials/header.php';
             <section>
                 <div class="flex items-center gap-2 mb-6">
                     <span class="material-symbols-outlined text-primary">calendar_today</span>
-                    <h3 class="text-xl font-bold">Booking Details</h3>
+                    <h3 class="text-xl font-bold" data-i18n="checkout_booking_details">Booking Details</h3>
                 </div>
                 <div class="bg-slate-100 dark:bg-slate-800/50 p-6 rounded-xl border border-slate-200 dark:border-slate-800">
-                    <p class="text-sm text-slate-500 dark:text-slate-400">MVP: checkout UI only. Later we’ll calculate totals from DB + selected dates.</p>
+                    <p class="text-sm text-slate-500 dark:text-slate-400" data-i18n="checkout_mvp_notice">MVP: checkout UI only. Later we’ll calculate totals from DB + selected dates.</p>
                 </div>
             </section>
         </div>
 
         <div class="lg:col-span-5">
             <div class="bg-white dark:bg-slate-800/40 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 sticky top-24 shadow-sm">
-                <h3 class="text-xl font-bold mb-6">Order Summary</h3>
+                <h3 class="text-xl font-bold mb-6" data-i18n="checkout_order_summary">Order Summary</h3>
                 <button class="w-full bg-primary hover:bg-primary/90 text-white font-bold py-4 rounded-xl shadow-lg shadow-primary/20 transition-all active:scale-[0.98] flex items-center justify-center gap-2">
-                    <span>Confirm & Pay Securely</span>
+                    <span data-i18n="checkout_confirm_pay">Confirm & Pay Securely</span>
                     <span class="material-symbols-outlined">lock</span>
                 </button>
             </div>

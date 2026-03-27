@@ -39,6 +39,7 @@ $my_id = function_exists('auth_user_id') ? (string) auth_user_id() : '';
 <body class="bg-background-light dark:bg-background-dark text-slate-900 dark:text-slate-100 antialiased min-h-screen">
 <?php
 $header_title = $conversation_listing ? 'Chat' : 'Inbox';
+$header_title_i18n_key = $conversation_listing ? 'inbox_chat' : 'inbox_inbox';
 $header_show_search = true;
 $header_search_action = 'search';
 $header_search_value = '';
@@ -56,12 +57,12 @@ require __DIR__ . '/partials/header.php';
 
     <header class="mb-8 flex flex-col md:flex-row md:items-end md:justify-between gap-4">
         <div>
-            <h2 class="text-3xl font-black tracking-tight"><?= $conversation_listing ? 'Conversation' : 'Inbox' ?></h2>
+            <h2 class="text-3xl font-black tracking-tight"><?= $conversation_listing ? '<span data-i18n="inbox_conversation">Conversation</span>' : '<span data-i18n="inbox_inbox">Inbox</span>' ?></h2>
             <p class="text-slate-500 dark:text-slate-400 mt-1">
                 <?php if ($conversation_listing): ?>
-                    About <strong><?= htmlspecialchars((string)($conversation_listing['title'] ?? '')) ?></strong>
+                    <span data-i18n="inbox_about_prefix">About</span> <strong><?= htmlspecialchars((string)($conversation_listing['title'] ?? '')) ?></strong>
                 <?php else: ?>
-                    Open a conversation to chat and respond.
+                    <span data-i18n="inbox_open_hint">Open a conversation to chat and respond.</span>
                 <?php endif; ?>
             </p>
         </div>
@@ -69,12 +70,12 @@ require __DIR__ . '/partials/header.php';
             <?php if ($conversation_listing): ?>
                 <a href="inbox" class="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-2xl bg-white/70 dark:bg-slate-900/50 backdrop-blur border border-slate-200 dark:border-slate-800 font-bold hover:border-primary transition-colors">
                     <span class="material-symbols-outlined text-[20px]">arrow_back</span>
-                    Back to inbox
+                    <span data-i18n="inbox_back_to_inbox">Back to inbox</span>
                 </a>
             <?php endif; ?>
             <a href="profile" class="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-2xl bg-white/70 dark:bg-slate-900/50 backdrop-blur border border-slate-200 dark:border-slate-800 font-bold hover:border-primary transition-colors">
                 <span class="material-symbols-outlined text-[20px]">person</span>
-                Profile
+                <span data-i18n="nav_profile">Profile</span>
             </a>
         </div>
     </header>
@@ -91,12 +92,12 @@ require __DIR__ . '/partials/header.php';
                     <span class="text-slate-400 dark:text-slate-500">·</span>
                     <span class="text-slate-600 dark:text-slate-300 font-semibold truncate"><?= htmlspecialchars($other_user_name) ?></span>
                 </div>
-                <a href="listing?id=<?= htmlspecialchars($listingId) ?>" class="shrink-0 text-sm font-bold text-primary hover:underline">View listing</a>
+                <a href="listing?id=<?= htmlspecialchars($listingId) ?>" class="shrink-0 text-sm font-bold text-primary hover:underline" data-i18n="inbox_view_listing">View listing</a>
             </div>
 
             <div class="min-h-[280px] max-h-[55vh] overflow-y-auto p-5 space-y-4 bg-slate-50/50 dark:bg-slate-900/30">
                 <?php if (!$thread): ?>
-                    <p class="text-slate-500 dark:text-slate-400 text-sm py-4">No messages in this conversation yet.</p>
+                    <p class="text-slate-500 dark:text-slate-400 text-sm py-4" data-i18n="inbox_no_messages">No messages in this conversation yet.</p>
                 <?php else: ?>
                     <?php foreach ($thread as $m): ?>
                         <?php $isMe = ($my_id !== '' && (string)$m['from_user_id'] === $my_id); ?>
@@ -118,10 +119,10 @@ require __DIR__ . '/partials/header.php';
                     <form method="post" action="messages/send" class="flex gap-3">
                         <input type="hidden" name="listing_id" value="<?= htmlspecialchars($listingId) ?>"/>
                         <input type="hidden" name="to_user_id" value="<?= htmlspecialchars($other_user_id) ?>"/>
-                        <textarea name="body" rows="2" required placeholder="Type your message…" class="flex-1 rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-4 py-3 text-sm resize-none focus:ring-2 focus:ring-primary focus:border-primary"></textarea>
+                        <textarea name="body" rows="2" required data-i18n-placeholder="inbox_type_message" placeholder="Type your message…" class="flex-1 rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-4 py-3 text-sm resize-none focus:ring-2 focus:ring-primary focus:border-primary"></textarea>
                         <button type="submit" class="shrink-0 px-6 py-3 rounded-2xl bg-primary text-white font-bold hover:opacity-95 transition-opacity flex items-center gap-2">
                             <span class="material-symbols-outlined text-[20px]">send</span>
-                            Send
+                            <span data-i18n="inbox_send">Send</span>
                         </button>
                     </form>
                 </div>
@@ -134,11 +135,11 @@ require __DIR__ . '/partials/header.php';
                     <span class="material-symbols-outlined">mark_email_unread</span>
                 </div>
                 <div>
-                    <h3 class="text-xl font-black">No conversations yet</h3>
-                    <p class="text-slate-500 dark:text-slate-400 mt-1 text-sm">When someone messages you from a listing (or you message a host), you’ll see the chat here.</p>
+                    <h3 class="text-xl font-black" data-i18n="inbox_no_conversations">No conversations yet</h3>
+                    <p class="text-slate-500 dark:text-slate-400 mt-1 text-sm" data-i18n="inbox_no_conversations_body">When someone messages you from a listing (or you message a host), you’ll see the chat here.</p>
                     <div class="mt-4 flex flex-wrap gap-3">
-                        <a href="list-your-gear" class="px-5 py-3 rounded-2xl bg-primary text-white font-black">List gear</a>
-                        <a href="search" class="px-5 py-3 rounded-2xl border border-slate-200 dark:border-slate-800 font-bold hover:border-primary transition-colors">Browse marketplace</a>
+                        <a href="list-your-gear" class="px-5 py-3 rounded-2xl bg-primary text-white font-black" data-i18n="nav_list_gear">List gear</a>
+                        <a href="search" class="px-5 py-3 rounded-2xl border border-slate-200 dark:border-slate-800 font-bold hover:border-primary transition-colors" data-i18n="inbox_browse_marketplace">Browse marketplace</a>
                     </div>
                 </div>
             </div>
@@ -168,7 +169,7 @@ require __DIR__ . '/partials/header.php';
                         <div class="text-right shrink-0">
                             <div class="text-xs text-slate-400 whitespace-nowrap"><?= htmlspecialchars((string)($c['last_at'] ?? '')) ?></div>
                             <div class="mt-3 inline-flex items-center gap-1 text-primary font-bold text-sm">
-                                Open chat
+                                <span data-i18n="inbox_open_chat">Open chat</span>
                                 <span class="material-symbols-outlined text-[18px] group-hover:translate-x-0.5 transition-transform">arrow_forward</span>
                             </div>
                         </div>

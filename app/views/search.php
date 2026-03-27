@@ -38,7 +38,8 @@ $flash = flash_get();
 <body class="bg-background-light dark:bg-background-dark text-slate-900 dark:text-slate-100 min-h-screen">
 <div class="relative flex min-h-screen w-full flex-col overflow-x-hidden">
     <?php
-    $header_title = 'Browse gear';
+    $header_title = 'Browse';
+    $header_title_i18n_key = 'nav_browse';
     $header_show_search = true;
     $header_search_action = 'search';
     $header_search_value = (string)($q ?? '');
@@ -59,16 +60,16 @@ $flash = flash_get();
         <aside class="hidden lg:flex flex-col w-72 border-r border-slate-200 dark:border-slate-800 p-6 gap-8 overflow-y-auto max-h-[calc(100vh-80px)] sticky top-20">
             <div>
                 <h3 class="font-semibold text-lg mb-4 flex items-center gap-2">
-                    <span class="material-symbols-outlined text-primary">tune</span> Filters
+                    <span class="material-symbols-outlined text-primary">tune</span> <span data-i18n="search_filters">Filters</span>
                 </h3>
 
                 <div class="mb-6">
-                    <p class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-3">Category</p>
+                    <p class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-3" data-i18n="search_category">Category</p>
                     <form id="search-filters-form" action="search" method="get" class="space-y-2">
                         <input type="hidden" name="q" value="<?= htmlspecialchars((string)$q) ?>"/>
                         <label class="flex items-center gap-3 cursor-pointer group">
                             <input class="rounded text-primary focus:ring-primary bg-slate-200 dark:bg-slate-700 border-none" type="radio" name="category" value="" <?= ($category ?? '') === '' ? 'checked' : '' ?>/>
-                            <span class="text-sm font-semibold group-hover:text-primary transition-colors">All categories</span>
+                            <span class="text-sm font-semibold group-hover:text-primary transition-colors" data-i18n="search_all_categories">All categories</span>
                         </label>
                         <?php foreach (['Watersport','Wintersport','Fiets','Balsport','Overige','Transport & Bagage'] as $cat): ?>
                             <label class="flex items-center gap-3 cursor-pointer group">
@@ -85,16 +86,18 @@ $flash = flash_get();
             <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-8">
                 <div>
                     <div class="flex items-center gap-2 text-slate-400 text-sm mb-2">
-                        <a class="hover:text-primary" href="">Home</a>
+                        <a class="hover:text-primary" href="" data-i18n="nav_home">Home</a>
                         <span class="material-symbols-outlined text-xs">chevron_right</span>
-                        <span class="text-slate-900 dark:text-slate-100 font-medium">Search Results</span>
+                        <span class="text-slate-900 dark:text-slate-100 font-medium" data-i18n="search_results_breadcrumb">Search Results</span>
                     </div>
-                    <h1 class="text-3xl font-bold">Results</h1>
-                    <p class="text-slate-500 dark:text-slate-400 mt-1"><?= count($listings) ?> items available</p>
+                    <h1 class="text-3xl font-bold" data-i18n="search_results_title">Results</h1>
+                    <p class="text-slate-500 dark:text-slate-400 mt-1">
+                        <span id="search-results-count"><?= count($listings) ?></span> <span data-i18n="search_items_available_suffix">items available</span>
+                    </p>
                 </div>
             </div>
 
-            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+            <div id="search-results-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
                 <?php foreach ($listings as $l): ?>
                     <?php
                     $photos = [];
@@ -105,13 +108,16 @@ $flash = flash_get();
                         }
                     }
                     $img = $photos[0] ?? null;
+                        if (is_string($img)) {
+                            $img = ltrim($img, '/');
+                        }
                     ?>
-                    <div class="bg-white dark:bg-slate-800 rounded-xl overflow-hidden shadow-sm hover:shadow-xl transition-all group">
+                    <div class="bg-white dark:bg-slate-800 rounded-xl overflow-hidden shadow-sm hover:shadow-xl transition-all group" data-category="<?= htmlspecialchars((string)($l['category'] ?? '')) ?>">
                         <div class="relative h-64 overflow-hidden">
                             <?php if ($img): ?>
                                 <img class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500" src="<?= htmlspecialchars((string)$img) ?>" alt=""/>
                             <?php else: ?>
-                                <div class="w-full h-full flex items-center justify-center text-slate-400 text-sm bg-slate-100 dark:bg-slate-700">No photo</div>
+                                <div class="w-full h-full flex items-center justify-center text-slate-400 text-sm bg-slate-100 dark:bg-slate-700" data-i18n="search_no_photo">No photo</div>
                             <?php endif; ?>
                         </div>
                         <div class="p-4">
@@ -126,15 +132,18 @@ $flash = flash_get();
                             <div class="flex items-center justify-between border-t border-slate-100 dark:border-slate-700 pt-4">
                                 <div>
                                     <span class="text-xl font-bold">€<?= htmlspecialchars((string)($l['price_per_day'] ?? '')) ?></span>
-                                    <span class="text-slate-400 text-sm">/ dag</span>
+                                    <span class="text-slate-400 text-sm" data-i18n="search_per_day_short">/ day</span>
                                 </div>
                                 <a href="listing?id=<?= urlencode((string)($l['id'] ?? '')) ?>">
-                                    <button class="px-4 py-2 bg-primary text-white rounded-lg text-sm font-bold hover:brightness-110">View</button>
+                                    <button class="px-4 py-2 bg-primary text-white rounded-lg text-sm font-bold hover:brightness-110" data-i18n="common_view">View</button>
                                 </a>
                             </div>
                         </div>
                     </div>
                 <?php endforeach; ?>
+            </div>
+            <div id="search-no-results" class="hidden mt-6 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-4 py-3 text-sm text-slate-500 dark:text-slate-400">
+                No items found for this category.
             </div>
         </section>
     </main>
@@ -142,10 +151,55 @@ $flash = flash_get();
 <script>
 (function() {
     var form = document.getElementById('search-filters-form');
+    var grid = document.getElementById('search-results-grid');
+    var countNode = document.getElementById('search-results-count');
+    var emptyNode = document.getElementById('search-no-results');
+
+    function applyCategoryFilter(selectedCategory) {
+        if (!grid) {
+            return;
+        }
+
+        var cards = grid.querySelectorAll('[data-category]');
+        var visibleCount = 0;
+        cards.forEach(function(card) {
+            var itemCategory = (card.getAttribute('data-category') || '').trim();
+            var isVisible = selectedCategory === '' || itemCategory === selectedCategory;
+            card.classList.toggle('hidden', !isVisible);
+            if (isVisible) {
+                visibleCount += 1;
+            }
+        });
+
+        if (countNode) {
+            countNode.textContent = String(visibleCount);
+        }
+        if (emptyNode) {
+            emptyNode.classList.toggle('hidden', visibleCount !== 0);
+        }
+    }
+
+    function updateUrlCategory(selectedCategory) {
+        var url = new URL(window.location.href);
+        if (selectedCategory === '') {
+            url.searchParams.delete('category');
+        } else {
+            url.searchParams.set('category', selectedCategory);
+        }
+        window.history.replaceState({}, '', url.toString());
+    }
+
     if (form) {
         form.querySelectorAll('input[name="category"]').forEach(function(radio) {
-            radio.addEventListener('change', function() { form.submit(); });
+            radio.addEventListener('change', function() {
+                var selectedCategory = this.value || '';
+                applyCategoryFilter(selectedCategory);
+                updateUrlCategory(selectedCategory);
+            });
         });
+
+        var initial = form.querySelector('input[name="category"]:checked');
+        applyCategoryFilter(initial ? (initial.value || '') : '');
     }
 })();
 </script>

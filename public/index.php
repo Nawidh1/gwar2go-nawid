@@ -24,6 +24,23 @@ function route_is(string $path, string $expected): bool
     return rtrim($path, '/') === rtrim($expected, '/');
 }
 
+function admin_moderation_is_unlocked(): bool
+{
+    $flag = $_SESSION['admin_moderator_ok'] ?? null;
+    if (!is_array($flag)) {
+        return false;
+    }
+
+    $flagType = (string)($flag['type'] ?? '');
+    $expiresAt = (int)($flag['expires_at'] ?? 0);
+    if ($flagType !== 'admin_console' || $expiresAt <= 0) {
+        return false;
+    }
+
+    // Simple admin console unlock: not tied to a normal user account.
+    return $expiresAt > time();
+}
+
 function db_try(array $config): ?PDO
 {
     try {
@@ -38,7 +55,7 @@ if (route_is($path, '/')) {
     $pdo = db_try($config);
     $listings = [];
     $currentPage = max(1, (int)($_GET['page'] ?? 1));
-    $perPage = 12;
+    $perPage = 6;
     $totalItems = 0;
     $totalPages = 1;
     if ($pdo) {
@@ -78,10 +95,6 @@ if (route_is($path, '/search')) {
             $sql .= " and (title ilike :q or description ilike :q)";
             $params[':q'] = '%' . $q . '%';
         }
-        if ($category !== '') {
-            $sql .= " and category = :category";
-            $params[':category'] = $category;
-        }
         $sql .= " order by created_at desc limit 200";
         $stmt = $pdo->prepare($sql);
         $stmt->execute($params);
@@ -102,15 +115,8 @@ if (route_is($path, '/listing')) {
         if ($listing && ($listing['status'] ?? '') !== 'available') {
             $uid = auth_user_id();
             $isOwner = $uid && (string) $listing['owner_user_id'] === (string) $uid;
-            $isAdm = false;
-            if ($uid) {
-                try {
-                    $isAdm = auth_is_admin(db_require($config), $config);
-                } catch (Throwable $e) {
-                    $isAdm = false;
-                }
-            }
-            if (!$isOwner && !$isAdm) {
+            $canModerate = admin_moderation_is_unlocked();
+            if (!$isOwner && !$canModerate) {
                 $listing = null;
             }
         }
@@ -237,6 +243,29 @@ if (route_is($path, '/info')) {
 
 if (route_is($path, '/login')) {
     view_render(__DIR__ . '/../app/views/login.php', ['config' => $config]);
+    exit;
+}
+
+// Dev-only helper: quick login after running seed SQL.
+if (route_is($path, '/dev/login-as-demo') && $method === 'POST') {
+    if (($config['env'] ?? '') !== 'dev') {
+        http_response_code(404);
+        echo 'Not found';
+        exit;
+    }
+    $pdo = db_require($config);
+    $stmt = $pdo->prepare('select id from users where email = :e limit 1');
+    $stmt->execute([':e' => 'demo@gear2go.local']);
+    $demoId = (string)($stmt->fetchColumn() ?: '');
+    if ($demoId === '') {
+        flash_set('error', 'Demo user not found. Run sql/002_seed.sql first.');
+        header('Location: ' . g2g_u('/login'));
+        exit;
+    }
+    unset($_SESSION['admin_moderator_ok']);
+    $_SESSION['user_id'] = $demoId;
+    flash_set('success', 'Logged in as demo.');
+    header('Location: ' . g2g_u('/profile'));
     exit;
 }
 
@@ -414,6 +443,34 @@ if (route_is($path, '/auth/login') && $method === 'POST') {
     $pdo = db_require($config);
     $email = strtolower(trim((string)($_POST['email'] ?? '')));
     $password = (string)($_POST['password'] ?? '');
+    $adminCode = trim((string)($_POST['admin_code'] ?? ''));
+
+    // Simple built-in admin credentials (no separate URL).
+    // If the admin user doesn't exist yet, create it as verified.
+    if ($email === 'admin@gmail.com' && $password === 'admin123') {
+        $stmt = $pdo->prepare('select id from users where email = :email');
+        $stmt->execute([':email' => $email]);
+        $adminId = (string)($stmt->fetchColumn() ?: '');
+        if ($adminId === '') {
+            $hash = password_hash_bcrypt($password);
+            $stmt = $pdo->prepare("insert into users (email, password_hash, display_name, email_verified_at) values (:email, :hash, :name, now()) returning id");
+            $stmt->execute([
+                ':email' => $email,
+                ':hash' => $hash,
+                ':name' => 'Admin',
+            ]);
+            $adminId = (string)$stmt->fetchColumn();
+        }
+
+        $_SESSION['user_id'] = $adminId;
+        $_SESSION['admin_moderator_ok'] = [
+            'type' => 'admin_console',
+            'expires_at' => time() + 60 * 60, // 60 minutes
+        ];
+        flash_set('success', 'Admin logged in.');
+        header('Location: ' . g2g_u('/profile'));
+        exit;
+    }
 
     $stmt = $pdo->prepare('select id, password_hash, email_verified_at from users where email = :email');
     $stmt->execute([':email' => $email]);
@@ -429,13 +486,25 @@ if (route_is($path, '/auth/login') && $method === 'POST') {
         exit;
     }
 
+    // Default: normal login does not unlock /admin moderation.
+    unset($_SESSION['admin_moderator_ok']);
+    // Optional: allow admin unlock from the same login form (if provided).
+    $expectedCode = (string)($config['admin_login_code'] ?? '');
+    if ($adminCode !== '' && $expectedCode !== '' && hash_equals($expectedCode, $adminCode)) {
+        $_SESSION['admin_moderator_ok'] = [
+            'type' => 'admin_console',
+            'expires_at' => time() + 10 * 60, // 10 minutes
+        ];
+    }
     $_SESSION['user_id'] = (string)$u['id'];
     flash_set('success', 'Logged in.');
-    header('Location: ' . g2g_u('/'));
+    header('Location: ' . g2g_u(!empty($_SESSION['admin_moderator_ok']) ? '/profile' : '/'));
     exit;
 }
 
 if (route_is($path, '/logout')) {
+    // Also lock admin moderation, even if user_id stays in session.
+    unset($_SESSION['admin_moderator_ok']);
     session_destroy();
     header('Location: ' . g2g_u('/'));
     exit;
@@ -473,7 +542,33 @@ if (route_is($path, '/profile')) {
 
     $isSelf = $viewerId === (string) $user['id'];
     $canReview = !$isSelf && $viewerId !== '';
-    $isAdmin = auth_is_admin($pdo, $config);
+    $canModerate = admin_moderation_is_unlocked();
+
+    $pendingListingsRows = [];
+    $pendingReviewsRows = [];
+    if ($canModerate) {
+        $pendingListingsRows = $pdo->query("
+            select l.id, l.title, l.category, l.created_at, u.email, u.display_name
+            from listings l
+            join users u on u.id = l.owner_user_id
+            where l.status = 'pending'
+            order by l.created_at desc
+            limit 200
+        ")->fetchAll();
+
+        $pendingReviewsRows = $pdo->query("
+            select r.id, r.rating, r.comment, r.created_at,
+                   reviewer.display_name as reviewer_name,
+                   reviewed.display_name as reviewed_name,
+                   reviewed.id as reviewed_user_id
+            from reviews r
+            join users reviewer on reviewer.id = r.reviewer_user_id
+            join users reviewed on reviewed.id = r.reviewed_user_id
+            where r.status = 'pending'
+            order by r.created_at desc
+            limit 200
+        ")->fetchAll();
+    }
 
     view_render(__DIR__ . '/../app/views/profile.php', [
         'config' => $config,
@@ -482,7 +577,9 @@ if (route_is($path, '/profile')) {
         'reviews' => $reviews,
         'is_self' => $isSelf,
         'can_review' => $canReview,
-        'is_admin' => $isAdmin,
+        'is_admin' => $canModerate,
+        'pending_listings' => $pendingListingsRows,
+        'pending_reviews' => $pendingReviewsRows,
     ]);
     exit;
 }
@@ -600,7 +697,8 @@ if (route_is($path, '/listings/create') && $method === 'POST') {
             $fname = token_generate(12) . '.' . $ext;
             $dest = rtrim($uploadDir, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR . $fname;
             if (@move_uploaded_file($tmp, $dest)) {
-                $photos[] = '/assets/img/uploads/' . $fname;
+                // Store as a relative URL so it works when app is hosted in a subfolder.
+                $photos[] = 'assets/img/uploads/' . $fname;
             }
         }
     }
@@ -627,14 +725,101 @@ if (route_is($path, '/listings/create') && $method === 'POST') {
     exit;
 }
 
-if (route_is($path, '/admin')) {
+if (route_is($path, '/listings/delete') && $method === 'POST') {
     auth_require_login();
     $pdo = db_require($config);
-    if (!auth_is_admin($pdo, $config)) {
-        http_response_code(403);
-        echo '403 Forbidden — add your email to ADMIN_EMAILS in .env';
+    $listingId = (string)($_POST['listing_id'] ?? '');
+    if ($listingId === '') {
+        flash_set('error', 'Missing listing.');
+        header('Location: ' . g2g_u('/profile'));
         exit;
     }
+
+    $uid = (string) auth_user_id();
+    $stmt = $pdo->prepare('select owner_user_id from listings where id = :id');
+    $stmt->execute([':id' => $listingId]);
+    $ownerId = (string)($stmt->fetchColumn() ?: '');
+    if ($ownerId === '') {
+        flash_set('error', 'Listing not found.');
+        header('Location: ' . g2g_u('/profile'));
+        exit;
+    }
+    if ($ownerId !== $uid) {
+        http_response_code(403);
+        flash_set('error', 'You cannot delete this listing.');
+        header('Location: ' . g2g_u('/profile'));
+        exit;
+    }
+
+    $pdo->prepare('delete from listings where id = :id')->execute([':id' => $listingId]);
+    flash_set('success', 'Listing deleted.');
+    header('Location: ' . g2g_u('/profile'));
+    exit;
+}
+
+if (route_is($path, '/moderation/listings/approve') && $method === 'POST') {
+    if (!admin_moderation_is_unlocked()) {
+        http_response_code(403);
+        exit;
+    }
+    $pdo = db_require($config);
+    $id = (string) ($_POST['listing_id'] ?? '');
+    $action = (string) ($_POST['action'] ?? 'approve');
+    if ($id === '') {
+        flash_set('error', 'Missing listing.');
+        header('Location: ' . g2g_u('/profile'));
+        exit;
+    }
+    if ($action === 'reject') {
+        $pdo->prepare("update listings set status = 'rejected' where id = :id and status = 'pending'")->execute([':id' => $id]);
+        flash_set('success', 'Listing rejected.');
+    } else {
+        $pdo->prepare("update listings set status = 'available' where id = :id and status = 'pending'")->execute([':id' => $id]);
+        flash_set('success', 'Listing approved and is now visible.');
+    }
+    header('Location: ' . g2g_u('/profile'));
+    exit;
+}
+
+if (route_is($path, '/moderation/reviews/approve') && $method === 'POST') {
+    if (!admin_moderation_is_unlocked()) {
+        http_response_code(403);
+        exit;
+    }
+    $pdo = db_require($config);
+    $id = (string) ($_POST['review_id'] ?? '');
+    $action = (string) ($_POST['action'] ?? 'approve');
+    if ($id === '') {
+        flash_set('error', 'Missing review.');
+        header('Location: ' . g2g_u('/profile'));
+        exit;
+    }
+    if ($action === 'reject') {
+        $pdo->prepare("delete from reviews where id = :id and status = 'pending'")->execute([':id' => $id]);
+        flash_set('success', 'Review rejected.');
+    } else {
+        $pdo->prepare("update reviews set status = 'approved' where id = :id and status = 'pending'")->execute([':id' => $id]);
+        flash_set('success', 'Review approved.');
+    }
+    header('Location: ' . g2g_u('/profile'));
+    exit;
+}
+
+// /admin/login has been removed. Admin unlock happens via /login (admin credentials).
+
+if (route_is($path, '/admin/logout')) {
+    unset($_SESSION['admin_moderator_ok']);
+    header('Location: ' . g2g_u(auth_user_id() !== null ? '/profile' : '/login'));
+    exit;
+}
+
+if (route_is($path, '/admin')) {
+    if (!admin_moderation_is_unlocked()) {
+        flash_set('error', 'Admin access required.');
+        header('Location: ' . g2g_u('/login'));
+        exit;
+    }
+    $pdo = db_require($config);
     $pendingListings = (int) $pdo->query("select count(*) from listings where status = 'pending'")->fetchColumn();
     $pendingReviews = (int) $pdo->query("select count(*) from reviews where status = 'pending'")->fetchColumn();
     view_render(__DIR__ . '/../app/views/admin_dashboard.php', [
@@ -646,13 +831,12 @@ if (route_is($path, '/admin')) {
 }
 
 if (route_is($path, '/admin/listings')) {
-    auth_require_login();
-    $pdo = db_require($config);
-    if (!auth_is_admin($pdo, $config)) {
-        http_response_code(403);
-        echo '403 Forbidden';
+    if (!admin_moderation_is_unlocked()) {
+        flash_set('error', 'Admin access required.');
+        header('Location: ' . g2g_u('/login'));
         exit;
     }
+    $pdo = db_require($config);
     $stmt = $pdo->query("select l.id, l.title, l.category, l.created_at, u.email, u.display_name from listings l join users u on u.id = l.owner_user_id where l.status = 'pending' order by l.created_at desc");
     $rows = $stmt->fetchAll();
     view_render(__DIR__ . '/../app/views/admin_listings.php', ['config' => $config, 'rows' => $rows]);
@@ -660,12 +844,12 @@ if (route_is($path, '/admin/listings')) {
 }
 
 if (route_is($path, '/admin/listings/approve') && $method === 'POST') {
-    auth_require_login();
-    $pdo = db_require($config);
-    if (!auth_is_admin($pdo, $config)) {
-        http_response_code(403);
+    if (!admin_moderation_is_unlocked()) {
+        flash_set('error', 'Admin access required.');
+        header('Location: ' . g2g_u('/login'));
         exit;
     }
+    $pdo = db_require($config);
     $id = (string) ($_POST['listing_id'] ?? '');
     $action = (string) ($_POST['action'] ?? 'approve');
     if ($id === '') {
@@ -685,12 +869,12 @@ if (route_is($path, '/admin/listings/approve') && $method === 'POST') {
 }
 
 if (route_is($path, '/admin/reviews')) {
-    auth_require_login();
-    $pdo = db_require($config);
-    if (!auth_is_admin($pdo, $config)) {
-        http_response_code(403);
+    if (!admin_moderation_is_unlocked()) {
+        flash_set('error', 'Admin access required.');
+        header('Location: ' . g2g_u('/login'));
         exit;
     }
+    $pdo = db_require($config);
     $stmt = $pdo->query("
         select r.id, r.rating, r.comment, r.created_at,
                reviewer.display_name as reviewer_name,
@@ -708,12 +892,12 @@ if (route_is($path, '/admin/reviews')) {
 }
 
 if (route_is($path, '/admin/reviews/approve') && $method === 'POST') {
-    auth_require_login();
-    $pdo = db_require($config);
-    if (!auth_is_admin($pdo, $config)) {
-        http_response_code(403);
+    if (!admin_moderation_is_unlocked()) {
+        flash_set('error', 'Admin access required.');
+        header('Location: ' . g2g_u('/login'));
         exit;
     }
+    $pdo = db_require($config);
     $id = (string) ($_POST['review_id'] ?? '');
     $action = (string) ($_POST['action'] ?? 'approve');
     if ($id === '') {

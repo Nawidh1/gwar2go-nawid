@@ -63,6 +63,7 @@ $pointsJson = json_encode($points, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASH
 <body class="bg-background-light dark:bg-background-dark text-slate-900 dark:text-slate-100">
 <?php
 $header_title = 'Map';
+$header_title_i18n_key = 'nav_map';
 $header_show_search = true;
 $header_search_action = 'search';
 $header_search_value = '';
@@ -77,7 +78,7 @@ require __DIR__ . '/partials/header.php';
                 <div class="flex gap-2">
                 <div class="relative flex-1 min-w-0">
                     <span class="material-symbols-outlined text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 text-[20px] pointer-events-none">location_on</span>
-                    <input type="text" name="location" value="<?= htmlspecialchars($location_query) ?>" placeholder="Search by location..." class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 pl-10 pr-3 py-2.5 text-sm focus:ring-2 focus:ring-primary focus:border-primary" aria-label="Search by location"/>
+                    <input type="text" name="location" value="<?= htmlspecialchars($location_query) ?>" data-i18n-placeholder="map_search_by_location" placeholder="Search by location..." class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 pl-10 pr-3 py-2.5 text-sm focus:ring-2 focus:ring-primary focus:border-primary" data-i18n-aria-label="map_search_by_location_aria" aria-label="Search by location"/>
                 </div>
                 <button type="submit" class="shrink-0 px-4 py-2.5 rounded-xl bg-primary text-white font-bold text-sm hover:opacity-90 transition-opacity flex items-center gap-1">
                     <span class="material-symbols-outlined text-[18px]">search</span>
@@ -121,7 +122,7 @@ require __DIR__ . '/partials/header.php';
                    class="listing-card w-full text-left block rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-3 hover:border-primary transition-colors">
                     <div class="flex justify-between items-start gap-2">
                         <h4 class="font-bold text-sm leading-tight"><?= htmlspecialchars($p['title']) ?></h4>
-                        <span class="text-primary font-bold text-sm shrink-0">€<?= htmlspecialchars($p['price_per_day']) ?><span class="text-slate-500 font-normal text-xs">/dag</span></span>
+                        <span class="text-primary font-bold text-sm shrink-0">€<?= htmlspecialchars($p['price_per_day']) ?><span class="text-slate-500 font-normal text-xs" data-i18n="home_per_day">/day</span></span>
                     </div>
                     <?php if (!empty($p['category'])): ?>
                     <div class="mt-1">
@@ -169,7 +170,7 @@ require __DIR__ . '/partials/header.php';
                 + escapeHtml(p.category)
                 + '</span>'
             : '';
-        var html = '<div class="text-slate-900" style="min-width:160px"><strong>' + escapeHtml(p.title) + '</strong>' + categoryHtml + '<br/>€' + escapeHtml(p.price_per_day) + ' ' + escapeHtml(t('listing_per_day')) + '<br/><a href="listing?id=' + encodeURIComponent(p.id) + '" style="color:#137fec;font-weight:700">' + escapeHtml(t('common_view')) + '</a></div>';
+        var html = '<div class="text-slate-900" style="min-width:160px"><strong>' + escapeHtml(p.title) + '</strong>' + categoryHtml + '<br/>€' + escapeHtml(p.price_per_day) + ' ' + escapeHtml(t('home_per_day')) + '<br/><a href="listing?id=' + encodeURIComponent(p.id) + '" style="color:#137fec;font-weight:700">' + escapeHtml(t('common_view')) + '</a></div>';
         m.bindPopup(html);
         markers[p.id] = m;
         bounds.push([p.lat, p.lng]);
