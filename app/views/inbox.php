@@ -353,6 +353,11 @@ require __DIR__ . '/partials/header.php';
                     });
             });
 
+            // Always open the chat at the latest message.
+            // Double call (immediate + next frame) avoids layout timing edge-cases.
+            scrollToBottom();
+            requestAnimationFrame(scrollToBottom);
+
             // Initial load + then poll every 1 second.
             pollOnce();
             setInterval(pollOnce, 1000);
