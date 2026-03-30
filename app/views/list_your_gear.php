@@ -258,7 +258,7 @@ $catIcons = [
                             </li>
                             <li class="flex gap-3">
                                 <span class="material-symbols-outlined text-primary shrink-0 text-xl">map</span>
-                                <span data-i18n="list_tip_3">Lat/lng is optional but helps you appear on the map.</span>
+                                <span data-i18n="list_tip_3">Map pin is optional but helps you appear on the map.</span>
                             </li>
                         </ul>
                     </div>
