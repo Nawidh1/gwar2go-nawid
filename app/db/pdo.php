@@ -24,11 +24,22 @@ function db_connect(array $config): PDO
     } else {
         $dsn = sprintf('pgsql:host=%s;port=%d;dbname=%s;sslmode=%s', $host, $port, $name, $sslmode);
     }
-    $pdo = new PDO($dsn, $user, $pass, [
-        PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
-        PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
-    ]);
-    return $pdo;
+    try {
+        $pdo = new PDO($dsn, $user, $pass, [
+            PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
+            PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
+        ]);
+        return $pdo;
+    } catch (PDOException $e) {
+        // Connection failures should never kill the whole page with a fatal error.
+        db_exit_db_error($e->getMessage());
+    } catch (Throwable $e) {
+        // Safety net for unexpected DB-related throwables.
+        db_exit_db_error($e->getMessage());
+    }
+
+    // Unreachable: db_exit_db_error() exits.
+    throw new RuntimeException('Unexpected DB connection failure.');
 }
 
 /**
@@ -44,6 +55,10 @@ function db_require(array $config): PDO
         }
         throw $e;
     } catch (PDOException $e) {
+        db_exit_db_error($e->getMessage());
+    } catch (Throwable $e) {
+        // Safety net: avoid "Uncaught PDOException" crashing the page.
+        // In some environments, the thrown exception may not match PDOException exactly.
         db_exit_db_error($e->getMessage());
     }
 }

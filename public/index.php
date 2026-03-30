@@ -655,13 +655,17 @@ if (route_is($path, '/reviews/create') && $method === 'POST') {
 
 if (route_is($path, '/list-your-gear')) {
     auth_require_login();
-    view_render(__DIR__ . '/../app/views/list_your_gear.php', ['config' => $config]);
+    $pdo = db_require($config);
+    $is_admin = auth_is_admin($pdo, $config);
+    view_render(__DIR__ . '/../app/views/list_your_gear.php', ['config' => $config, 'is_admin' => $is_admin]);
     exit;
 }
 
 if (route_is($path, '/listings/create') && $method === 'POST') {
     auth_require_login();
     $pdo = db_require($config);
+    $is_admin = auth_is_admin($pdo, $config);
+    $status = $is_admin ? 'available' : 'pending';
 
     $title = trim((string)($_POST['title'] ?? ''));
     $description = trim((string)($_POST['description'] ?? ''));
@@ -705,7 +709,7 @@ if (route_is($path, '/listings/create') && $method === 'POST') {
 
     $ownerId = (string)auth_user_id();
     $stmt = $pdo->prepare("insert into listings (owner_user_id, title, description, category, price_per_day, location_text, lat, lng, photos, status)
-                           values (:uid, :t, :d, :c, :p, :loc, :lat, :lng, :photos::jsonb, 'pending')
+                           values (:uid, :t, :d, :c, :p, :loc, :lat, :lng, :photos::jsonb, :status)
                            returning id");
     $stmt->execute([
         ':uid' => $ownerId,
@@ -717,10 +721,16 @@ if (route_is($path, '/listings/create') && $method === 'POST') {
         ':lat' => ($lat === '' ? null : (float)$lat),
         ':lng' => ($lng === '' ? null : (float)$lng),
         ':photos' => json_encode($photos, JSON_UNESCAPED_SLASHES),
+        ':status' => $status,
     ]);
     $id = (string)$stmt->fetchColumn();
 
-    flash_set('success', 'Listing submitted. It will appear in search once an admin approves it. You can view it below.');
+    flash_set(
+        'success',
+        $is_admin
+            ? 'Listing submitted. It is now visible immediately.'
+            : 'Listing submitted. It will appear in search once an admin approves it. You can view it below.'
+    );
     header('Location: ' . g2g_u('/listing?id=' . urlencode($id)));
     exit;
 }
