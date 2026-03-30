@@ -95,13 +95,29 @@ require __DIR__ . '/partials/header.php';
                 <a href="listing?id=<?= htmlspecialchars($listingId) ?>" class="shrink-0 text-sm font-bold text-primary hover:underline" data-i18n="inbox_view_listing">View listing</a>
             </div>
 
-            <div class="min-h-[280px] max-h-[55vh] overflow-y-auto p-5 space-y-4 bg-slate-50/50 dark:bg-slate-900/30">
+            <?php
+            $listingThreadLastCreatedAt = '';
+            if (!empty($thread)) {
+                $last = end($thread);
+                $listingThreadLastCreatedAt = (string)($last['created_at'] ?? '');
+            }
+            ?>
+            <div
+                id="inbox-thread"
+                class="min-h-[280px] max-h-[55vh] overflow-y-auto p-5 space-y-4 bg-slate-50/50 dark:bg-slate-900/30"
+                data-listing-id="<?= htmlspecialchars($listingId) ?>"
+                data-last-created-at="<?= htmlspecialchars($listingThreadLastCreatedAt) ?>"
+            >
                 <?php if (!$thread): ?>
                     <p class="text-slate-500 dark:text-slate-400 text-sm py-4" data-i18n="inbox_no_messages">No messages in this conversation yet.</p>
                 <?php else: ?>
                     <?php foreach ($thread as $m): ?>
                         <?php $isMe = ($my_id !== '' && (string)$m['from_user_id'] === $my_id); ?>
-                        <div class="flex <?= $isMe ? 'justify-end' : 'justify-start' ?>">
+                        <div
+                            class="flex <?= $isMe ? 'justify-end' : 'justify-start' ?>"
+                            data-message-created-at="<?= htmlspecialchars((string)($m['created_at'] ?? '')) ?>"
+                            data-message-id="<?= htmlspecialchars((string)($m['id'] ?? '')) ?>"
+                        >
                             <div class="max-w-[85%] sm:max-w-[75%] rounded-2xl px-4 py-3 <?= $isMe ? 'bg-primary text-white rounded-br-md' : 'bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-bl-md' ?>">
                                 <?php if (!$isMe): ?>
                                     <div class="text-xs font-bold text-slate-500 dark:text-slate-400 mb-1"><?= htmlspecialchars((string)$m['from_name']) ?></div>
@@ -116,7 +132,7 @@ require __DIR__ . '/partials/header.php';
 
             <?php if ($other_user_id): ?>
                 <div class="border-t border-slate-200/70 dark:border-slate-800 p-4 bg-white dark:bg-slate-900/50">
-                    <form method="post" action="messages/send" class="flex gap-3">
+                    <form id="inbox-send-form" method="post" action="messages/send" class="flex gap-3">
                         <input type="hidden" name="listing_id" value="<?= htmlspecialchars($listingId) ?>"/>
                         <input type="hidden" name="to_user_id" value="<?= htmlspecialchars($other_user_id) ?>"/>
                         <textarea name="body" rows="2" required data-i18n-placeholder="inbox_type_message" placeholder="Type your message…" class="flex-1 rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-4 py-3 text-sm resize-none focus:ring-2 focus:ring-primary focus:border-primary"></textarea>
@@ -179,4 +195,167 @@ require __DIR__ . '/partials/header.php';
         </div>
     <?php endif; ?>
 </main>
+    <script>
+        (function() {
+            var threadEl = document.getElementById('inbox-thread');
+            var sendForm = document.getElementById('inbox-send-form');
+            if (!threadEl || !sendForm) return;
+
+            var myId = <?= json_encode($my_id) ?>;
+            var listingId = threadEl.getAttribute('data-listing-id') || '';
+
+            function escapeHtml(s) {
+                return String(s)
+                    .replaceAll('&', '&amp;')
+                    .replaceAll('<', '&lt;')
+                    .replaceAll('>', '&gt;')
+                    .replaceAll('"', '&quot;')
+                    .replaceAll("'", '&#039;');
+            }
+
+            function formatBody(body) {
+                // Keep newlines as <br>, like nl2br() in PHP.
+                return escapeHtml(body).replaceAll(/\r?\n/g, '<br />');
+            }
+
+            function scrollToBottom() {
+                threadEl.scrollTop = threadEl.scrollHeight;
+            }
+
+            function isUserNearBottom() {
+                // If the user is reading older messages, don't yank the scroll position.
+                var distanceFromBottom = threadEl.scrollHeight - (threadEl.scrollTop + threadEl.clientHeight);
+                return distanceFromBottom < 120;
+            }
+
+            var lastCreatedAt = threadEl.getAttribute('data-last-created-at') || '';
+
+            function updateLastCreatedAt(newVal) {
+                lastCreatedAt = newVal;
+                threadEl.setAttribute('data-last-created-at', newVal);
+            }
+
+            // Used to avoid duplicates when polling uses timestamp >= since_at.
+            var existingMessageIds = new Set();
+            threadEl.querySelectorAll('[data-message-id]').forEach(function(el) {
+                var id = el.getAttribute('data-message-id');
+                if (id) existingMessageIds.add(String(id));
+            });
+
+            var pollInFlight = false;
+            async function pollOnce() {
+                if (!listingId) return;
+                if (pollInFlight) return;
+                pollInFlight = true;
+
+                try {
+                    var url = 'inbox/poll?listing=' + encodeURIComponent(listingId);
+                    if (lastCreatedAt) {
+                        url += '&since_at=' + encodeURIComponent(lastCreatedAt);
+                    }
+
+                    var res = await fetch(url, {
+                        method: 'GET',
+                        credentials: 'same-origin',
+                        headers: { 'Accept': 'application/json' }
+                    });
+                    if (!res.ok) return;
+
+                    var data = await res.json();
+                    if (!data || !data.success) return;
+                    if (!data.messages || data.messages.length === 0) return;
+
+                    var noMessages = threadEl.querySelector('[data-i18n="inbox_no_messages"]');
+                    if (noMessages) noMessages.remove();
+
+                    data.messages.forEach(function(m) {
+                        if (m.id && existingMessageIds.has(String(m.id))) {
+                            return;
+                        }
+                        var isMe = myId && String(m.from_user_id) === String(myId);
+
+                        var wrapper = document.createElement('div');
+                        wrapper.className = 'flex ' + (isMe ? 'justify-end' : 'justify-start');
+                        wrapper.setAttribute('data-message-created-at', m.created_at || '');
+                        if (m.id) {
+                            wrapper.setAttribute('data-message-id', String(m.id));
+                        }
+
+                        var bubble = document.createElement('div');
+                        bubble.className = 'max-w-[85%] sm:max-w-[75%] rounded-2xl px-4 py-3 ' +
+                            (isMe
+                                ? 'bg-primary text-white rounded-br-md'
+                                : 'bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-bl-md');
+
+                        if (!isMe) {
+                            var fromName = document.createElement('div');
+                            fromName.className = 'text-xs font-bold text-slate-500 dark:text-slate-400 mb-1';
+                            fromName.textContent = m.from_name || '';
+                            bubble.appendChild(fromName);
+                        }
+
+                        var body = document.createElement('div');
+                        body.className = 'text-sm whitespace-pre-wrap break-words';
+                        body.innerHTML = formatBody(m.body || '');
+                        bubble.appendChild(body);
+
+                        var time = document.createElement('div');
+                        time.className = 'text-[10px] ' + (isMe ? 'text-white/80' : 'text-slate-400') + ' mt-2';
+                        time.textContent = m.created_at || '';
+                        bubble.appendChild(time);
+
+                        wrapper.appendChild(bubble);
+                        threadEl.appendChild(wrapper);
+
+                        if (m.id) {
+                            existingMessageIds.add(String(m.id));
+                        }
+                    });
+
+                    var last = data.messages[data.messages.length - 1];
+                    if (last && last.created_at) {
+                        updateLastCreatedAt(last.created_at);
+                    }
+                    if (isUserNearBottom()) {
+                        scrollToBottom();
+                    }
+                } finally {
+                    pollInFlight = false;
+                }
+            }
+
+            // Send message without page reload.
+            sendForm.addEventListener('submit', function(ev) {
+                ev.preventDefault();
+
+                var button = sendForm.querySelector('button[type="submit"]');
+                if (button) button.disabled = true;
+
+                var formData = new FormData(sendForm);
+                fetch(sendForm.getAttribute('action'), {
+                    method: 'POST',
+                    credentials: 'same-origin',
+                    headers: { 'Accept': 'application/json' },
+                    body: formData
+                })
+                    .then(function(r) { return r.json().catch(function() { return null; }); })
+                    .then(function() {
+                        var textarea = sendForm.querySelector('textarea[name="body"]');
+                        if (textarea) textarea.value = '';
+                        // Poll in background: don't block UI re-enable.
+                        pollOnce();
+                    })
+                    .catch(function() {
+                        // Keep UX simple.
+                    })
+                    .finally(function() {
+                        if (button) button.disabled = false;
+                    });
+            });
+
+            // Initial load + then poll every 1 second.
+            pollOnce();
+            setInterval(pollOnce, 1000);
+        })();
+    </script>
 </body></html>

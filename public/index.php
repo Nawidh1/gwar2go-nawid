@@ -172,12 +172,21 @@ if (route_is($path, '/listing')) {
 }
 
 if (route_is($path, '/messages/send') && $method === 'POST') {
+    $accept = (string)($_SERVER['HTTP_ACCEPT'] ?? '');
+    $isAjax = str_contains(strtolower($accept), 'application/json') || strtolower((string)($_SERVER['HTTP_X_REQUESTED_WITH'] ?? '')) === 'xmlhttprequest';
+
     auth_require_login();
     $pdo = db_require($config);
     $listingId = (string)($_POST['listing_id'] ?? '');
     $body = trim((string)($_POST['body'] ?? ''));
     $replyToUserId = trim((string)($_POST['to_user_id'] ?? ''));
     if ($listingId === '' || $body === '') {
+        if ($isAjax) {
+            http_response_code(400);
+            header('Content-Type: application/json; charset=utf-8');
+            echo json_encode(['success' => false, 'error' => 'Message cannot be empty.']);
+            exit;
+        }
         flash_set('error', 'Message cannot be empty.');
         header('Location: ' . g2g_u($replyToUserId !== '' ? '/inbox?listing=' . urlencode($listingId) : '/listing?id=' . urlencode($listingId)));
         exit;
@@ -186,11 +195,23 @@ if (route_is($path, '/messages/send') && $method === 'POST') {
     $stmt->execute([':id' => $listingId]);
     $row = $stmt->fetch();
     if (!$row) {
+        if ($isAjax) {
+            http_response_code(404);
+            header('Content-Type: application/json; charset=utf-8');
+            echo json_encode(['success' => false, 'error' => 'Listing not found.']);
+            exit;
+        }
         flash_set('error', 'Listing not found.');
         header('Location: ' . g2g_u('/search'));
         exit;
     }
     if ((string) ($row['status'] ?? '') !== 'available') {
+        if ($isAjax) {
+            http_response_code(409);
+            header('Content-Type: application/json; charset=utf-8');
+            echo json_encode(['success' => false, 'error' => 'This listing is not available for messages yet.']);
+            exit;
+        }
         flash_set('error', 'This listing is not available for messages yet.');
         header('Location: ' . g2g_u('/inbox?listing=' . urlencode($listingId)));
         exit;
@@ -230,8 +251,51 @@ if (route_is($path, '/messages/send') && $method === 'POST') {
             . '<p><a href="' . htmlspecialchars($inboxUrl) . '">Reply in your inbox</a></p>';
         mail_send($config, $recipientEmail, $subject, $html);
     }
+    if ($isAjax) {
+        header('Content-Type: application/json; charset=utf-8');
+        echo json_encode(['success' => true, 'listing_id' => $listingId, 'to_user_id' => $toId]);
+        exit;
+    }
     flash_set('success', 'Message sent.');
     header('Location: ' . g2g_u('/inbox?listing=' . urlencode($listingId)));
+    exit;
+}
+
+if (route_is($path, '/inbox/poll') && $method === 'GET') {
+    auth_require_login();
+    $pdo = db_require($config);
+    $uid = (string)auth_user_id();
+    $listingId = trim((string)($_GET['listing'] ?? ''));
+    $sinceAt = trim((string)($_GET['since_at'] ?? ''));
+
+    if ($listingId === '') {
+        http_response_code(400);
+        header('Content-Type: application/json; charset=utf-8');
+        echo json_encode(['success' => false, 'error' => 'Missing listing id.']);
+        exit;
+    }
+
+    $sql = "
+        select m.id, m.body, m.created_at, m.from_user_id,
+               fu.display_name as from_name
+        from messages m
+        join users fu on fu.id = m.from_user_id
+        where m.listing_id = :lid
+          and (m.from_user_id = :uid or m.to_user_id = :uid)
+    ";
+    $params = [':lid' => $listingId, ':uid' => $uid];
+    if ($sinceAt !== '') {
+        $sql .= " and m.created_at >= :since_at ";
+        $params[':since_at'] = $sinceAt;
+    }
+    $sql .= " order by m.created_at asc limit 50";
+
+    $stmt = $pdo->prepare($sql);
+    $stmt->execute($params);
+    $messages = $stmt->fetchAll();
+
+    header('Content-Type: application/json; charset=utf-8');
+    echo json_encode(['success' => true, 'messages' => $messages]);
     exit;
 }
 
