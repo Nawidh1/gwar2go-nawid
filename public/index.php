@@ -771,6 +771,36 @@ if (route_is($path, '/list-your-gear')) {
     exit;
 }
 
+if (route_is($path, '/listings/edit')) {
+    auth_require_login();
+    $pdo = db_require($config);
+    $id = (string)($_GET['id'] ?? '');
+    if ($id === '') {
+        flash_set('error', 'Missing listing.');
+        header('Location: ' . g2g_u('/profile'));
+        exit;
+    }
+
+    $uid = (string) auth_user_id();
+    $stmt = $pdo->prepare('select id, owner_user_id, title, description, category, price_per_day, location_text, lat, lng, status from listings where id = :id');
+    $stmt->execute([':id' => $id]);
+    $listing = $stmt->fetch();
+    if (!$listing) {
+        flash_set('error', 'Listing not found.');
+        header('Location: ' . g2g_u('/profile'));
+        exit;
+    }
+    if ((string)($listing['owner_user_id'] ?? '') !== $uid) {
+        http_response_code(403);
+        flash_set('error', 'You cannot edit this listing.');
+        header('Location: ' . g2g_u('/profile'));
+        exit;
+    }
+
+    view_render(__DIR__ . '/../app/views/listing_edit.php', ['config' => $config, 'listing' => $listing]);
+    exit;
+}
+
 if (route_is($path, '/listings/create') && $method === 'POST') {
     auth_require_login();
     $pdo = db_require($config);
@@ -807,27 +837,42 @@ if (route_is($path, '/listings/create') && $method === 'POST') {
 
     $photos = [];
     if (!empty($_FILES['photos']) && is_array($_FILES['photos']['name'])) {
-        $uploadDir = $config['paths']['uploads_public'];
-        if (!is_dir($uploadDir)) {
-            @mkdir($uploadDir, 0777, true);
-        }
         $count = min(count($_FILES['photos']['name']), 6);
+        $maxBytesPerImage = 5 * 1024 * 1024; // 5MB
         for ($i = 0; $i < $count; $i++) {
-            $tmp = $_FILES['photos']['tmp_name'][$i] ?? '';
+            $tmp = (string)($_FILES['photos']['tmp_name'][$i] ?? '');
             if (!is_uploaded_file($tmp)) {
                 continue;
             }
-            $orig = (string)($_FILES['photos']['name'][$i] ?? '');
-            $ext = strtolower(pathinfo($orig, PATHINFO_EXTENSION));
-            if (!in_array($ext, ['jpg', 'jpeg', 'png', 'webp'], true)) {
+
+            $size = (int)($_FILES['photos']['size'][$i] ?? 0);
+            if ($size <= 0 || $size > $maxBytesPerImage) {
                 continue;
             }
-            $fname = token_generate(12) . '.' . $ext;
-            $dest = rtrim($uploadDir, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR . $fname;
-            if (@move_uploaded_file($tmp, $dest)) {
-                // Store as a relative URL so it works when app is hosted in a subfolder.
-                $photos[] = 'assets/img/uploads/' . $fname;
+
+            $mime = '';
+            if (function_exists('finfo_open')) {
+                $finfo = finfo_open(FILEINFO_MIME_TYPE);
+                if ($finfo !== false) {
+                    $detected = finfo_file($finfo, $tmp);
+                    if (is_string($detected)) {
+                        $mime = $detected;
+                    }
+                    finfo_close($finfo);
+                }
             }
+
+            if (!in_array($mime, ['image/jpeg', 'image/png', 'image/webp'], true)) {
+                continue;
+            }
+
+            $bin = @file_get_contents($tmp);
+            if (!is_string($bin) || $bin === '') {
+                continue;
+            }
+
+            // Store as data URL in DB so all app instances can render images (shared DB, separate filesystems).
+            $photos[] = 'data:' . $mime . ';base64,' . base64_encode($bin);
         }
     }
 
@@ -856,6 +901,71 @@ if (route_is($path, '/listings/create') && $method === 'POST') {
             : 'Listing submitted. It will appear in search once an admin approves it. You can view it below.'
     );
     header('Location: ' . g2g_u('/listing?id=' . urlencode($id)));
+    exit;
+}
+
+if (route_is($path, '/listings/update') && $method === 'POST') {
+    auth_require_login();
+    $pdo = db_require($config);
+
+    $listingId = (string)($_POST['listing_id'] ?? '');
+    $title = trim((string)($_POST['title'] ?? ''));
+    $description = trim((string)($_POST['description'] ?? ''));
+    $category = trim((string)($_POST['category'] ?? ''));
+    $price = (string)($_POST['price_per_day'] ?? '');
+    $location = trim((string)($_POST['location_text'] ?? ''));
+    $placeName = trim((string)($_POST['place_name'] ?? ''));
+    $lat = trim((string)($_POST['lat'] ?? ''));
+    $lng = trim((string)($_POST['lng'] ?? ''));
+
+    if ($listingId === '' || $title === '' || $description === '' || $category === '' || $price === '' || $location === '') {
+        flash_set('error', 'Please fill all required fields.');
+        header('Location: ' . g2g_u('/profile'));
+        exit;
+    }
+
+    $uid = (string) auth_user_id();
+    $stmt = $pdo->prepare('select owner_user_id from listings where id = :id');
+    $stmt->execute([':id' => $listingId]);
+    $ownerId = (string)($stmt->fetchColumn() ?: '');
+    if ($ownerId === '') {
+        flash_set('error', 'Listing not found.');
+        header('Location: ' . g2g_u('/profile'));
+        exit;
+    }
+    if ($ownerId !== $uid) {
+        http_response_code(403);
+        flash_set('error', 'You cannot edit this listing.');
+        header('Location: ' . g2g_u('/profile'));
+        exit;
+    }
+
+    if ($placeName !== '' && ($lat === '' || $lng === '')) {
+        $query = $placeName;
+        if ($location !== '') {
+            $query .= ', ' . $location;
+        }
+        $geo = g2g_geocode_nominatim($query);
+        if ($geo) {
+            $lat = (string)$geo['lat'];
+            $lng = (string)$geo['lng'];
+        }
+    }
+
+    $pdo->prepare('update listings set title = :t, description = :d, category = :c, price_per_day = :p, location_text = :loc, lat = :lat, lng = :lng where id = :id')
+        ->execute([
+            ':id' => $listingId,
+            ':t' => $title,
+            ':d' => $description,
+            ':c' => $category,
+            ':p' => $price,
+            ':loc' => $location,
+            ':lat' => ($lat === '' ? null : (float)$lat),
+            ':lng' => ($lng === '' ? null : (float)$lng),
+        ]);
+
+    flash_set('success', 'Listing updated.');
+    header('Location: ' . g2g_u('/listing?id=' . urlencode($listingId)));
     exit;
 }
 

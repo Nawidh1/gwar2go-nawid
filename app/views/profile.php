@@ -323,7 +323,10 @@ $map_points_json = json_encode($map_points, JSON_UNESCAPED_UNICODE | JSON_UNESCA
 
                                                 <?php if ($is_self): ?>
                                                     <div class="mt-4 flex items-center justify-between gap-3">
-                                                        <a href="listing?id=<?= urlencode((string)$l['id']) ?>" class="text-xs font-bold text-primary hover:underline" data-i18n="profile_open_listing">Open</a>
+                                                        <div class="flex items-center gap-3">
+                                                            <a href="listing?id=<?= urlencode((string)$l['id']) ?>" class="text-xs font-bold text-primary hover:underline" data-i18n="profile_open_listing">Open</a>
+                                                            <a href="listings/edit?id=<?= urlencode((string)$l['id']) ?>" class="text-xs font-bold text-slate-700 dark:text-slate-200 hover:text-primary" data-i18n="profile_edit_listing">Edit</a>
+                                                        </div>
                                                         <form method="post" action="listings/delete" onsubmit="return confirm(window.g2gT ? window.g2gT('profile_confirm_delete_listing') : 'Delete this listing?');">
                                                             <input type="hidden" name="listing_id" value="<?= htmlspecialchars((string)($l['id'] ?? '')) ?>"/>
                                                             <button type="submit" class="text-xs font-bold text-red-600 hover:text-red-500" data-i18n="profile_delete_listing">Delete</button>
