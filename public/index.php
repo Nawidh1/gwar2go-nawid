@@ -24,6 +24,44 @@ function route_is(string $path, string $expected): bool
     return rtrim($path, '/') === rtrim($expected, '/');
 }
 
+function g2g_geocode_nominatim(string $query): ?array
+{
+    $query = trim($query);
+    if ($query === '') {
+        return null;
+    }
+
+    // OpenStreetMap Nominatim (proof-of-concept). Consider caching/rate-limiting in production.
+    $url = 'https://nominatim.openstreetmap.org/search?format=json&limit=1&addressdetails=0&q=' . rawurlencode($query);
+    $context = stream_context_create([
+        'http' => [
+            'timeout' => 5,
+            'header' => "User-Agent: Gear2Go/1.0\r\n",
+        ],
+    ]);
+
+    $raw = @file_get_contents($url, false, $context);
+    if (!is_string($raw) || $raw === '') {
+        return null;
+    }
+
+    $data = json_decode($raw, true);
+    if (!is_array($data) || empty($data)) {
+        return null;
+    }
+
+    $row = $data[0];
+    if (!is_array($row) || !isset($row['lat'], $row['lon'])) {
+        return null;
+    }
+
+    return [
+        'lat' => (float)$row['lat'],
+        'lng' => (float)$row['lon'],
+        'display_name' => (string)($row['display_name'] ?? ''),
+    ];
+}
+
 function admin_moderation_is_unlocked(): bool
 {
     $flag = $_SESSION['admin_moderator_ok'] ?? null;
@@ -80,6 +118,14 @@ if (route_is($path, '/')) {
         'total_pages' => $totalPages,
         'total_items' => $totalItems,
     ]);
+    exit;
+}
+
+if (route_is($path, '/geocode') && $method === 'GET') {
+    $q = trim((string)($_GET['q'] ?? ''));
+    $result = $q !== '' ? g2g_geocode_nominatim($q) : null;
+    header('Content-Type: application/json; charset=utf-8');
+    echo json_encode($result ?? new stdClass(), JSON_UNESCAPED_SLASHES);
     exit;
 }
 
@@ -672,6 +718,7 @@ if (route_is($path, '/listings/create') && $method === 'POST') {
     $category = trim((string)($_POST['category'] ?? ''));
     $price = (string)($_POST['price_per_day'] ?? '');
     $location = trim((string)($_POST['location_text'] ?? ''));
+    $placeName = trim((string)($_POST['place_name'] ?? ''));
     $lat = trim((string)($_POST['lat'] ?? ''));
     $lng = trim((string)($_POST['lng'] ?? ''));
 
@@ -679,6 +726,19 @@ if (route_is($path, '/listings/create') && $method === 'POST') {
         flash_set('error', 'Please fill all required fields.');
         header('Location: ' . g2g_u('/list-your-gear'));
         exit;
+    }
+
+    // Fallback: when lat/lng are missing, try to geocode from place name.
+    if ($placeName !== '' && ($lat === '' || $lng === '')) {
+        $query = $placeName;
+        if ($location !== '') {
+            $query .= ', ' . $location;
+        }
+        $geo = g2g_geocode_nominatim($query);
+        if ($geo) {
+            $lat = (string)$geo['lat'];
+            $lng = (string)$geo['lng'];
+        }
     }
 
     $photos = [];

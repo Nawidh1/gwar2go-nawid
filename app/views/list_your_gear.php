@@ -46,6 +46,8 @@ $catIcons = [
             background: radial-gradient(ellipse 100% 60% at 50% -10%, rgba(19, 127, 236, 0.15), transparent 50%);
         }
     </style>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
 </head>
 <body class="bg-background-light dark:bg-background-dark text-slate-900 dark:text-slate-100 antialiased min-h-screen">
 <div class="relative flex min-h-screen w-full flex-col overflow-x-hidden">
@@ -204,18 +206,28 @@ $catIcons = [
                                 </div>
                                 <div>
                                     <h2 class="text-lg font-black tracking-tight"><span data-i18n="list_map_pin">Map pin</span> <span class="text-slate-400 font-semibold text-sm" data-i18n="list_optional">(optional)</span></h2>
-                                    <p class="text-xs text-slate-500 dark:text-slate-400" data-i18n="list_map_pin_hint">Add coordinates so your gear shows on the interactive map.</p>
+                                    <p class="text-xs text-slate-500 dark:text-slate-400" data-i18n="list_map_pin_hint">Choose the pin on the map, or use your place name to auto-fill coordinates.</p>
                                 </div>
                             </div>
-                            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-                                <div class="flex flex-col gap-2">
-                                    <label class="text-xs font-bold uppercase tracking-wider text-slate-500 ml-0.5" data-i18n="list_latitude">Latitude</label>
-                                    <input name="lat" class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-4 py-3 text-sm focus:ring-2 focus:ring-primary outline-none font-mono text-xs" placeholder="52.3702" type="number" step="0.000001"/>
+                            <div class="space-y-4">
+                                <div class="grid grid-cols-1 md:grid-cols-3 gap-6 items-end">
+                                    <div class="flex flex-col gap-2 md:col-span-2">
+                                        <label class="text-xs font-bold uppercase tracking-wider text-slate-500 ml-0.5" data-i18n="list_place_name">Place name</label>
+                                        <input name="place_name" class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-4 py-3 text-sm focus:ring-2 focus:ring-primary outline-none font-mono text-xs" placeholder="e.g. Amsterdam, Centrum" type="text" inputmode="text"/>
+                                        <p class="text-[11px] text-slate-500 dark:text-slate-400" data-i18n="list_place_name_hint"></p>
+                                    </div>
+                                    <div class="flex justify-start md:justify-end">
+                                        <button id="list-place-search" type="button" class="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white/80 dark:bg-slate-900/50 px-4 py-3 text-sm font-bold text-slate-700 dark:text-slate-200 hover:border-primary hover:text-primary transition-colors" data-i18n="list_place_name_search_btn">Find on map</button>
+                                    </div>
                                 </div>
-                                <div class="flex flex-col gap-2">
-                                    <label class="text-xs font-bold uppercase tracking-wider text-slate-500 ml-0.5" data-i18n="list_longitude">Longitude</label>
-                                    <input name="lng" class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-4 py-3 text-sm focus:ring-2 focus:ring-primary outline-none font-mono text-xs" placeholder="4.8952" type="number" step="0.000001"/>
-                                </div>
+
+                                <p id="list-place-status" class="text-xs text-slate-500 dark:text-slate-400"></p>
+
+                                <div id="list-gear-map" class="w-full h-72 rounded-2xl border border-slate-200 dark:border-slate-700 overflow-hidden"></div>
+
+                                <!-- lat/lng are filled by the map -->
+                                <input type="hidden" name="lat" value=""/>
+                                <input type="hidden" name="lng" value=""/>
                             </div>
                         </section>
 
@@ -301,6 +313,114 @@ $catIcons = [
             };
         }
     })();
+    </script>
+
+    <script>
+        (function() {
+            var form = document.getElementById('list-gear-form');
+            if (!form || typeof L === 'undefined') return;
+
+            var mapEl = document.getElementById('list-gear-map');
+            if (!mapEl) return;
+
+            var latInput = form.querySelector('input[name="lat"]');
+            var lngInput = form.querySelector('input[name="lng"]');
+            var placeNameInput = form.querySelector('input[name="place_name"]');
+            var statusEl = document.getElementById('list-place-status');
+            var searchBtn = document.getElementById('list-place-search');
+
+            var defaultCenter = [52.3702, 4.8952]; // Default to NL-ish
+
+            var map = L.map('list-gear-map', { scrollWheelZoom: false });
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
+            }).addTo(map);
+
+            var marker = null;
+
+            function setLatLng(lat, lng, shouldPan) {
+                if (latInput) latInput.value = String(lat);
+                if (lngInput) lngInput.value = String(lng);
+
+                var latLng = [lat, lng];
+                if (!marker) {
+                    marker = L.marker(latLng, { draggable: true }).addTo(map);
+                    marker.on('dragend', function() {
+                        var pos = marker.getLatLng();
+                        if (latInput) latInput.value = String(pos.lat);
+                        if (lngInput) lngInput.value = String(pos.lng);
+                    });
+                } else {
+                    marker.setLatLng(latLng);
+                }
+
+                if (shouldPan) {
+                    map.setView(latLng, 15, { animate: true });
+                }
+            }
+
+            map.setView(defaultCenter, 6);
+
+            map.on('click', function(e) {
+                setLatLng(e.latlng.lat, e.latlng.lng, true);
+            });
+
+            // If lat/lng are already filled, show the pin.
+            var initialLat = latInput ? parseFloat(latInput.value) : NaN;
+            var initialLng = lngInput ? parseFloat(lngInput.value) : NaN;
+            if (!Number.isNaN(initialLat) && !Number.isNaN(initialLng)) {
+                setLatLng(initialLat, initialLng, true);
+            }
+
+            function setStatus(msg) {
+                if (statusEl) statusEl.textContent = msg || '';
+            }
+
+            function geocode(query) {
+                setStatus('Searching place name...');
+                return fetch('geocode?q=' + encodeURIComponent(query), { credentials: 'same-origin' })
+                    .then(function(r) { return r.json(); })
+                    .then(function(data) {
+                        if (!data || typeof data.lat !== 'number' || typeof data.lng !== 'number') {
+                            return null;
+                        }
+                        return data;
+                    });
+            }
+
+            function applyPlaceName() {
+                if (!placeNameInput) return;
+                var q = (placeNameInput.value || '').trim();
+                if (q === '') {
+                    setStatus('');
+                    return;
+                }
+
+                geocode(q)
+                    .then(function(data) {
+                        if (!data) {
+                            setStatus('Place name not found.');
+                            return;
+                        }
+                        setStatus('');
+                        setLatLng(data.lat, data.lng, true);
+                    })
+                    .catch(function() {
+                        setStatus('Could not search place name.');
+                    });
+            }
+
+            if (searchBtn) {
+                searchBtn.addEventListener('click', applyPlaceName);
+            }
+
+            placeNameInput && placeNameInput.addEventListener('keydown', function(e) {
+                if (e.key === 'Enter') {
+                    e.preventDefault();
+                    applyPlaceName();
+                }
+            });
+        })();
     </script>
 
     <?php require __DIR__ . '/partials/footer.php'; ?>
