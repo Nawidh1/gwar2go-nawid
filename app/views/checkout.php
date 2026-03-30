@@ -38,6 +38,10 @@ $header_title_i18n_key = 'checkout_title';
 $header_show_search = false;
 $header_active = '';
 require __DIR__ . '/partials/header.php';
+
+$listing = $listing ?? null;
+$listingId = $listing_id ?? ($listing['id'] ?? '');
+$loggedIn = $logged_in ?? false;
 ?>
 
 <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
@@ -61,6 +65,26 @@ require __DIR__ . '/partials/header.php';
                 </div>
                 <div class="bg-slate-100 dark:bg-slate-800/50 p-6 rounded-xl border border-slate-200 dark:border-slate-800">
                     <p class="text-sm text-slate-500 dark:text-slate-400" data-i18n="checkout_mvp_notice">MVP: checkout UI only. Later we’ll calculate totals from DB + selected dates.</p>
+
+                    <?php if ($listing): ?>
+                        <div class="mt-4">
+                            <div class="text-sm font-bold text-slate-900 dark:text-slate-100">
+                                <?= htmlspecialchars((string)($listing['title'] ?? '')) ?>
+                            </div>
+                            <div class="text-sm text-slate-600 dark:text-slate-300 mt-1">
+                                €<?= htmlspecialchars((string)($listing['price_per_day'] ?? '')) ?> <span class="text-slate-500" data-i18n="listing_per_day">/ day</span>
+                            </div>
+                            <?php if (!empty($listing['location_text'])): ?>
+                                <div class="text-sm text-slate-600 dark:text-slate-300 mt-2">
+                                    <?= htmlspecialchars((string)($listing['location_text'] ?? '')) ?>
+                                </div>
+                            <?php endif; ?>
+                        </div>
+                    <?php else: ?>
+                        <div class="mt-4 rounded-lg border border-amber-500/25 bg-amber-50/80 dark:bg-amber-500/10 dark:border-amber-500/20 px-4 py-3 text-sm text-amber-950 dark:text-amber-100/90">
+                            Listing not found or not available for checkout.
+                        </div>
+                    <?php endif; ?>
                 </div>
             </section>
         </div>
@@ -68,13 +92,49 @@ require __DIR__ . '/partials/header.php';
         <div class="lg:col-span-5">
             <div class="bg-white dark:bg-slate-800/40 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 sticky top-24 shadow-sm">
                 <h3 class="text-xl font-bold mb-6" data-i18n="checkout_order_summary">Order Summary</h3>
-                <button class="w-full bg-primary hover:bg-primary/90 text-white font-bold py-4 rounded-xl shadow-lg shadow-primary/20 transition-all active:scale-[0.98] flex items-center justify-center gap-2">
-                    <span data-i18n="checkout_confirm_pay">Confirm & Pay Securely</span>
-                    <span class="material-symbols-outlined">lock</span>
-                </button>
+                <?php if ($listingId && $listing): ?>
+                    <div class="mb-4">
+                        <?php if ($loggedIn): ?>
+                            <a href="inbox?listing=<?= urlencode((string)$listingId) ?>"
+                               class="w-full inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl border border-slate-200 dark:border-slate-700 text-sm font-bold text-slate-700 dark:text-slate-200 hover:border-primary transition-colors">
+                                <span class="material-symbols-outlined text-primary">chat</span>
+                                <span>Chat met eigenaar</span>
+                            </a>
+                        <?php else: ?>
+                            <a href="login"
+                               class="w-full inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl border border-slate-200 dark:border-slate-700 text-sm font-bold text-slate-700 dark:text-slate-200 hover:border-primary transition-colors">
+                                <span class="material-symbols-outlined text-primary">login</span>
+                                <span>Login om te chatten</span>
+                            </a>
+                        <?php endif; ?>
+                    </div>
+                    <p class="text-xs text-slate-500 mt-1 mb-4">Praat eerst met de eigenaar over prijs en beschikbaarheid, en beslis daarna.</p>
+                <?php endif; ?>
+
+                <form method="post" action="checkout/confirm">
+                    <input type="hidden" name="listing_id" value="<?= htmlspecialchars((string)$listingId) ?>"/>
+                    <?php if (!$listingId || !$listing): ?>
+                        <button type="button" disabled class="w-full bg-slate-200 dark:bg-slate-900/50 text-slate-500 font-bold py-4 rounded-xl shadow-lg transition-all flex items-center justify-center gap-2 cursor-not-allowed">
+                            <span data-i18n="checkout_confirm_pay">Confirm & Pay Securely</span>
+                            <span class="material-symbols-outlined">lock</span>
+                        </button>
+                    <?php else: ?>
+                        <button class="w-full bg-primary hover:bg-primary/90 text-white font-bold py-4 rounded-xl shadow-lg shadow-primary/20 transition-all active:scale-[0.98] flex items-center justify-center gap-2" type="submit">
+                            <span data-i18n="checkout_confirm_pay">Confirm & Pay Securely</span>
+                            <span class="material-symbols-outlined">lock</span>
+                        </button>
+                    <?php endif; ?>
+                </form>
+
+                <?php if ($listing && $loggedIn): ?>
+                    <p class="text-xs text-slate-500 mt-3">After confirming: you&apos;ll be redirected to chat with the owner.</p>
+                <?php elseif ($listing): ?>
+                    <p class="text-xs text-slate-500 mt-3">Please log in to confirm checkout.</p>
+                <?php endif; ?>
             </div>
         </div>
     </div>
 </main>
+<?php require __DIR__ . '/partials/footer.php'; ?>
 </body></html>
 

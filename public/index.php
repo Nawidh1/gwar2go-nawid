@@ -300,7 +300,98 @@ if (route_is($path, '/inbox/poll') && $method === 'GET') {
 }
 
 if (route_is($path, '/checkout')) {
-    view_render(__DIR__ . '/../app/views/checkout.php', ['config' => $config]);
+    $listing = null;
+    $listingId = trim((string)($_GET['listing'] ?? ''));
+    $loggedIn = auth_user_id() !== null;
+
+    if ($listingId !== '') {
+        $pdo = db_try($config);
+        if ($pdo) {
+            $stmt = $pdo->prepare('select id, title, price_per_day, category, location_text, photos, status from listings where id = :id');
+            $stmt->execute([':id' => $listingId]);
+            $row = $stmt->fetch();
+            if ($row && (string)($row['status'] ?? '') === 'available') {
+                $listing = $row;
+            }
+        }
+    }
+
+    view_render(__DIR__ . '/../app/views/checkout.php', [
+        'config' => $config,
+        'listing' => $listing,
+        'listing_id' => $listingId,
+        'logged_in' => $loggedIn,
+    ]);
+    exit;
+}
+
+if (route_is($path, '/checkout/confirm') && $method === 'POST') {
+    auth_require_login();
+    $listingId = trim((string)($_POST['listing_id'] ?? $_GET['listing'] ?? ''));
+    if ($listingId === '') {
+        flash_set('error', 'Missing listing.');
+        header('Location: ' . g2g_u('/search'));
+        exit;
+    }
+
+    $pdo = db_require($config);
+    $renterId = (string)auth_user_id();
+
+    $stmt = $pdo->prepare("
+        select l.id, l.title, l.owner_user_id, l.status,
+               u.email as owner_email,
+               u.display_name as owner_name
+        from listings l
+        join users u on u.id = l.owner_user_id
+        where l.id = :id
+    ");
+    $stmt->execute([':id' => $listingId]);
+    $listingRow = $stmt->fetch();
+
+    if (!$listingRow || (string)($listingRow['status'] ?? '') !== 'available') {
+        flash_set('error', 'Listing not available for checkout.');
+        header('Location: ' . g2g_u('/search'));
+        exit;
+    }
+
+    $ownerId = (string)($listingRow['owner_user_id'] ?? '');
+    if ($ownerId === '' || $ownerId === $renterId) {
+        flash_set('error', 'Invalid checkout request.');
+        header('Location: ' . g2g_u('/listing?id=' . urlencode($listingId)));
+        exit;
+    }
+
+    // MVP: we don't have a booking/payment table yet.
+    // Instead, create an initial message so the renter can coordinate instantly.
+    $title = (string)($listingRow['title'] ?? 'listing');
+    $body = 'Booking request: I want to rent "' . $title . '". Can we coordinate pickup/return dates?';
+
+    $pdo->prepare("
+        insert into messages (listing_id, from_user_id, to_user_id, body)
+        values (:lid, :from, :to, :body)
+    ")->execute([
+        ':lid' => $listingId,
+        ':from' => $renterId,
+        ':to' => $ownerId,
+        ':body' => $body,
+    ]);
+
+    // Notify owner by email (dev: logged to storage).
+    $ownerEmail = (string)($listingRow['owner_email'] ?? '');
+    if ($ownerEmail !== '') {
+        $fromStmt = $pdo->prepare('select display_name from users where id = :id');
+        $fromStmt->execute([':id' => $renterId]);
+        $renterName = (string)($fromStmt->fetchColumn() ?: 'A user');
+
+        $inboxUrl = rtrim(g2g_base_url(), '/') . '/inbox?listing=' . urlencode($listingId);
+        $subject = 'Gear2Go: booking request about ' . $title;
+        $html = '<p><strong>' . htmlspecialchars($renterName) . '</strong> sent a booking request about <strong>' . htmlspecialchars($title) . '</strong>.</p>'
+            . '<p><a href="' . htmlspecialchars($inboxUrl) . '">Open chat</a></p>';
+        mail_send($config, $ownerEmail, $subject, $html);
+    }
+
+    flash_set('success', 'Booking request sent. Opening chat...');
+    header('Location: ' . g2g_u('/inbox?listing=' . urlencode($listingId)));
     exit;
 }
 

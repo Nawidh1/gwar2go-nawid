@@ -79,6 +79,8 @@ $loggedIn = function_exists('auth_user_id') && auth_user_id() !== null;
             $listingId = (string)($listing['id'] ?? '');
             $ownerId = (string)($listing['owner_user_id'] ?? '');
             $ownerName = (string)($listing['display_name'] ?? 'Host');
+            $myId = $loggedIn ? (string)auth_user_id() : '';
+            $isOwner = $loggedIn && $myId !== '' && $ownerId === $myId;
             ?>
 
             <p class="text-sm text-slate-500 dark:text-slate-400 mb-6">
@@ -178,8 +180,15 @@ $loggedIn = function_exists('auth_user_id') && auth_user_id() !== null;
                             <p class="text-3xl font-black">€<?= htmlspecialchars((string)($listing['price_per_day'] ?? '')) ?> <span class="text-base font-normal text-slate-500" data-i18n="listing_per_day">/ day</span></p>
                             <?php if ($isAvailable): ?>
                                 <?php if ($loggedIn): ?>
-                                    <a href="checkout" class="mt-6 block w-full text-center py-3 rounded-xl bg-primary text-white font-bold text-sm hover:opacity-90 transition-opacity" data-i18n="listing_rent_now">Rent now</a>
-                                    <p class="text-center text-xs text-slate-500 mt-2" data-i18n="listing_not_charged">You won&apos;t be charged yet</p>
+                                    <?php if ($isOwner): ?>
+                                        <button type="button" disabled class="mt-6 w-full py-3 rounded-xl bg-slate-200 dark:bg-slate-800 text-slate-500 text-sm font-bold cursor-not-allowed">
+                                            This is your listing
+                                        </button>
+                                        <p class="text-center text-xs text-slate-500 mt-2">You can’t rent it.</p>
+                                    <?php else: ?>
+                                        <a href="checkout?listing=<?= urlencode((string)$listingId) ?>" class="mt-6 block w-full text-center py-3 rounded-xl bg-primary text-white font-bold text-sm hover:opacity-90 transition-opacity" data-i18n="listing_rent_now">Rent now</a>
+                                        <p class="text-center text-xs text-slate-500 mt-2" data-i18n="listing_not_charged">You won&apos;t be charged yet</p>
+                                    <?php endif; ?>
                                 <?php else: ?>
                                     <a href="login" class="mt-6 block w-full text-center py-3 rounded-xl bg-primary text-white font-bold text-sm hover:opacity-90 transition-opacity" data-i18n="listing_login_to_rent">Login to rent</a>
                                     <p class="text-center text-xs text-slate-500 mt-2" data-i18n="listing_login_before_checkout">Please sign in before checkout.</p>
