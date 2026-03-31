@@ -184,7 +184,17 @@ require __DIR__ . '/partials/header.php';
                         <?php
                         $rawBody = (string)($m['body'] ?? '');
                         $isBookingRequest = str_starts_with($rawBody, 'Booking request:');
+                        $isBookingApproved = str_starts_with($rawBody, 'Booking approved');
+                        $isBookingRejected = str_starts_with($rawBody, 'Booking rejected');
                         $bookingText = $isBookingRequest ? trim(substr($rawBody, strlen('Booking request:'))) : '';
+                        $approvedTitle = '';
+                        if ($isBookingApproved && preg_match('/Booking approved for "(.+?)"/', $rawBody, $_am)) {
+                            $approvedTitle = $_am[1];
+                        }
+                        $rejectedTitle = '';
+                        if ($isBookingRejected && preg_match('/Booking rejected for "(.+?)"/', $rawBody, $_rm)) {
+                            $rejectedTitle = $_rm[1];
+                        }
                         $reqId = strtolower((string)($m['id'] ?? ''));
                         $hasDecision = $reqId !== '' && isset($bookingDecisionsByReq[$reqId]);
                         $rawCreatedAt = (string)($m['created_at'] ?? '');
@@ -203,16 +213,24 @@ require __DIR__ . '/partials/header.php';
                             data-message-id="<?= htmlspecialchars((string)($m['id'] ?? '')) ?>"
                         >
                             <?php if ($isBookingRequest): ?>
-                            <div class="max-w-[85%] sm:max-w-[75%] rounded-2xl overflow-hidden shadow-md border border-slate-200/80 dark:border-slate-700/60 bg-white dark:bg-slate-800/90">
-                                <div class="bg-gradient-to-r from-primary to-primary/80 px-4 py-2.5 flex items-center gap-2.5">
-                                    <span class="material-symbols-outlined text-white text-[20px]">event_available</span>
-                                    <span class="text-xs font-extrabold uppercase tracking-widest text-white/95">Booking Request</span>
+                            <div class="max-w-[85%] sm:max-w-[75%] rounded-2xl overflow-hidden shadow-md border border-primary/25 dark:border-primary/20 bg-white dark:bg-slate-800/90">
+                                <div class="bg-gradient-to-r from-primary to-blue-500 px-4 py-3 flex items-center gap-2.5">
+                                    <div class="h-8 w-8 rounded-full bg-white/20 flex items-center justify-center">
+                                        <span class="material-symbols-outlined text-white text-[18px]">event_available</span>
+                                    </div>
+                                    <div>
+                                        <div class="text-[10px] font-bold uppercase tracking-widest text-white/70">New</div>
+                                        <div class="text-sm font-extrabold text-white">Booking Request</div>
+                                    </div>
                                 </div>
                                 <div class="px-4 py-3">
                                     <?php if (!$isMe): ?>
-                                        <div class="text-[11px] font-semibold text-slate-400 dark:text-slate-500 mb-2">From <?= htmlspecialchars((string)$m['from_name']) ?></div>
+                                        <div class="flex items-center gap-1.5 mb-2">
+                                            <span class="material-symbols-outlined text-[14px] text-slate-400">person</span>
+                                            <span class="text-[11px] font-semibold text-slate-400 dark:text-slate-500"><?= htmlspecialchars((string)$m['from_name']) ?></span>
+                                        </div>
                                     <?php endif; ?>
-                                    <div class="text-sm font-medium leading-6 whitespace-pre-wrap break-words text-slate-800 dark:text-slate-100">
+                                    <div class="text-[13px] font-medium leading-relaxed whitespace-pre-wrap break-words text-slate-700 dark:text-slate-200">
                                         <?= nl2br(htmlspecialchars($bookingText)) ?>
                                     </div>
                                     <?php if ($isListingOwner && !$isMe && !$hasDecision): ?>
@@ -220,7 +238,7 @@ require __DIR__ . '/partials/header.php';
                                             <form method="post" action="booking/respond" class="flex-1">
                                                 <input type="hidden" name="message_id" value="<?= htmlspecialchars((string)($m['id'] ?? '')) ?>"/>
                                                 <input type="hidden" name="action" value="approve"/>
-                                                <button type="submit" class="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-bold shadow-sm transition-all active:scale-[0.97]">
+                                                <button type="submit" class="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-bold shadow-sm transition-all active:scale-[0.97]">
                                                     <span class="material-symbols-outlined text-[16px]">check_circle</span>
                                                     Approve
                                                 </button>
@@ -228,7 +246,7 @@ require __DIR__ . '/partials/header.php';
                                             <form method="post" action="booking/respond" class="flex-1">
                                                 <input type="hidden" name="message_id" value="<?= htmlspecialchars((string)($m['id'] ?? '')) ?>"/>
                                                 <input type="hidden" name="action" value="reject"/>
-                                                <button type="submit" class="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-slate-100 dark:bg-slate-700/60 hover:bg-rose-50 dark:hover:bg-rose-900/30 text-rose-600 dark:text-rose-400 text-xs font-bold border border-slate-200 dark:border-slate-600 hover:border-rose-300 dark:hover:border-rose-700 transition-all active:scale-[0.97]">
+                                                <button type="submit" class="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-700/60 hover:bg-rose-50 dark:hover:bg-rose-900/30 text-rose-600 dark:text-rose-400 text-xs font-bold border border-slate-200 dark:border-slate-600 hover:border-rose-300 dark:hover:border-rose-700 transition-all active:scale-[0.97]">
                                                     <span class="material-symbols-outlined text-[16px]">cancel</span>
                                                     Reject
                                                 </button>
@@ -237,7 +255,7 @@ require __DIR__ . '/partials/header.php';
                                     <?php elseif ($isListingOwner && !$isMe && $hasDecision): ?>
                                         <div class="mt-3 pt-3 border-t border-slate-100 dark:border-slate-700/50 flex items-center gap-1.5 text-xs font-semibold text-slate-400 dark:text-slate-500">
                                             <span class="material-symbols-outlined text-[14px]">task_alt</span>
-                                            Decision already sent
+                                            Decision sent
                                         </div>
                                     <?php endif; ?>
                                 </div>
@@ -245,6 +263,65 @@ require __DIR__ . '/partials/header.php';
                                     <span class="text-[10px] text-slate-400 dark:text-slate-500"><?= htmlspecialchars($prettyCreatedAt) ?></span>
                                 </div>
                             </div>
+
+                            <?php elseif ($isBookingApproved): ?>
+                            <div class="max-w-[85%] sm:max-w-[75%] rounded-2xl overflow-hidden shadow-md border border-emerald-500/25 dark:border-emerald-500/20 bg-white dark:bg-slate-800/90">
+                                <div class="bg-gradient-to-r from-emerald-500 to-emerald-400 px-4 py-3 flex items-center gap-2.5">
+                                    <div class="h-8 w-8 rounded-full bg-white/20 flex items-center justify-center">
+                                        <span class="material-symbols-outlined text-white text-[18px]">check_circle</span>
+                                    </div>
+                                    <div>
+                                        <div class="text-[10px] font-bold uppercase tracking-widest text-white/70">Decision</div>
+                                        <div class="text-sm font-extrabold text-white">Booking Approved</div>
+                                    </div>
+                                </div>
+                                <div class="px-4 py-3">
+                                    <div class="flex items-center gap-2 mb-2">
+                                        <span class="material-symbols-outlined text-emerald-500 text-[20px]">verified</span>
+                                        <span class="text-sm font-bold text-emerald-700 dark:text-emerald-400">Confirmed</span>
+                                    </div>
+                                    <?php if ($approvedTitle !== ''): ?>
+                                        <div class="text-[13px] font-medium text-slate-700 dark:text-slate-200">"<?= htmlspecialchars($approvedTitle) ?>" has been approved for rental.</div>
+                                    <?php endif; ?>
+                                    <div class="mt-2 text-xs text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
+                                        <span class="material-symbols-outlined text-[14px]">info</span>
+                                        Coordinate pickup details in this chat.
+                                    </div>
+                                </div>
+                                <div class="px-4 pb-2.5 flex justify-end">
+                                    <span class="text-[10px] text-slate-400 dark:text-slate-500"><?= htmlspecialchars($prettyCreatedAt) ?></span>
+                                </div>
+                            </div>
+
+                            <?php elseif ($isBookingRejected): ?>
+                            <div class="max-w-[85%] sm:max-w-[75%] rounded-2xl overflow-hidden shadow-md border border-rose-500/25 dark:border-rose-500/20 bg-white dark:bg-slate-800/90">
+                                <div class="bg-gradient-to-r from-rose-500 to-rose-400 px-4 py-3 flex items-center gap-2.5">
+                                    <div class="h-8 w-8 rounded-full bg-white/20 flex items-center justify-center">
+                                        <span class="material-symbols-outlined text-white text-[18px]">cancel</span>
+                                    </div>
+                                    <div>
+                                        <div class="text-[10px] font-bold uppercase tracking-widest text-white/70">Decision</div>
+                                        <div class="text-sm font-extrabold text-white">Booking Rejected</div>
+                                    </div>
+                                </div>
+                                <div class="px-4 py-3">
+                                    <div class="flex items-center gap-2 mb-2">
+                                        <span class="material-symbols-outlined text-rose-500 text-[20px]">block</span>
+                                        <span class="text-sm font-bold text-rose-700 dark:text-rose-400">Not Available</span>
+                                    </div>
+                                    <?php if ($rejectedTitle !== ''): ?>
+                                        <div class="text-[13px] font-medium text-slate-700 dark:text-slate-200">"<?= htmlspecialchars($rejectedTitle) ?>" was not approved this time.</div>
+                                    <?php endif; ?>
+                                    <div class="mt-2 text-xs text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
+                                        <span class="material-symbols-outlined text-[14px]">info</span>
+                                        You can browse other listings or message the owner.
+                                    </div>
+                                </div>
+                                <div class="px-4 pb-2.5 flex justify-end">
+                                    <span class="text-[10px] text-slate-400 dark:text-slate-500"><?= htmlspecialchars($prettyCreatedAt) ?></span>
+                                </div>
+                            </div>
+
                             <?php else: ?>
                             <div class="max-w-[85%] sm:max-w-[75%] rounded-2xl px-4 py-3 <?= $isMe ? 'bg-primary text-white rounded-br-md' : 'bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-bl-md' ?>">
                                 <?php if (!$isMe): ?>
@@ -403,6 +480,12 @@ require __DIR__ . '/partials/header.php';
             function isBookingRequest(body) {
                 return String(body || '').startsWith('Booking request:');
             }
+            function isBookingApproved(body) {
+                return String(body || '').startsWith('Booking approved');
+            }
+            function isBookingRejected(body) {
+                return String(body || '').startsWith('Booking rejected');
+            }
 
             function bookingRequestText(body) {
                 var s = String(body || '');
@@ -410,10 +493,13 @@ require __DIR__ . '/partials/header.php';
                 return s.slice('Booking request:'.length).trim();
             }
 
+            function extractTitle(body, prefix) {
+                var m = String(body || '').match(new RegExp(prefix + ' for "(.+?)"'));
+                return m ? m[1] : '';
+            }
+
             function formatTime(ts) {
-                // Prefer short readable time; fallback to raw.
                 var s = String(ts || '');
-                // Common Postgres string: "2026-03-30 11:17:54.293305+00"
                 var m = s.match(/^(\d{4}-\d{2}-\d{2})[ T](\d{2}:\d{2})/);
                 if (m) return m[1] + ' ' + m[2];
                 return s;
@@ -482,23 +568,56 @@ require __DIR__ . '/partials/header.php';
                             wrapper.setAttribute('data-message-id', String(m.id));
                         }
 
-                        var isBooking = isBookingRequest(m.body || '');
+                        var rawBody = m.body || '';
+                        var _isBookingReq = isBookingRequest(rawBody);
+                        var _isApproved = isBookingApproved(rawBody);
+                        var _isRejected = isBookingRejected(rawBody);
                         var bubble = document.createElement('div');
+                        var timeStr = escapeHtml(formatTime(m.created_at || ''));
 
-                        if (isBooking) {
-                            bubble.className = 'max-w-[85%] sm:max-w-[75%] rounded-2xl overflow-hidden shadow-md border border-slate-200/80 dark:border-slate-700/60 bg-white dark:bg-slate-800/90';
+                        if (_isBookingReq) {
+                            bubble.className = 'max-w-[85%] sm:max-w-[75%] rounded-2xl overflow-hidden shadow-md border border-primary/25 dark:border-primary/20 bg-white dark:bg-slate-800/90';
                             bubble.innerHTML =
-                                '<div class="bg-gradient-to-r from-primary to-primary/80 px-4 py-2.5 flex items-center gap-2.5">' +
-                                    '<span class="material-symbols-outlined text-white text-[20px]">event_available</span>' +
-                                    '<span class="text-xs font-extrabold uppercase tracking-widest text-white/95">Booking Request</span>' +
+                                '<div class="bg-gradient-to-r from-primary to-blue-500 px-4 py-3 flex items-center gap-2.5">' +
+                                    '<div class="h-8 w-8 rounded-full bg-white/20 flex items-center justify-center"><span class="material-symbols-outlined text-white text-[18px]">event_available</span></div>' +
+                                    '<div><div class="text-[10px] font-bold uppercase tracking-widest text-white/70">New</div><div class="text-sm font-extrabold text-white">Booking Request</div></div>' +
                                 '</div>' +
                                 '<div class="px-4 py-3">' +
-                                    (!isMe ? '<div class="text-[11px] font-semibold text-slate-400 dark:text-slate-500 mb-2">From ' + escapeHtml(m.from_name || '') + '</div>' : '') +
-                                    '<div class="text-sm font-medium leading-6 whitespace-pre-wrap break-words text-slate-800 dark:text-slate-100">' + formatBody(bookingRequestText(m.body || '')) + '</div>' +
+                                    (!isMe ? '<div class="flex items-center gap-1.5 mb-2"><span class="material-symbols-outlined text-[14px] text-slate-400">person</span><span class="text-[11px] font-semibold text-slate-400 dark:text-slate-500">' + escapeHtml(m.from_name || '') + '</span></div>' : '') +
+                                    '<div class="text-[13px] font-medium leading-relaxed whitespace-pre-wrap break-words text-slate-700 dark:text-slate-200">' + formatBody(bookingRequestText(rawBody)) + '</div>' +
                                 '</div>' +
-                                '<div class="px-4 pb-2.5 flex justify-end">' +
-                                    '<span class="text-[10px] text-slate-400 dark:text-slate-500">' + escapeHtml(formatTime(m.created_at || '')) + '</span>' +
-                                '</div>';
+                                '<div class="px-4 pb-2.5 flex justify-end"><span class="text-[10px] text-slate-400 dark:text-slate-500">' + timeStr + '</span></div>';
+
+                        } else if (_isApproved) {
+                            var aTitle = extractTitle(rawBody, 'Booking approved');
+                            bubble.className = 'max-w-[85%] sm:max-w-[75%] rounded-2xl overflow-hidden shadow-md border border-emerald-500/25 dark:border-emerald-500/20 bg-white dark:bg-slate-800/90';
+                            bubble.innerHTML =
+                                '<div class="bg-gradient-to-r from-emerald-500 to-emerald-400 px-4 py-3 flex items-center gap-2.5">' +
+                                    '<div class="h-8 w-8 rounded-full bg-white/20 flex items-center justify-center"><span class="material-symbols-outlined text-white text-[18px]">check_circle</span></div>' +
+                                    '<div><div class="text-[10px] font-bold uppercase tracking-widest text-white/70">Decision</div><div class="text-sm font-extrabold text-white">Booking Approved</div></div>' +
+                                '</div>' +
+                                '<div class="px-4 py-3">' +
+                                    '<div class="flex items-center gap-2 mb-2"><span class="material-symbols-outlined text-emerald-500 text-[20px]">verified</span><span class="text-sm font-bold text-emerald-700 dark:text-emerald-400">Confirmed</span></div>' +
+                                    (aTitle ? '<div class="text-[13px] font-medium text-slate-700 dark:text-slate-200">&ldquo;' + escapeHtml(aTitle) + '&rdquo; has been approved for rental.</div>' : '') +
+                                    '<div class="mt-2 text-xs text-slate-500 dark:text-slate-400 flex items-center gap-1.5"><span class="material-symbols-outlined text-[14px]">info</span>Coordinate pickup details in this chat.</div>' +
+                                '</div>' +
+                                '<div class="px-4 pb-2.5 flex justify-end"><span class="text-[10px] text-slate-400 dark:text-slate-500">' + timeStr + '</span></div>';
+
+                        } else if (_isRejected) {
+                            var rTitle = extractTitle(rawBody, 'Booking rejected');
+                            bubble.className = 'max-w-[85%] sm:max-w-[75%] rounded-2xl overflow-hidden shadow-md border border-rose-500/25 dark:border-rose-500/20 bg-white dark:bg-slate-800/90';
+                            bubble.innerHTML =
+                                '<div class="bg-gradient-to-r from-rose-500 to-rose-400 px-4 py-3 flex items-center gap-2.5">' +
+                                    '<div class="h-8 w-8 rounded-full bg-white/20 flex items-center justify-center"><span class="material-symbols-outlined text-white text-[18px]">cancel</span></div>' +
+                                    '<div><div class="text-[10px] font-bold uppercase tracking-widest text-white/70">Decision</div><div class="text-sm font-extrabold text-white">Booking Rejected</div></div>' +
+                                '</div>' +
+                                '<div class="px-4 py-3">' +
+                                    '<div class="flex items-center gap-2 mb-2"><span class="material-symbols-outlined text-rose-500 text-[20px]">block</span><span class="text-sm font-bold text-rose-700 dark:text-rose-400">Not Available</span></div>' +
+                                    (rTitle ? '<div class="text-[13px] font-medium text-slate-700 dark:text-slate-200">&ldquo;' + escapeHtml(rTitle) + '&rdquo; was not approved this time.</div>' : '') +
+                                    '<div class="mt-2 text-xs text-slate-500 dark:text-slate-400 flex items-center gap-1.5"><span class="material-symbols-outlined text-[14px]">info</span>You can browse other listings or message the owner.</div>' +
+                                '</div>' +
+                                '<div class="px-4 pb-2.5 flex justify-end"><span class="text-[10px] text-slate-400 dark:text-slate-500">' + timeStr + '</span></div>';
+
                         } else {
                             bubble.className = 'max-w-[85%] sm:max-w-[75%] rounded-2xl px-4 py-3 ' +
                                 (isMe
@@ -514,7 +633,7 @@ require __DIR__ . '/partials/header.php';
 
                             var body = document.createElement('div');
                             body.className = 'text-sm whitespace-pre-wrap break-words';
-                            body.innerHTML = formatBody(m.body || '');
+                            body.innerHTML = formatBody(rawBody);
                             bubble.appendChild(body);
 
                             var time = document.createElement('div');

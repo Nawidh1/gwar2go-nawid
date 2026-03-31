@@ -52,7 +52,7 @@ function header_link_classes(string $active, string $key): string
   #g2g-mobile-menu {
     position: fixed;
     inset: 0;
-    z-index: 100;
+    z-index: 1000;
     width: 100%;
     height: 100%;
     max-width: none;

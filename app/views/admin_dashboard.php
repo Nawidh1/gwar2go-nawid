@@ -26,11 +26,6 @@ $flash = flash_get();
         <div class="mb-6 rounded-xl border border-slate-700 bg-slate-900 px-4 py-3 text-sm"><?= htmlspecialchars((string)($flash['message'] ?? '')) ?></div>
         <?php endif; ?>
         <div class="grid gap-4">
-            <a href="admin/listings" class="block rounded-2xl border border-slate-700 bg-slate-900 p-6 hover:border-primary transition-colors">
-                <div class="text-2xl font-black text-primary"><?= (int) ($pending_listings ?? 0) ?></div>
-                <div class="font-bold mt-1">Pending listings</div>
-                <div class="text-slate-500 text-sm mt-1">Approve or reject new adverts</div>
-            </a>
             <a href="admin/reviews" class="block rounded-2xl border border-slate-700 bg-slate-900 p-6 hover:border-primary transition-colors">
                 <div class="text-2xl font-black text-primary"><?= (int) ($pending_reviews ?? 0) ?></div>
                 <div class="font-bold mt-1">Pending reviews</div>

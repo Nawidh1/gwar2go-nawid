@@ -935,18 +935,8 @@ if (route_is($path, '/profile')) {
     $canReview = !$isSelf && $viewerId !== '';
     $canModerate = admin_moderation_is_unlocked();
 
-    $pendingListingsRows = [];
     $pendingReviewsRows = [];
     if ($canModerate) {
-        $pendingListingsRows = $pdo->query("
-            select l.id, l.title, l.category, l.created_at, u.email, u.display_name
-            from listings l
-            join users u on u.id = l.owner_user_id
-            where l.status = 'pending'
-            order by l.created_at desc
-            limit 200
-        ")->fetchAll();
-
         $pendingReviewsRows = $pdo->query("
             select r.id, r.rating, r.comment, r.created_at,
                    reviewer.display_name as reviewer_name,
@@ -969,7 +959,6 @@ if (route_is($path, '/profile')) {
         'is_self' => $isSelf,
         'can_review' => $canReview,
         'is_admin' => $canModerate,
-        'pending_listings' => $pendingListingsRows,
         'pending_reviews' => $pendingReviewsRows,
     ]);
     exit;
@@ -1046,9 +1035,7 @@ if (route_is($path, '/reviews/create') && $method === 'POST') {
 
 if (route_is($path, '/list-your-gear')) {
     auth_require_login();
-    $pdo = db_require($config);
-    $is_admin = auth_is_admin($pdo, $config);
-    view_render(__DIR__ . '/../app/views/list_your_gear.php', ['config' => $config, 'is_admin' => $is_admin]);
+    view_render(__DIR__ . '/../app/views/list_your_gear.php', ['config' => $config]);
     exit;
 }
 
@@ -1085,8 +1072,7 @@ if (route_is($path, '/listings/edit')) {
 if (route_is($path, '/listings/create') && $method === 'POST') {
     auth_require_login();
     $pdo = db_require($config);
-    $is_admin = auth_is_admin($pdo, $config);
-    $status = $is_admin ? 'available' : 'pending';
+    $status = 'available';
 
     $title = trim((string)($_POST['title'] ?? ''));
     $description = trim((string)($_POST['description'] ?? ''));
@@ -1175,12 +1161,7 @@ if (route_is($path, '/listings/create') && $method === 'POST') {
     ]);
     $id = (string)$stmt->fetchColumn();
 
-    flash_set(
-        'success',
-        $is_admin
-            ? 'Listing submitted. It is now visible immediately.'
-            : 'Listing submitted. It will appear in search once an admin approves it. You can view it below.'
-    );
+    flash_set('success', 'Listing published! It is now visible in search and on the map.');
     header('Location: ' . g2g_u('/listing?id=' . urlencode($id)));
     exit;
 }
@@ -1282,30 +1263,6 @@ if (route_is($path, '/listings/delete') && $method === 'POST') {
     exit;
 }
 
-if (route_is($path, '/moderation/listings/approve') && $method === 'POST') {
-    if (!admin_moderation_is_unlocked()) {
-        http_response_code(403);
-        exit;
-    }
-    $pdo = db_require($config);
-    $id = (string) ($_POST['listing_id'] ?? '');
-    $action = (string) ($_POST['action'] ?? 'approve');
-    if ($id === '') {
-        flash_set('error', 'Missing listing.');
-        header('Location: ' . g2g_u('/profile'));
-        exit;
-    }
-    if ($action === 'reject') {
-        $pdo->prepare("update listings set status = 'rejected' where id = :id and status = 'pending'")->execute([':id' => $id]);
-        flash_set('success', 'Listing rejected.');
-    } else {
-        $pdo->prepare("update listings set status = 'available' where id = :id and status = 'pending'")->execute([':id' => $id]);
-        flash_set('success', 'Listing approved and is now visible.');
-    }
-    header('Location: ' . g2g_u('/profile'));
-    exit;
-}
-
 if (route_is($path, '/moderation/reviews/approve') && $method === 'POST') {
     if (!admin_moderation_is_unlocked()) {
         http_response_code(403);
@@ -1345,51 +1302,11 @@ if (route_is($path, '/admin')) {
         exit;
     }
     $pdo = db_require($config);
-    $pendingListings = (int) $pdo->query("select count(*) from listings where status = 'pending'")->fetchColumn();
     $pendingReviews = (int) $pdo->query("select count(*) from reviews where status = 'pending'")->fetchColumn();
     view_render(__DIR__ . '/../app/views/admin_dashboard.php', [
         'config' => $config,
-        'pending_listings' => $pendingListings,
         'pending_reviews' => $pendingReviews,
     ]);
-    exit;
-}
-
-if (route_is($path, '/admin/listings')) {
-    if (!admin_moderation_is_unlocked()) {
-        flash_set('error', 'Admin access required.');
-        header('Location: ' . g2g_u('/login'));
-        exit;
-    }
-    $pdo = db_require($config);
-    $stmt = $pdo->query("select l.id, l.title, l.category, l.created_at, u.email, u.display_name from listings l join users u on u.id = l.owner_user_id where l.status = 'pending' order by l.created_at desc");
-    $rows = $stmt->fetchAll();
-    view_render(__DIR__ . '/../app/views/admin_listings.php', ['config' => $config, 'rows' => $rows]);
-    exit;
-}
-
-if (route_is($path, '/admin/listings/approve') && $method === 'POST') {
-    if (!admin_moderation_is_unlocked()) {
-        flash_set('error', 'Admin access required.');
-        header('Location: ' . g2g_u('/login'));
-        exit;
-    }
-    $pdo = db_require($config);
-    $id = (string) ($_POST['listing_id'] ?? '');
-    $action = (string) ($_POST['action'] ?? 'approve');
-    if ($id === '') {
-        flash_set('error', 'Missing listing.');
-        header('Location: ' . g2g_u('/admin/listings'));
-        exit;
-    }
-    if ($action === 'reject') {
-        $pdo->prepare("update listings set status = 'rejected' where id = :id and status = 'pending'")->execute([':id' => $id]);
-        flash_set('success', 'Listing rejected.');
-    } else {
-        $pdo->prepare("update listings set status = 'available' where id = :id and status = 'pending'")->execute([':id' => $id]);
-        flash_set('success', 'Listing approved and is now visible.');
-    }
-    header('Location: ' . g2g_u('/admin/listings'));
     exit;
 }
 

@@ -42,7 +42,7 @@ $total_items = max(0, (int)($total_items ?? 0));
         }
     </script>
     <style>
-        body { font-family: 'Lexend', sans-serif; }
+        html, body { font-family: 'Lexend', sans-serif; overflow-x: hidden; }
         .custom-scrollbar::-webkit-scrollbar { width: 4px; height: 4px; }
         .custom-scrollbar::-webkit-scrollbar-thumb { background: #333; border-radius: 10px; }
 
@@ -109,7 +109,7 @@ $total_items = max(0, (int)($total_items ?? 0));
         }
     </style>
 </head>
-<body class="bg-background-light dark:bg-background-dark text-slate-900 dark:text-slate-100 antialiased">
+<body class="bg-background-light dark:bg-background-dark text-slate-900 dark:text-slate-100 antialiased overflow-x-hidden w-full">
 <?php
 $header_title = null;
 $header_show_search = true;
@@ -182,9 +182,9 @@ require __DIR__ . '/partials/header.php';
         </div>
     </section>
 
-    <section id="home-listings" class="px-6 py-20 max-w-7xl mx-auto relative">
-        <div class="absolute -right-40 top-20 w-[300px] h-[300px] rounded-full bg-primary/5 dark:bg-primary/[0.03] blur-[80px] pointer-events-none"></div>
-        <div class="absolute -left-32 bottom-10 w-[250px] h-[250px] rounded-full bg-sky-300/5 dark:bg-sky-500/[0.03] blur-[70px] pointer-events-none"></div>
+    <section id="home-listings" class="px-6 py-20 max-w-7xl mx-auto relative overflow-hidden">
+        <div class="absolute right-0 top-20 w-[300px] h-[300px] rounded-full bg-primary/5 dark:bg-primary/[0.03] blur-[80px] pointer-events-none translate-x-1/2"></div>
+        <div class="absolute left-0 bottom-10 w-[250px] h-[250px] rounded-full bg-sky-300/5 dark:bg-sky-500/[0.03] blur-[70px] pointer-events-none -translate-x-1/2"></div>
         <div class="flex items-end justify-between mb-12">
             <div>
                 <h3 class="text-3xl font-bold tracking-tight" data-i18n="home_top_rated">Top Rated Equipment</h3>

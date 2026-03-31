@@ -2,7 +2,6 @@
 declare(strict_types=1);
 
 $categories = ['Watersport', 'Wintersport', 'Fiets', 'Balsport', 'Overige', 'Transport & Bagage'];
-$is_admin = $is_admin ?? false;
 $catIcons = [
     'Watersport' => 'surfing',
     'Wintersport' => 'downhill_skiing',
@@ -99,18 +98,6 @@ $catIcons = [
                             <div class="text-xs font-bold" data-i18n="list_location">Location</div>
                         </div>
                     </div>
-                </div>
-            </div>
-
-            <div class="rounded-2xl border border-amber-500/25 bg-amber-50/80 dark:bg-amber-500/10 dark:border-amber-500/20 px-4 sm:px-5 py-4 flex gap-3 mb-8">
-                <span class="material-symbols-outlined text-amber-600 dark:text-amber-400 shrink-0">verified_user</span>
-                <div class="text-sm text-amber-950 dark:text-amber-100/90">
-                    <strong class="font-bold" data-i18n="list_moderation_title">Moderation</strong>
-                    <?php if ($is_admin): ?>
-                        <span class="block mt-1 text-amber-900/90 dark:text-amber-200/80">Admin listings appear immediately in search and on the map.</span>
-                    <?php else: ?>
-                        <span class="block mt-1 text-amber-900/90 dark:text-amber-200/80" data-i18n="list_moderation_body">New listings are reviewed by an admin before they appear in search and on the map. After submit you can open your listing to preview it.</span>
-                    <?php endif; ?>
                 </div>
             </div>
 

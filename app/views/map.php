@@ -52,12 +52,13 @@ $pointsJson = json_encode($points, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASH
         };
     </script>
     <style>
-        body { font-family: 'Lexend', sans-serif; }
+        html, body { font-family: 'Lexend', sans-serif; overflow-x: hidden; }
         .custom-scrollbar::-webkit-scrollbar { width: 4px; }
         .custom-scrollbar::-webkit-scrollbar-thumb { background: #283039; border-radius: 10px; }
         #map { min-height: 280px; }
         @media (min-width: 768px) { #map { min-height: 0; } }
         .leaflet-popup-content-wrapper { border-radius: 12px; }
+        #g2g-mobile-menu { z-index: 1000 !important; }
     </style>
 </head>
 <body class="bg-background-light dark:bg-background-dark text-slate-900 dark:text-slate-100">

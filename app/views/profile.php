@@ -8,7 +8,6 @@ $reviews = $reviews ?? [];
 $is_self = $is_self ?? false;
 $can_review = $can_review ?? false;
 $is_admin = $is_admin ?? false;
-$pending_listings = $pending_listings ?? [];
 $pending_reviews = $pending_reviews ?? [];
 
 $listingCount = is_array($user_listings) ? count($user_listings) : 0;
@@ -188,73 +187,40 @@ $map_points_json = json_encode($map_points, JSON_UNESCAPED_UNICODE | JSON_UNESCA
                 </aside>
 
                 <section class="lg:col-span-8 space-y-6">
-                    <?php if ($is_admin): ?>
+                    <?php if ($is_admin && !empty($pending_reviews)): ?>
                         <div class="rounded-3xl border border-primary/30 bg-primary/[0.06] dark:bg-primary/10 backdrop-blur p-4 md:p-6 shadow-xl shadow-black/5">
                             <div class="flex items-center justify-between gap-4">
                                 <div>
                                     <div class="text-xs font-bold uppercase tracking-widest text-primary/80" data-i18n="mod_title">Moderation</div>
-                                    <h2 class="text-2xl font-black tracking-tight mt-1" data-i18n="mod_headline">Approve adverts & reviews</h2>
+                                    <h2 class="text-2xl font-black tracking-tight mt-1">Approve reviews</h2>
                                     <p class="text-sm text-slate-600 dark:text-slate-300 mt-1" data-i18n="mod_subtitle">This panel is only visible when you logged in as admin.</p>
                                 </div>
                             </div>
 
-                            <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 mt-5">
-                                <div class="rounded-2xl border border-slate-200/70 dark:border-slate-800 bg-white/70 dark:bg-slate-900/40 p-5">
-                                    <div class="font-black mb-3"><span data-i18n="mod_pending_listings">Pending listings</span> (<?= (int)count($pending_listings) ?>)</div>
-                                    <?php if (!$pending_listings): ?>
-                                        <div class="text-sm text-slate-500 dark:text-slate-400" data-i18n="mod_nothing_pending">Nothing pending.</div>
-                                    <?php else: ?>
-                                        <div class="space-y-3 max-h-[320px] overflow-auto pr-1">
-                                            <?php foreach ($pending_listings as $r): ?>
-                                                <div class="rounded-2xl border border-slate-200/70 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/40 p-4">
-                                                    <div class="font-bold"><?= htmlspecialchars((string)($r['title'] ?? '')) ?></div>
-                                                    <div class="text-xs text-slate-500 mt-1"><?= htmlspecialchars((string)($r['category'] ?? '')) ?> · <?= htmlspecialchars((string)($r['display_name'] ?? '')) ?> (<?= htmlspecialchars((string)($r['email'] ?? '')) ?>)</div>
-                                                    <div class="flex gap-2 mt-3">
-                                                        <form method="post" action="moderation/listings/approve">
-                                                            <input type="hidden" name="listing_id" value="<?= htmlspecialchars((string)($r['id'] ?? '')) ?>"/>
-                                                            <input type="hidden" name="action" value="approve"/>
-                                                            <button type="submit" class="px-3 py-2 rounded-xl bg-primary text-white font-bold text-xs" data-i18n="mod_approve">Approve</button>
-                                                        </form>
-                                                        <form method="post" action="moderation/listings/approve" onsubmit="return confirm('Reject this listing?');">
-                                                            <input type="hidden" name="listing_id" value="<?= htmlspecialchars((string)($r['id'] ?? '')) ?>"/>
-                                                            <input type="hidden" name="action" value="reject"/>
-                                                            <button type="submit" class="px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 font-bold text-xs" data-i18n="mod_reject">Reject</button>
-                                                        </form>
-                                                        <a href="listing?id=<?= urlencode((string)($r['id'] ?? '')) ?>" class="px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 font-bold text-xs inline-flex items-center" data-i18n="mod_preview">Preview</a>
-                                                    </div>
-                                                </div>
-                                            <?php endforeach; ?>
-                                        </div>
-                                    <?php endif; ?>
-                                </div>
-
+                            <div class="mt-5">
                                 <div class="rounded-2xl border border-slate-200/70 dark:border-slate-800 bg-white/70 dark:bg-slate-900/40 p-5">
                                     <div class="font-black mb-3"><span data-i18n="mod_pending_reviews">Pending reviews</span> (<?= (int)count($pending_reviews) ?>)</div>
-                                    <?php if (!$pending_reviews): ?>
-                                        <div class="text-sm text-slate-500 dark:text-slate-400" data-i18n="mod_nothing_pending">Nothing pending.</div>
-                                    <?php else: ?>
-                                        <div class="space-y-3 max-h-[320px] overflow-auto pr-1">
-                                            <?php foreach ($pending_reviews as $r): ?>
-                                                <div class="rounded-2xl border border-slate-200/70 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/40 p-4">
-                                                    <div class="font-bold"><?= (int)($r['rating'] ?? 0) ?>/5 — <?= htmlspecialchars((string)($r['reviewer_name'] ?? '')) ?> → <?= htmlspecialchars((string)($r['reviewed_name'] ?? '')) ?></div>
-                                                    <div class="text-sm text-slate-700 dark:text-slate-300 mt-2"><?= htmlspecialchars((string)($r['comment'] ?? '')) ?></div>
-                                                    <div class="flex gap-2 mt-3">
-                                                        <form method="post" action="moderation/reviews/approve">
-                                                            <input type="hidden" name="review_id" value="<?= htmlspecialchars((string)($r['id'] ?? '')) ?>"/>
-                                                            <input type="hidden" name="action" value="approve"/>
-                                                            <button type="submit" class="px-3 py-2 rounded-xl bg-primary text-white font-bold text-xs" data-i18n="mod_approve">Approve</button>
-                                                        </form>
-                                                        <form method="post" action="moderation/reviews/approve" onsubmit="return confirm('Reject this review?');">
-                                                            <input type="hidden" name="review_id" value="<?= htmlspecialchars((string)($r['id'] ?? '')) ?>"/>
-                                                            <input type="hidden" name="action" value="reject"/>
-                                                            <button type="submit" class="px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 font-bold text-xs" data-i18n="mod_reject">Reject</button>
-                                                        </form>
-                                                        <a href="profile?user=<?= urlencode((string)($r['reviewed_user_id'] ?? '')) ?>" class="px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 font-bold text-xs inline-flex items-center" data-i18n="mod_host_profile">Host profile</a>
-                                                    </div>
+                                    <div class="space-y-3 max-h-[320px] overflow-auto pr-1">
+                                        <?php foreach ($pending_reviews as $r): ?>
+                                            <div class="rounded-2xl border border-slate-200/70 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/40 p-4">
+                                                <div class="font-bold"><?= (int)($r['rating'] ?? 0) ?>/5 — <?= htmlspecialchars((string)($r['reviewer_name'] ?? '')) ?> → <?= htmlspecialchars((string)($r['reviewed_name'] ?? '')) ?></div>
+                                                <div class="text-sm text-slate-700 dark:text-slate-300 mt-2"><?= htmlspecialchars((string)($r['comment'] ?? '')) ?></div>
+                                                <div class="flex gap-2 mt-3">
+                                                    <form method="post" action="moderation/reviews/approve">
+                                                        <input type="hidden" name="review_id" value="<?= htmlspecialchars((string)($r['id'] ?? '')) ?>"/>
+                                                        <input type="hidden" name="action" value="approve"/>
+                                                        <button type="submit" class="px-3 py-2 rounded-xl bg-primary text-white font-bold text-xs" data-i18n="mod_approve">Approve</button>
+                                                    </form>
+                                                    <form method="post" action="moderation/reviews/approve" onsubmit="return confirm('Reject this review?');">
+                                                        <input type="hidden" name="review_id" value="<?= htmlspecialchars((string)($r['id'] ?? '')) ?>"/>
+                                                        <input type="hidden" name="action" value="reject"/>
+                                                        <button type="submit" class="px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 font-bold text-xs" data-i18n="mod_reject">Reject</button>
+                                                    </form>
+                                                    <a href="profile?user=<?= urlencode((string)($r['reviewed_user_id'] ?? '')) ?>" class="px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 font-bold text-xs inline-flex items-center" data-i18n="mod_host_profile">Host profile</a>
                                                 </div>
-                                            <?php endforeach; ?>
-                                        </div>
-                                    <?php endif; ?>
+                                            </div>
+                                        <?php endforeach; ?>
+                                    </div>
                                 </div>
                             </div>
                         </div>
