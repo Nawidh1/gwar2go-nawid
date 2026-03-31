@@ -3,7 +3,7 @@
     <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-8">
       <div class="flex items-center gap-3">
         <div class="bg-slate-900 dark:bg-slate-100 p-2 rounded-full shadow-sm">
-          <img src="logo.php" alt="Gear2Go" class="h-6 w-6 object-contain"/>
+          <img src="assets/img/logo.png" alt="Gear2Go" class="h-6 w-6 object-contain"/>
         </div>
         <span class="text-sm font-bold text-slate-600 dark:text-slate-400" data-i18n="footer_copyright">© Gear2Go. Rent sports gear in your city.</span>
       </div>

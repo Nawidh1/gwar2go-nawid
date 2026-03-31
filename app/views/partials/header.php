@@ -96,7 +96,7 @@ function header_link_classes(string $active, string $key): string
   <div class="max-w-7xl mx-auto px-6 h-20 flex items-center justify-between gap-3 min-w-0">
     <a href="" class="flex items-center gap-3 shrink-0 min-w-0">
       <div class="bg-slate-900 dark:bg-slate-100 p-2 rounded-full shadow-sm">
-        <img src="logo.php" alt="Gear2Go" class="h-7 w-7 object-contain"/>
+        <img src="assets/img/logo.png" alt="Gear2Go" class="h-7 w-7 object-contain"/>
       </div>
       <div class="leading-tight min-w-0">
         <div class="text-xl font-extrabold tracking-tight truncate">Gear2Go</div>

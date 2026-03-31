@@ -36,7 +36,7 @@ $flash = flash_get();
     </style>
 </head>
 <body class="bg-background-light dark:bg-background-dark text-slate-900 dark:text-slate-100 min-h-screen">
-<div class="relative flex min-h-screen w-full flex-col overflow-x-hidden">
+<div class="relative flex min-h-screen w-full flex-col">
     <?php
     $header_title = 'Browse';
     $header_title_i18n_key = 'nav_browse';
@@ -56,30 +56,93 @@ $flash = flash_get();
         </div>
     <?php endif; ?>
 
-    <main class="flex flex-1">
-        <aside class="hidden lg:flex flex-col w-72 border-r border-slate-200 dark:border-slate-800 p-6 gap-8 overflow-y-auto max-h-[calc(100vh-80px)] sticky top-20">
-            <div>
-                <h3 class="font-semibold text-lg mb-4 flex items-center gap-2">
-                    <span class="material-symbols-outlined text-primary">tune</span> <span data-i18n="search_filters">Filters</span>
-                </h3>
-
-                <div class="mb-6">
-                    <p class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-3" data-i18n="search_category">Category</p>
-                    <form id="search-filters-form" action="search" method="get" class="space-y-2">
-                        <input type="hidden" name="q" value="<?= htmlspecialchars((string)$q) ?>"/>
-                        <label class="flex items-center gap-3 cursor-pointer group">
-                            <input class="rounded text-primary focus:ring-primary bg-slate-200 dark:bg-slate-700 border-none" type="radio" name="category" value="" <?= ($category ?? '') === '' ? 'checked' : '' ?>/>
-                            <span class="text-sm font-semibold group-hover:text-primary transition-colors" data-i18n="search_all_categories">All categories</span>
-                        </label>
-                        <?php foreach (['Watersport','Wintersport','Fiets','Balsport','Overige','Transport & Bagage'] as $cat): ?>
-                            <label class="flex items-center gap-3 cursor-pointer group">
-                                <input class="rounded text-primary focus:ring-primary bg-slate-200 dark:bg-slate-700 border-none" type="radio" name="category" value="<?= htmlspecialchars($cat) ?>" <?= $category === $cat ? 'checked' : '' ?>/>
-                                <span class="text-sm group-hover:text-primary transition-colors <?= $category !== '' && $category !== $cat ? 'text-slate-500 dark:text-slate-400' : '' ?>"><?= htmlspecialchars($cat) ?></span>
-                            </label>
-                        <?php endforeach; ?>
-                    </form>
+    <main class="flex flex-1 items-start">
+        <?php
+        $g2gCatIcons = [
+            '' => 'apps',
+            'Watersport' => 'surfing',
+            'Wintersport' => 'downhill_skiing',
+            'Fiets' => 'pedal_bike',
+            'Balsport' => 'sports_soccer',
+            'Overige' => 'interests',
+            'Transport & Bagage' => 'luggage',
+        ];
+        $g2gCats = ['', 'Watersport', 'Wintersport', 'Fiets', 'Balsport', 'Overige', 'Transport & Bagage'];
+        $g2gCatLabels = [
+            '' => 'All categories',
+            'Watersport' => 'Watersport',
+            'Wintersport' => 'Wintersport',
+            'Fiets' => 'Fiets',
+            'Balsport' => 'Balsport',
+            'Overige' => 'Overige',
+            'Transport & Bagage' => 'Transport & Bagage',
+        ];
+        ?>
+        <aside class="hidden lg:block w-72 shrink-0 self-stretch border-r border-slate-200 dark:border-slate-800">
+          <div class="sticky top-20 overflow-y-auto max-h-[calc(100vh-80px)] custom-scrollbar flex flex-col">
+            <div class="p-6 pb-4">
+                <div class="flex items-center gap-3 mb-1">
+                    <div class="h-10 w-10 rounded-xl bg-primary/10 flex items-center justify-center">
+                        <span class="material-symbols-outlined text-primary text-xl">tune</span>
+                    </div>
+                    <div>
+                        <h3 class="font-bold text-base" data-i18n="search_filters">Filters</h3>
+                        <p class="text-[11px] text-slate-500 dark:text-slate-400">Narrow your search</p>
+                    </div>
                 </div>
             </div>
+
+            <div class="px-6 pb-6">
+                <p class="text-[10px] font-black uppercase tracking-[0.15em] text-slate-400 dark:text-slate-500 mb-3" data-i18n="search_category">Category</p>
+                <form id="search-filters-form" action="search" method="get" class="space-y-1.5">
+                    <input type="hidden" name="q" value="<?= htmlspecialchars((string)$q) ?>"/>
+                    <?php foreach ($g2gCats as $cat):
+                        $isActive = ($category ?? '') === $cat;
+                        $icon = $g2gCatIcons[$cat] ?? 'interests';
+                        $label = $g2gCatLabels[$cat] ?? $cat;
+                    ?>
+                        <label class="flex items-center gap-3 px-3 py-2.5 rounded-xl cursor-pointer transition-all
+                            <?= $isActive
+                                ? 'bg-primary/10 border border-primary/20 shadow-sm'
+                                : 'border border-transparent hover:bg-slate-100 dark:hover:bg-slate-800/60' ?>">
+                            <input class="sr-only" type="radio" name="category" value="<?= htmlspecialchars($cat) ?>" <?= $isActive ? 'checked' : '' ?>/>
+                            <div class="h-8 w-8 rounded-lg flex items-center justify-center shrink-0 transition-colors
+                                <?= $isActive
+                                    ? 'bg-primary text-white shadow-sm'
+                                    : 'bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400' ?>">
+                                <span class="material-symbols-outlined text-[18px]"><?= $icon ?></span>
+                            </div>
+                            <span class="text-sm font-semibold transition-colors
+                                <?= $isActive
+                                    ? 'text-primary'
+                                    : 'text-slate-700 dark:text-slate-300' ?>"
+                                <?= $cat === '' ? 'data-i18n="search_all_categories"' : '' ?>><?= htmlspecialchars($label) ?></span>
+                            <?php if ($isActive): ?>
+                                <span class="ml-auto material-symbols-outlined text-primary text-[16px]">check_circle</span>
+                            <?php endif; ?>
+                        </label>
+                    <?php endforeach; ?>
+                </form>
+            </div>
+
+            <div class="mx-6 border-t border-slate-200/70 dark:border-slate-800 pt-5 pb-6">
+                <p class="text-[10px] font-black uppercase tracking-[0.15em] text-slate-400 dark:text-slate-500 mb-3">Quick links</p>
+                <div class="space-y-1">
+                    <a href="map" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800/60 hover:text-primary transition-all">
+                        <div class="h-8 w-8 rounded-lg bg-slate-100 dark:bg-slate-800 flex items-center justify-center">
+                            <span class="material-symbols-outlined text-[18px] text-slate-500 dark:text-slate-400">map</span>
+                        </div>
+                        <span data-i18n="nav_map">Map view</span>
+                    </a>
+                    <a href="list-your-gear" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800/60 hover:text-primary transition-all">
+                        <div class="h-8 w-8 rounded-lg bg-slate-100 dark:bg-slate-800 flex items-center justify-center">
+                            <span class="material-symbols-outlined text-[18px] text-slate-500 dark:text-slate-400">add_circle</span>
+                        </div>
+                        <span data-i18n="nav_list_gear">List your gear</span>
+                    </a>
+                </div>
+            </div>
+          </div>
         </aside>
 
         <section class="flex-1 p-6 md:p-10 bg-slate-50 dark:bg-slate-900/50">
@@ -189,17 +252,62 @@ $flash = flash_get();
         window.history.replaceState({}, '', url.toString());
     }
 
+    function updateActiveStyles(selectedValue) {
+        if (!form) return;
+        form.querySelectorAll('label').forEach(function(lbl) {
+            var radio = lbl.querySelector('input[name="category"]');
+            if (!radio) return;
+            var active = radio.value === selectedValue;
+            var iconWrap = lbl.querySelector('div');
+            var textSpan = lbl.querySelector('span:not(.material-symbols-outlined)');
+            var checkIcon = lbl.querySelector('.ml-auto');
+
+            lbl.classList.remove('bg-primary/10', 'border-primary/20', 'shadow-sm', 'hover:bg-slate-100', 'dark:hover:bg-slate-800/60');
+            if (active) {
+                lbl.classList.add('bg-primary/10', 'border-primary/20', 'shadow-sm');
+                lbl.style.borderColor = 'rgba(19,127,236,0.2)';
+                lbl.style.background = 'rgba(19,127,236,0.1)';
+            } else {
+                lbl.classList.add('hover:bg-slate-100', 'dark:hover:bg-slate-800/60');
+                lbl.style.borderColor = 'transparent';
+                lbl.style.background = '';
+            }
+            if (iconWrap) {
+                iconWrap.classList.remove('bg-primary', 'text-white', 'shadow-sm', 'bg-slate-100', 'dark:bg-slate-800', 'text-slate-500', 'dark:text-slate-400');
+                if (active) {
+                    iconWrap.classList.add('bg-primary', 'text-white', 'shadow-sm');
+                } else {
+                    iconWrap.classList.add('bg-slate-100', 'dark:bg-slate-800', 'text-slate-500', 'dark:text-slate-400');
+                }
+            }
+            if (textSpan) {
+                textSpan.classList.remove('text-primary', 'text-slate-700', 'dark:text-slate-300');
+                textSpan.classList.add(active ? 'text-primary' : 'text-slate-700');
+                if (!active) textSpan.classList.add('dark:text-slate-300');
+            }
+            if (checkIcon) checkIcon.remove();
+            if (active) {
+                var ck = document.createElement('span');
+                ck.className = 'ml-auto material-symbols-outlined text-primary text-[16px]';
+                ck.textContent = 'check_circle';
+                lbl.appendChild(ck);
+            }
+        });
+    }
+
     if (form) {
         form.querySelectorAll('input[name="category"]').forEach(function(radio) {
             radio.addEventListener('change', function() {
                 var selectedCategory = this.value || '';
                 applyCategoryFilter(selectedCategory);
                 updateUrlCategory(selectedCategory);
+                updateActiveStyles(selectedCategory);
             });
         });
 
         var initial = form.querySelector('input[name="category"]:checked');
-        applyCategoryFilter(initial ? (initial.value || '') : '');
+        var initVal = initial ? (initial.value || '') : '';
+        applyCategoryFilter(initVal);
     }
 })();
 </script>
