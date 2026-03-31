@@ -87,6 +87,10 @@ $total_items = max(0, (int)($total_items ?? 0));
         .g2g-reveal-delay-4 { transition-delay: 0.44s; }
         .g2g-hero-title {
             display: inline-block;
+            font-family: 'Lexend', sans-serif;
+            font-weight: 900;
+            letter-spacing: -0.01em;
+            line-height: 1.1;
             transition:
                 transform 0.55s cubic-bezier(0.22, 1, 0.36, 1),
                 text-shadow 0.55s ease,
