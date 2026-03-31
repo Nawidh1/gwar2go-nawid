@@ -177,7 +177,98 @@ if (route_is($path, '/listing')) {
         $hasPendingBooking = (int)$s1->fetchColumn() > (int)$s2->fetchColumn();
     }
 
-    view_render(__DIR__ . '/../app/views/listing.php', ['config' => $config, 'listing' => $listing, 'has_pending_booking' => $hasPendingBooking]);
+    $isAdmin = false;
+    if ($pdo && auth_user_id()) {
+        $isAdmin = auth_is_admin($pdo, $config);
+    }
+
+    view_render(__DIR__ . '/../app/views/listing.php', ['config' => $config, 'listing' => $listing, 'has_pending_booking' => $hasPendingBooking, 'is_admin' => $isAdmin]);
+    exit;
+}
+
+if (route_is($path, '/messages/delete') && $method === 'POST') {
+    auth_require_login();
+    $pdo = db_require($config);
+    $messageId = trim((string)($_POST['message_id'] ?? ''));
+    $uid = (string)auth_user_id();
+    $isAdmin = auth_is_admin($pdo, $config);
+
+    $accept = (string)($_SERVER['HTTP_ACCEPT'] ?? '');
+    $isAjax = str_contains(strtolower($accept), 'application/json');
+
+    if ($messageId === '') {
+        if ($isAjax) { http_response_code(400); echo json_encode(['error' => 'Missing message']); exit; }
+        flash_set('error', 'Missing message.');
+        header('Location: ' . g2g_u('/inbox'));
+        exit;
+    }
+
+    $stmt = $pdo->prepare('select id, listing_id, from_user_id from messages where id = :id');
+    $stmt->execute([':id' => $messageId]);
+    $msg = $stmt->fetch();
+
+    if (!$msg) {
+        if ($isAjax) { http_response_code(404); echo json_encode(['error' => 'Not found']); exit; }
+        flash_set('error', 'Message not found.');
+        header('Location: ' . g2g_u('/inbox'));
+        exit;
+    }
+
+    $isSender = (string)($msg['from_user_id'] ?? '') === $uid;
+    if (!$isSender && !$isAdmin) {
+        if ($isAjax) { http_response_code(403); echo json_encode(['error' => 'Forbidden']); exit; }
+        flash_set('error', 'You can only delete your own messages.');
+        header('Location: ' . g2g_u('/inbox?listing=' . urlencode((string)($msg['listing_id'] ?? ''))));
+        exit;
+    }
+
+    $pdo->prepare('delete from messages where id = :id')->execute([':id' => $messageId]);
+
+    if ($isAjax) {
+        header('Content-Type: application/json; charset=utf-8');
+        echo json_encode(['success' => true]);
+        exit;
+    }
+    flash_set('success', 'Message deleted.');
+    header('Location: ' . g2g_u('/inbox?listing=' . urlencode((string)($msg['listing_id'] ?? ''))));
+    exit;
+}
+
+if (route_is($path, '/messages/delete-conversation') && $method === 'POST') {
+    auth_require_login();
+    $pdo = db_require($config);
+    $listingId = trim((string)($_POST['listing_id'] ?? ''));
+    $uid = (string)auth_user_id();
+    $isAdmin = auth_is_admin($pdo, $config);
+
+    if ($listingId === '') {
+        flash_set('error', 'Missing listing.');
+        header('Location: ' . g2g_u('/inbox'));
+        exit;
+    }
+
+    $stmt = $pdo->prepare('select owner_user_id from listings where id = :id');
+    $stmt->execute([':id' => $listingId]);
+    $listing = $stmt->fetch();
+
+    $isOwner = $listing && (string)($listing['owner_user_id'] ?? '') === $uid;
+    $isParticipant = false;
+    if (!$isOwner && !$isAdmin) {
+        $pStmt = $pdo->prepare("select count(*) from messages where listing_id = :lid and (from_user_id = :uid or to_user_id = :uid2)");
+        $pStmt->execute([':lid' => $listingId, ':uid' => $uid, ':uid2' => $uid]);
+        $isParticipant = (int)$pStmt->fetchColumn() > 0;
+    }
+
+    if (!$isOwner && !$isAdmin && !$isParticipant) {
+        flash_set('error', 'You do not have permission to delete this conversation.');
+        header('Location: ' . g2g_u('/inbox'));
+        exit;
+    }
+
+    $pdo->prepare('delete from messages where listing_id = :lid')->execute([':lid' => $listingId]);
+
+    flash_set('success', 'Conversation deleted.');
+    header('Location: ' . g2g_u('/inbox'));
     exit;
 }
 
@@ -1069,6 +1160,44 @@ if (route_is($path, '/reviews/create') && $method === 'POST') {
 if (route_is($path, '/list-your-gear')) {
     auth_require_login();
     view_render(__DIR__ . '/../app/views/list_your_gear.php', ['config' => $config]);
+    exit;
+}
+
+if (route_is($path, '/listings/delete') && $method === 'POST') {
+    auth_require_login();
+    $pdo = db_require($config);
+    $listingId = trim((string)($_POST['listing_id'] ?? ''));
+    if ($listingId === '') {
+        flash_set('error', 'Missing listing.');
+        header('Location: ' . g2g_u('/search'));
+        exit;
+    }
+
+    $uid = (string)auth_user_id();
+    $isAdmin = auth_is_admin($pdo, $config);
+
+    $stmt = $pdo->prepare('select owner_user_id, title from listings where id = :id');
+    $stmt->execute([':id' => $listingId]);
+    $row = $stmt->fetch();
+
+    if (!$row) {
+        flash_set('error', 'Listing not found.');
+        header('Location: ' . g2g_u('/search'));
+        exit;
+    }
+
+    $isOwner = (string)($row['owner_user_id'] ?? '') === $uid;
+    if (!$isOwner && !$isAdmin) {
+        flash_set('error', 'You do not have permission to delete this listing.');
+        header('Location: ' . g2g_u('/listing?id=' . urlencode($listingId)));
+        exit;
+    }
+
+    $pdo->prepare('delete from messages where listing_id = :lid')->execute([':lid' => $listingId]);
+    $pdo->prepare('delete from listings where id = :id')->execute([':id' => $listingId]);
+
+    flash_set('success', 'Listing "' . htmlspecialchars((string)($row['title'] ?? '')) . '" has been deleted.');
+    header('Location: ' . g2g_u('/search'));
     exit;
 }
 

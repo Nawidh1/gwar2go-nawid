@@ -160,7 +160,30 @@ require __DIR__ . '/partials/header.php';
                     <span class="text-slate-400 dark:text-slate-500">·</span>
                     <span class="text-slate-600 dark:text-slate-300 font-semibold truncate"><?= htmlspecialchars($other_user_name) ?></span>
                 </div>
-                <a href="listing?id=<?= htmlspecialchars($listingId) ?>" class="shrink-0 text-sm font-bold text-primary hover:underline" data-i18n="inbox_view_listing">View listing</a>
+                <div class="flex items-center gap-3 shrink-0">
+                    <a href="listing?id=<?= htmlspecialchars($listingId) ?>" class="text-sm font-bold text-primary hover:underline" data-i18n="inbox_view_listing">View listing</a>
+                    <?php if ($isListingOwner || $is_admin): ?>
+                        <form id="delete-chat-form" method="post" action="messages/delete-conversation">
+                            <input type="hidden" name="listing_id" value="<?= htmlspecialchars($listingId) ?>"/>
+                            <button type="submit" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-rose-500/30 text-rose-600 dark:text-rose-400 text-xs font-bold hover:bg-rose-50 dark:hover:bg-rose-900/20 hover:border-rose-500 transition-colors">
+                                <span class="material-symbols-outlined text-[16px]">delete_sweep</span>
+                                Delete chat
+                            </button>
+                        </form>
+                        <script>
+                        (function(){
+                            var f = document.getElementById('delete-chat-form');
+                            if (!f) return;
+                            f.addEventListener('submit', function(ev) {
+                                ev.preventDefault();
+                                g2gConfirm('Delete conversation', 'Delete this entire conversation? All messages will be permanently removed.', 'Delete conversation').then(function(ok) {
+                                    if (ok) f.submit();
+                                });
+                            });
+                        })();
+                        </script>
+                    <?php endif; ?>
+                </div>
             </div>
 
             <?php
@@ -208,11 +231,12 @@ require __DIR__ . '/partials/header.php';
                         }
                         ?>
                         <div
-                            class="flex <?= $isMe ? 'justify-end' : 'justify-start' ?>"
+                            class="group/msg flex <?= $isMe ? 'justify-end' : 'justify-start' ?>"
                             data-message-created-at="<?= htmlspecialchars((string)($m['created_at'] ?? '')) ?>"
                             data-message-id="<?= htmlspecialchars((string)($m['id'] ?? '')) ?>"
                         >
                             <?php if ($isBookingRequest): ?>
+                            <div class="flex items-start gap-1 <?= $isMe ? 'flex-row-reverse' : '' ?>">
                             <div class="max-w-[85%] sm:max-w-[75%] rounded-2xl overflow-hidden shadow-md border border-primary/25 dark:border-primary/20 bg-white dark:bg-slate-800/90">
                                 <div class="bg-gradient-to-r from-primary to-blue-500 px-4 py-3 flex items-center gap-2.5">
                                     <div class="h-8 w-8 rounded-full bg-white/20 flex items-center justify-center">
@@ -263,8 +287,15 @@ require __DIR__ . '/partials/header.php';
                                     <span class="text-[10px] text-slate-400 dark:text-slate-500"><?= htmlspecialchars($prettyCreatedAt) ?></span>
                                 </div>
                             </div>
+                            <?php if ($isMe || $is_admin): ?>
+                                <button type="button" class="msg-delete-btn shrink-0 opacity-0 group-hover/msg:opacity-100 transition-opacity mt-1 p-1 rounded-lg hover:bg-rose-50 dark:hover:bg-rose-900/30 text-slate-300 dark:text-slate-600 hover:text-rose-500 dark:hover:text-rose-400" data-msg-id="<?= htmlspecialchars((string)($m['id'] ?? '')) ?>" title="Delete message">
+                                    <span class="material-symbols-outlined text-[16px]">delete</span>
+                                </button>
+                            <?php endif; ?>
+                            </div>
 
                             <?php elseif ($isBookingApproved): ?>
+                            <div class="flex items-start gap-1 <?= $isMe ? 'flex-row-reverse' : '' ?>">
                             <div class="max-w-[85%] sm:max-w-[75%] rounded-2xl overflow-hidden shadow-md border border-emerald-500/25 dark:border-emerald-500/20 bg-white dark:bg-slate-800/90">
                                 <div class="bg-gradient-to-r from-emerald-500 to-emerald-400 px-4 py-3 flex items-center gap-2.5">
                                     <div class="h-8 w-8 rounded-full bg-white/20 flex items-center justify-center">
@@ -292,8 +323,15 @@ require __DIR__ . '/partials/header.php';
                                     <span class="text-[10px] text-slate-400 dark:text-slate-500"><?= htmlspecialchars($prettyCreatedAt) ?></span>
                                 </div>
                             </div>
+                            <?php if ($isMe || $is_admin): ?>
+                                <button type="button" class="msg-delete-btn shrink-0 opacity-0 group-hover/msg:opacity-100 transition-opacity mt-1 p-1 rounded-lg hover:bg-rose-50 dark:hover:bg-rose-900/30 text-slate-300 dark:text-slate-600 hover:text-rose-500 dark:hover:text-rose-400" data-msg-id="<?= htmlspecialchars((string)($m['id'] ?? '')) ?>" title="Delete message">
+                                    <span class="material-symbols-outlined text-[16px]">delete</span>
+                                </button>
+                            <?php endif; ?>
+                            </div>
 
                             <?php elseif ($isBookingRejected): ?>
+                            <div class="flex items-start gap-1 <?= $isMe ? 'flex-row-reverse' : '' ?>">
                             <div class="max-w-[85%] sm:max-w-[75%] rounded-2xl overflow-hidden shadow-md border border-rose-500/25 dark:border-rose-500/20 bg-white dark:bg-slate-800/90">
                                 <div class="bg-gradient-to-r from-rose-500 to-rose-400 px-4 py-3 flex items-center gap-2.5">
                                     <div class="h-8 w-8 rounded-full bg-white/20 flex items-center justify-center">
@@ -321,14 +359,27 @@ require __DIR__ . '/partials/header.php';
                                     <span class="text-[10px] text-slate-400 dark:text-slate-500"><?= htmlspecialchars($prettyCreatedAt) ?></span>
                                 </div>
                             </div>
+                            <?php if ($isMe || $is_admin): ?>
+                                <button type="button" class="msg-delete-btn shrink-0 opacity-0 group-hover/msg:opacity-100 transition-opacity mt-1 p-1 rounded-lg hover:bg-rose-50 dark:hover:bg-rose-900/30 text-slate-300 dark:text-slate-600 hover:text-rose-500 dark:hover:text-rose-400" data-msg-id="<?= htmlspecialchars((string)($m['id'] ?? '')) ?>" title="Delete message">
+                                    <span class="material-symbols-outlined text-[16px]">delete</span>
+                                </button>
+                            <?php endif; ?>
+                            </div>
 
                             <?php else: ?>
-                            <div class="max-w-[85%] sm:max-w-[75%] rounded-2xl px-4 py-3 <?= $isMe ? 'bg-primary text-white rounded-br-md' : 'bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-bl-md' ?>">
-                                <?php if (!$isMe): ?>
-                                    <div class="text-xs font-bold text-slate-500 dark:text-slate-400 mb-1"><?= htmlspecialchars((string)$m['from_name']) ?></div>
+                            <div class="flex items-start gap-1 <?= $isMe ? 'flex-row-reverse' : '' ?>">
+                                <div class="max-w-[85%] sm:max-w-[75%] rounded-2xl px-4 py-3 <?= $isMe ? 'bg-primary text-white rounded-br-md' : 'bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-bl-md' ?>">
+                                    <?php if (!$isMe): ?>
+                                        <div class="text-xs font-bold text-slate-500 dark:text-slate-400 mb-1"><?= htmlspecialchars((string)$m['from_name']) ?></div>
+                                    <?php endif; ?>
+                                    <div class="text-sm whitespace-pre-wrap break-words"><?= nl2br(htmlspecialchars($rawBody)) ?></div>
+                                    <div class="text-[10px] <?= $isMe ? 'text-white/80' : 'text-slate-400' ?> mt-2"><?= htmlspecialchars($prettyCreatedAt) ?></div>
+                                </div>
+                                <?php if ($isMe || $is_admin): ?>
+                                    <button type="button" class="msg-delete-btn shrink-0 opacity-0 group-hover/msg:opacity-100 transition-opacity mt-1 p-1 rounded-lg hover:bg-rose-50 dark:hover:bg-rose-900/30 text-slate-300 dark:text-slate-600 hover:text-rose-500 dark:hover:text-rose-400" data-msg-id="<?= htmlspecialchars((string)($m['id'] ?? '')) ?>" title="Delete message">
+                                        <span class="material-symbols-outlined text-[16px]">delete</span>
+                                    </button>
                                 <?php endif; ?>
-                                <div class="text-sm whitespace-pre-wrap break-words"><?= nl2br(htmlspecialchars($rawBody)) ?></div>
-                                <div class="text-[10px] <?= $isMe ? 'text-white/80' : 'text-slate-400' ?> mt-2"><?= htmlspecialchars($prettyCreatedAt) ?></div>
                             </div>
                             <?php endif; ?>
                         </div>
@@ -443,9 +494,14 @@ require __DIR__ . '/partials/header.php';
                             </div>
                             <div class="shrink-0 text-right flex flex-col items-end gap-2">
                                 <span class="text-[11px] font-medium text-slate-400 dark:text-slate-500 whitespace-nowrap"><?= htmlspecialchars($prettyLastAt) ?></span>
-                                <span class="inline-flex items-center gap-1 text-primary font-bold text-xs opacity-0 group-hover:opacity-100 transition-opacity">
-                                    Open <span class="material-symbols-outlined text-[16px] group-hover:translate-x-0.5 transition-transform">arrow_forward</span>
-                                </span>
+                                <div class="flex items-center gap-2">
+                                    <button type="button" class="conv-delete-btn opacity-0 group-hover:opacity-100 transition-opacity p-1.5 rounded-lg hover:bg-rose-50 dark:hover:bg-rose-900/30 text-slate-400 hover:text-rose-500 dark:hover:text-rose-400" data-listing-id="<?= htmlspecialchars((string)$c['listing_id']) ?>" title="Delete conversation">
+                                        <span class="material-symbols-outlined text-[18px]">delete</span>
+                                    </button>
+                                    <span class="inline-flex items-center gap-1 text-primary font-bold text-xs opacity-0 group-hover:opacity-100 transition-opacity">
+                                        Open <span class="material-symbols-outlined text-[16px] group-hover:translate-x-0.5 transition-transform">arrow_forward</span>
+                                    </span>
+                                </div>
                             </div>
                         </div>
                     </div>
@@ -453,7 +509,100 @@ require __DIR__ . '/partials/header.php';
             <?php endforeach; ?>
         </div>
     <?php endif; ?>
+
+    <!-- Custom confirm modal -->
+    <div id="g2g-confirm-overlay" class="fixed inset-0 z-[9999] hidden items-center justify-center bg-black/50 backdrop-blur-sm p-4" style="display:none;">
+        <div id="g2g-confirm-box" class="w-full max-w-sm rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl shadow-black/30 overflow-hidden transform scale-95 opacity-0 transition-all duration-200">
+            <div class="p-6">
+                <div class="flex items-center gap-3 mb-3">
+                    <div id="g2g-confirm-icon-wrap" class="h-10 w-10 rounded-xl bg-rose-500/10 flex items-center justify-center shrink-0">
+                        <span class="material-symbols-outlined text-rose-500 text-xl">delete</span>
+                    </div>
+                    <h3 id="g2g-confirm-title" class="text-lg font-black text-slate-900 dark:text-slate-100">Delete?</h3>
+                </div>
+                <p id="g2g-confirm-body" class="text-sm text-slate-600 dark:text-slate-300 leading-relaxed"></p>
+            </div>
+            <div class="flex border-t border-slate-200 dark:border-slate-800">
+                <button id="g2g-confirm-cancel" type="button" class="flex-1 py-3.5 text-sm font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors">
+                    Cancel
+                </button>
+                <button id="g2g-confirm-ok" type="button" class="flex-1 py-3.5 text-sm font-bold text-white bg-rose-500 hover:bg-rose-600 transition-colors">
+                    Delete
+                </button>
+            </div>
+        </div>
+    </div>
 </main>
+    <script>
+    // Custom confirm modal
+    (function() {
+        var overlay = document.getElementById('g2g-confirm-overlay');
+        var box = document.getElementById('g2g-confirm-box');
+        var titleEl = document.getElementById('g2g-confirm-title');
+        var bodyEl = document.getElementById('g2g-confirm-body');
+        var okBtn = document.getElementById('g2g-confirm-ok');
+        var cancelBtn = document.getElementById('g2g-confirm-cancel');
+        var _resolve = null;
+
+        function show(title, message, okLabel) {
+            titleEl.textContent = title || 'Delete?';
+            bodyEl.textContent = message || '';
+            okBtn.textContent = okLabel || 'Delete';
+            overlay.style.display = 'flex';
+            requestAnimationFrame(function() {
+                box.style.opacity = '1';
+                box.style.transform = 'scale(1)';
+            });
+            return new Promise(function(resolve) { _resolve = resolve; });
+        }
+
+        function hide(result) {
+            box.style.opacity = '0';
+            box.style.transform = 'scale(0.95)';
+            setTimeout(function() { overlay.style.display = 'none'; }, 200);
+            if (_resolve) { _resolve(result); _resolve = null; }
+        }
+
+        okBtn.addEventListener('click', function() { hide(true); });
+        cancelBtn.addEventListener('click', function() { hide(false); });
+        overlay.addEventListener('click', function(ev) { if (ev.target === overlay) hide(false); });
+        document.addEventListener('keydown', function(ev) {
+            if (ev.key === 'Escape' && overlay.style.display === 'flex') hide(false);
+        });
+
+        window.g2gConfirm = show;
+    })();
+
+    // Conversation delete buttons
+    (function() {
+        document.querySelectorAll('.conv-delete-btn').forEach(function(btn) {
+            btn.addEventListener('click', function(ev) {
+                ev.preventDefault();
+                ev.stopPropagation();
+                var lid = btn.getAttribute('data-listing-id');
+                if (!lid) return;
+                g2gConfirm('Delete conversation', 'Delete this entire conversation? All messages will be permanently removed.', 'Delete conversation').then(function(ok) {
+                    if (!ok) return;
+                    btn.disabled = true;
+                    btn.style.opacity = '0.3';
+                    var fd = new FormData();
+                    fd.append('listing_id', lid);
+                    fetch('messages/delete-conversation', { method: 'POST', credentials: 'same-origin', body: fd })
+                        .then(function() {
+                            var card = btn.closest('a');
+                            if (card) {
+                                card.style.transition = 'opacity 0.3s, transform 0.3s';
+                                card.style.opacity = '0';
+                                card.style.transform = 'scale(0.97)';
+                                setTimeout(function() { card.remove(); }, 320);
+                            }
+                        })
+                        .catch(function() { btn.disabled = false; btn.style.opacity = ''; });
+                });
+            });
+        });
+    })();
+    </script>
     <script>
         (function() {
             var threadEl = document.getElementById('inbox-thread');
@@ -699,6 +848,47 @@ require __DIR__ . '/partials/header.php';
             // Initial load + then poll every 1 second.
             pollOnce();
             setInterval(pollOnce, 1000);
+
+            // Delete message handler
+            threadEl.addEventListener('click', function(ev) {
+                var btn = ev.target.closest('.msg-delete-btn');
+                if (!btn) return;
+                var msgId = btn.getAttribute('data-msg-id');
+                if (!msgId) return;
+
+                g2gConfirm('Delete message', 'Are you sure you want to delete this message?', 'Delete').then(function(ok) {
+                    if (!ok) return;
+                    btn.disabled = true;
+                    btn.style.opacity = '0.3';
+
+                    var fd = new FormData();
+                    fd.append('message_id', msgId);
+                    fetch('messages/delete', {
+                        method: 'POST',
+                        credentials: 'same-origin',
+                        headers: { 'Accept': 'application/json' },
+                        body: fd
+                    }).then(function(r) { return r.json(); })
+                      .then(function(data) {
+                        if (data && data.success) {
+                            var row = btn.closest('[data-message-id]');
+                            if (row) {
+                                row.style.transition = 'opacity 0.25s, transform 0.25s';
+                                row.style.opacity = '0';
+                                row.style.transform = 'scale(0.95)';
+                                setTimeout(function() { row.remove(); }, 260);
+                            }
+                            existingMessageIds.delete(String(msgId));
+                        } else {
+                            btn.disabled = false;
+                            btn.style.opacity = '';
+                        }
+                    }).catch(function() {
+                        btn.disabled = false;
+                        btn.style.opacity = '';
+                    });
+                });
+            });
         })();
     </script>
 </body></html>

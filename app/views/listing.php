@@ -126,6 +126,7 @@ $loggedIn = function_exists('auth_user_id') && auth_user_id() !== null;
             $myId = $loggedIn ? (string)auth_user_id() : '';
             $isOwner = $loggedIn && $myId !== '' && $ownerId === $myId;
             $hasPendingBooking = $has_pending_booking ?? false;
+            $isAdmin = $is_admin ?? false;
             ?>
 
             <p class="text-sm text-slate-500 dark:text-slate-400 mb-6">
@@ -257,6 +258,21 @@ $loggedIn = function_exists('auth_user_id') && auth_user_id() !== null;
                                     </div>
                                 </div>
                             </div>
+
+                            <?php if ($isAdmin || $isOwner): ?>
+                                <div class="mt-4 pt-4 border-t border-slate-200 dark:border-slate-800">
+                                    <form method="post" action="listings/delete" onsubmit="return confirm('Are you sure you want to delete this listing? This cannot be undone.');">
+                                        <input type="hidden" name="listing_id" value="<?= htmlspecialchars($listingId) ?>"/>
+                                        <button type="submit" class="w-full inline-flex items-center justify-center gap-2 py-2.5 rounded-xl border border-rose-500/30 text-rose-600 dark:text-rose-400 text-sm font-bold hover:bg-rose-50 dark:hover:bg-rose-900/20 hover:border-rose-500 transition-colors">
+                                            <span class="material-symbols-outlined text-[18px]">delete</span>
+                                            Delete listing
+                                            <?php if ($isAdmin && !$isOwner): ?>
+                                                <span class="text-[10px] font-bold uppercase tracking-wider bg-amber-500/15 text-amber-600 dark:text-amber-400 px-1.5 py-0.5 rounded-full">Admin</span>
+                                            <?php endif; ?>
+                                        </button>
+                                    </form>
+                                </div>
+                            <?php endif; ?>
                         </div>
                     </div>
                 </div>

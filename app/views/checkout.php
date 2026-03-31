@@ -43,12 +43,25 @@ $listing = $listing ?? null;
 $listingId = $listing_id ?? ($listing['id'] ?? '');
 $loggedIn = $logged_in ?? false;
 $hasPendingBooking = $has_pending_booking ?? false;
+
+$listingPhoto = null;
+if ($listing && !empty($listing['photos'])) {
+    $decoded = json_decode((string)$listing['photos'], true);
+    if (is_array($decoded) && !empty($decoded[0])) {
+        $listingPhoto = ltrim((string)$decoded[0], '/');
+    }
+}
+$listingCategory = trim((string)($listing['category'] ?? ''));
 ?>
 
 <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
     <nav class="flex items-center gap-2 text-sm font-medium text-slate-500 dark:text-slate-400 mb-8">
         <a class="hover:text-primary" href="search" data-i18n="checkout_breadcrumb_search">Search</a>
         <span class="material-symbols-outlined text-xs">chevron_right</span>
+        <?php if ($listing): ?>
+            <a class="hover:text-primary" href="listing?id=<?= urlencode((string)$listingId) ?>"><?= htmlspecialchars((string)($listing['title'] ?? '')) ?></a>
+            <span class="material-symbols-outlined text-xs">chevron_right</span>
+        <?php endif; ?>
         <span class="text-slate-900 dark:text-slate-100" data-i18n="checkout_title">Checkout</span>
     </nav>
 
@@ -57,59 +70,134 @@ $hasPendingBooking = $has_pending_booking ?? false;
         <p class="text-slate-500 dark:text-slate-400" data-i18n="checkout_review_sub">Review your gear rental details and complete your booking.</p>
     </header>
 
-    <div class="grid grid-cols-1 lg:grid-cols-12 gap-12">
-        <div class="lg:col-span-7 space-y-10">
-            <section>
-                <div class="flex items-center gap-2 mb-6">
-                    <span class="material-symbols-outlined text-primary">calendar_today</span>
-                    <h3 class="text-xl font-bold" data-i18n="checkout_booking_details">Booking Details</h3>
-                </div>
-                <div class="bg-slate-100 dark:bg-slate-800/50 p-6 rounded-xl border border-slate-200 dark:border-slate-800">
-                    <p class="text-sm text-slate-500 dark:text-slate-400" data-i18n="checkout_mvp_notice">MVP: checkout UI only. Later we’ll calculate totals from DB + selected dates.</p>
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12">
+        <div class="lg:col-span-7 space-y-6">
 
-                    <?php if ($listing): ?>
-                        <div class="mt-4">
-                            <div class="text-sm font-bold text-slate-900 dark:text-slate-100">
-                                <?= htmlspecialchars((string)($listing['title'] ?? '')) ?>
+            <?php if ($listing): ?>
+            <!-- Listing card -->
+            <section class="rounded-2xl border border-slate-200/70 dark:border-slate-800 bg-white/80 dark:bg-slate-900/50 backdrop-blur shadow-sm overflow-hidden">
+                <div class="flex flex-col sm:flex-row">
+                    <div class="sm:w-48 sm:h-auto h-48 bg-slate-100 dark:bg-slate-800 shrink-0 overflow-hidden">
+                        <?php if ($listingPhoto): ?>
+                            <img src="<?= htmlspecialchars($listingPhoto) ?>" alt="<?= htmlspecialchars((string)($listing['title'] ?? '')) ?>" class="w-full h-full object-cover"/>
+                        <?php else: ?>
+                            <div class="w-full h-full flex items-center justify-center text-slate-400"><span class="material-symbols-outlined text-4xl">image</span></div>
+                        <?php endif; ?>
+                    </div>
+                    <div class="flex-1 p-5 sm:p-6">
+                        <?php if ($listingCategory !== ''): ?>
+                            <span class="inline-block px-2.5 py-0.5 rounded-full bg-primary/10 text-primary text-[10px] font-bold uppercase tracking-wider mb-2"><?= htmlspecialchars($listingCategory) ?></span>
+                        <?php endif; ?>
+                        <h3 class="text-xl font-black tracking-tight text-slate-900 dark:text-slate-100"><?= htmlspecialchars((string)($listing['title'] ?? '')) ?></h3>
+                        <?php if (!empty($listing['location_text'])): ?>
+                            <div class="flex items-center gap-1.5 mt-2 text-sm text-slate-500 dark:text-slate-400">
+                                <span class="material-symbols-outlined text-[16px]">location_on</span>
+                                <?= htmlspecialchars((string)($listing['location_text'] ?? '')) ?>
                             </div>
-                            <div class="text-sm text-slate-600 dark:text-slate-300 mt-1">
-                                €<?= htmlspecialchars((string)($listing['price_per_day'] ?? '')) ?> <span class="text-slate-500" data-i18n="listing_per_day">/ day</span>
-                            </div>
-                            <?php if (!empty($listing['location_text'])): ?>
-                                <div class="text-sm text-slate-600 dark:text-slate-300 mt-2">
-                                    <?= htmlspecialchars((string)($listing['location_text'] ?? '')) ?>
-                                </div>
-                            <?php endif; ?>
+                        <?php endif; ?>
+                        <div class="mt-4 pt-4 border-t border-slate-100 dark:border-slate-800 flex items-baseline gap-1">
+                            <span class="text-3xl font-black text-primary">€<?= htmlspecialchars((string)($listing['price_per_day'] ?? '')) ?></span>
+                            <span class="text-sm text-slate-500 font-medium">/ day</span>
                         </div>
-                    <?php else: ?>
-                        <div class="mt-4 rounded-lg border border-amber-500/25 bg-amber-50/80 dark:bg-amber-500/10 dark:border-amber-500/20 px-4 py-3 text-sm text-amber-950 dark:text-amber-100/90">
-                            Listing not found or not available for checkout.
-                        </div>
-                    <?php endif; ?>
+                    </div>
                 </div>
             </section>
+
+            <!-- How it works -->
+            <section class="rounded-2xl border border-slate-200/70 dark:border-slate-800 bg-white/80 dark:bg-slate-900/50 backdrop-blur shadow-sm p-5 sm:p-6">
+                <div class="flex items-center gap-3 mb-5">
+                    <div class="h-10 w-10 rounded-xl bg-primary/10 flex items-center justify-center">
+                        <span class="material-symbols-outlined text-primary text-xl">info</span>
+                    </div>
+                    <div>
+                        <h4 class="font-bold text-sm">How it works</h4>
+                        <p class="text-xs text-slate-500 dark:text-slate-400">Simple steps to rent gear</p>
+                    </div>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    <div class="flex items-start gap-3">
+                        <div class="h-7 w-7 rounded-full bg-primary text-white flex items-center justify-center text-xs font-black shrink-0">1</div>
+                        <div>
+                            <p class="text-sm font-bold">Chat with owner</p>
+                            <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Discuss dates & price</p>
+                        </div>
+                    </div>
+                    <div class="flex items-start gap-3">
+                        <div class="h-7 w-7 rounded-full bg-primary text-white flex items-center justify-center text-xs font-black shrink-0">2</div>
+                        <div>
+                            <p class="text-sm font-bold">Send request</p>
+                            <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Owner approves or declines</p>
+                        </div>
+                    </div>
+                    <div class="flex items-start gap-3">
+                        <div class="h-7 w-7 rounded-full bg-primary text-white flex items-center justify-center text-xs font-black shrink-0">3</div>
+                        <div>
+                            <p class="text-sm font-bold">Pick up gear</p>
+                            <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Coordinate via chat</p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+            <?php else: ?>
+            <!-- Listing not found -->
+            <section class="rounded-2xl border border-slate-200/70 dark:border-slate-800 bg-white/80 dark:bg-slate-900/50 backdrop-blur shadow-sm p-6">
+                <div class="flex items-center gap-3">
+                    <div class="h-12 w-12 rounded-xl bg-amber-500/10 flex items-center justify-center">
+                        <span class="material-symbols-outlined text-amber-500 text-2xl">warning</span>
+                    </div>
+                    <div>
+                        <h3 class="font-bold text-lg">Listing not found</h3>
+                        <p class="text-sm text-slate-500 dark:text-slate-400">This listing is not available for checkout.</p>
+                    </div>
+                </div>
+                <a href="search" class="mt-4 inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-primary text-white text-sm font-bold">
+                    <span class="material-symbols-outlined text-[18px]">search</span>
+                    Browse listings
+                </a>
+            </section>
+            <?php endif; ?>
         </div>
 
+        <!-- Sidebar -->
         <div class="lg:col-span-5">
-            <div class="bg-white dark:bg-slate-800/40 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 sticky top-24 shadow-sm">
-                <h3 class="text-xl font-bold mb-6" data-i18n="checkout_order_summary">Order Summary</h3>
+            <div class="rounded-2xl border border-slate-200/70 dark:border-slate-800 bg-white/80 dark:bg-slate-900/50 backdrop-blur shadow-xl shadow-black/5 p-6 sticky top-24">
+                <div class="flex items-center gap-3 mb-6">
+                    <div class="h-10 w-10 rounded-xl bg-primary/10 flex items-center justify-center">
+                        <span class="material-symbols-outlined text-primary text-xl">shopping_cart</span>
+                    </div>
+                    <h3 class="text-xl font-black" data-i18n="checkout_order_summary">Order Summary</h3>
+                </div>
+
                 <?php if ($listingId && $listing): ?>
-                    <div class="mb-4">
+                    <?php if ($listing): ?>
+                        <div class="space-y-3 mb-5 pb-5 border-b border-slate-200/70 dark:border-slate-800">
+                            <div class="flex justify-between text-sm">
+                                <span class="text-slate-500 dark:text-slate-400">Item</span>
+                                <span class="font-bold"><?= htmlspecialchars((string)($listing['title'] ?? '')) ?></span>
+                            </div>
+                            <div class="flex justify-between text-sm">
+                                <span class="text-slate-500 dark:text-slate-400">Price</span>
+                                <span class="font-bold text-primary">€<?= htmlspecialchars((string)($listing['price_per_day'] ?? '')) ?> / day</span>
+                            </div>
+                        </div>
+                    <?php endif; ?>
+
+                    <div class="mb-5">
                         <?php if ($loggedIn): ?>
                             <a href="inbox?listing=<?= urlencode((string)$listingId) ?>"
                                class="w-full inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl border border-slate-200 dark:border-slate-700 text-sm font-bold text-slate-700 dark:text-slate-200 hover:border-primary transition-colors">
-                                <span class="material-symbols-outlined text-primary">chat</span>
-                                <span>Chat met eigenaar</span>
+                                <span class="material-symbols-outlined text-primary text-[20px]">chat</span>
+                                Chat met eigenaar
                             </a>
                         <?php else: ?>
                             <a href="login"
                                class="w-full inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl border border-slate-200 dark:border-slate-700 text-sm font-bold text-slate-700 dark:text-slate-200 hover:border-primary transition-colors">
-                                <span class="material-symbols-outlined text-primary">login</span>
-                                <span>Login om te chatten</span>
+                                <span class="material-symbols-outlined text-primary text-[20px]">login</span>
+                                Login om te chatten
                             </a>
                         <?php endif; ?>
+                        <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-2 text-center">Praat eerst met de eigenaar over prijs en beschikbaarheid.</p>
                     </div>
-                    <p class="text-xs text-slate-500 mt-1 mb-4">Praat eerst met de eigenaar over prijs en beschikbaarheid, en beslis daarna.</p>
                 <?php endif; ?>
 
                 <?php if ($hasPendingBooking): ?>
@@ -118,7 +206,7 @@ $hasPendingBooking = $has_pending_booking ?? false;
                             <span class="material-symbols-outlined text-amber-600 dark:text-amber-400 text-[20px]">hourglass_top</span>
                             <span class="text-sm font-bold text-amber-800 dark:text-amber-200">Booking request pending</span>
                         </div>
-                        <p class="text-xs text-amber-700 dark:text-amber-300/80 leading-relaxed">You already sent a booking request for this item. Wait for the owner to approve or reject before booking again.</p>
+                        <p class="text-xs text-amber-700 dark:text-amber-300/80 leading-relaxed">You already sent a booking request. Wait for the owner to approve or reject before booking again.</p>
                         <a href="inbox?listing=<?= urlencode((string)$listingId) ?>" class="mt-3 inline-flex items-center gap-1.5 text-xs font-bold text-primary hover:underline">
                             <span class="material-symbols-outlined text-[16px]">chat</span>
                             View conversation
@@ -155,9 +243,9 @@ $hasPendingBooking = $has_pending_booking ?? false;
                     </script>
 
                     <?php if ($listing && $loggedIn): ?>
-                        <p class="text-xs text-slate-500 mt-3">After confirming: you&apos;ll be redirected to chat with the owner.</p>
+                        <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-3 text-center">After confirming you'll be redirected to chat with the owner.</p>
                     <?php elseif ($listing): ?>
-                        <p class="text-xs text-slate-500 mt-3">Please log in to confirm checkout.</p>
+                        <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-3 text-center">Please log in to confirm checkout.</p>
                     <?php endif; ?>
                 <?php endif; ?>
             </div>
@@ -166,4 +254,3 @@ $hasPendingBooking = $has_pending_booking ?? false;
 </main>
 <?php require __DIR__ . '/partials/footer.php'; ?>
 </body></html>
-
