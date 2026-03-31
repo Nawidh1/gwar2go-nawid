@@ -125,6 +125,7 @@ $loggedIn = function_exists('auth_user_id') && auth_user_id() !== null;
             $ownerName = (string)($listing['display_name'] ?? 'Host');
             $myId = $loggedIn ? (string)auth_user_id() : '';
             $isOwner = $loggedIn && $myId !== '' && $ownerId === $myId;
+            $hasPendingBooking = $has_pending_booking ?? false;
             ?>
 
             <p class="text-sm text-slate-500 dark:text-slate-400 mb-6">
@@ -230,6 +231,18 @@ $loggedIn = function_exists('auth_user_id') && auth_user_id() !== null;
                                                         This is your listing
                                                     </button>
                                                     <p class="text-center text-xs text-slate-500 mt-2">You can’t rent it.</p>
+                                                <?php elseif ($hasPendingBooking): ?>
+                                                    <div class="mt-6 w-full rounded-xl border border-amber-500/30 bg-amber-50/80 dark:bg-amber-500/10 dark:border-amber-500/20 p-3 text-center">
+                                                        <div class="flex items-center justify-center gap-2 mb-1">
+                                                            <span class="material-symbols-outlined text-amber-600 dark:text-amber-400 text-[18px]">hourglass_top</span>
+                                                            <span class="text-sm font-bold text-amber-800 dark:text-amber-200">Booking pending</span>
+                                                        </div>
+                                                        <p class="text-xs text-amber-700 dark:text-amber-300/80">Waiting for owner response.</p>
+                                                        <a href="inbox?listing=<?= urlencode((string)$listingId) ?>" class="mt-2 inline-flex items-center gap-1.5 text-xs font-bold text-primary hover:underline">
+                                                            <span class="material-symbols-outlined text-[14px]">chat</span>
+                                                            View conversation
+                                                        </a>
+                                                    </div>
                                                 <?php else: ?>
                                                     <a href="checkout?listing=<?= urlencode((string)$listingId) ?>" class="mt-6 block w-full text-center py-3 rounded-xl bg-primary text-white font-bold text-sm hover:opacity-90 transition-opacity" data-i18n="listing_rent_now">Rent now</a>
                                                     <p class="text-center text-xs text-slate-500 mt-2" data-i18n="listing_not_charged">You won&apos;t be charged yet</p>

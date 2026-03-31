@@ -167,7 +167,17 @@ if (route_is($path, '/listing')) {
             }
         }
     }
-    view_render(__DIR__ . '/../app/views/listing.php', ['config' => $config, 'listing' => $listing]);
+    $hasPendingBooking = false;
+    $uid = (string)(auth_user_id() ?? '');
+    if ($pdo && $listing && $uid !== '') {
+        $s1 = $pdo->prepare("select count(*) from messages where listing_id = :lid and from_user_id = :uid and body like 'Booking request:%'");
+        $s1->execute([':lid' => $id, ':uid' => $uid]);
+        $s2 = $pdo->prepare("select count(*) from messages where listing_id = :lid and (body like 'Booking approved%' or body like 'Booking rejected%')");
+        $s2->execute([':lid' => $id]);
+        $hasPendingBooking = (int)$s1->fetchColumn() > (int)$s2->fetchColumn();
+    }
+
+    view_render(__DIR__ . '/../app/views/listing.php', ['config' => $config, 'listing' => $listing, 'has_pending_booking' => $hasPendingBooking]);
     exit;
 }
 
@@ -315,6 +325,7 @@ if (route_is($path, '/checkout')) {
     $listing = null;
     $listingId = trim((string)($_GET['listing'] ?? ''));
     $loggedIn = auth_user_id() !== null;
+    $hasPendingBooking = false;
 
     if ($listingId !== '') {
         $pdo = db_try($config);
@@ -325,6 +336,15 @@ if (route_is($path, '/checkout')) {
             if ($row && (string)($row['status'] ?? '') === 'available') {
                 $listing = $row;
             }
+
+            $uid = (string)(auth_user_id() ?? '');
+            if ($uid !== '' && $listing) {
+                $s1 = $pdo->prepare("select count(*) from messages where listing_id = :lid and from_user_id = :uid and body like 'Booking request:%'");
+                $s1->execute([':lid' => $listingId, ':uid' => $uid]);
+                $s2 = $pdo->prepare("select count(*) from messages where listing_id = :lid and (body like 'Booking approved%' or body like 'Booking rejected%')");
+                $s2->execute([':lid' => $listingId]);
+                $hasPendingBooking = (int)$s1->fetchColumn() > (int)$s2->fetchColumn();
+            }
         }
     }
 
@@ -333,6 +353,7 @@ if (route_is($path, '/checkout')) {
         'listing' => $listing,
         'listing_id' => $listingId,
         'logged_in' => $loggedIn,
+        'has_pending_booking' => $hasPendingBooking,
     ]);
     exit;
 }
@@ -373,8 +394,20 @@ if (route_is($path, '/checkout/confirm') && $method === 'POST') {
         exit;
     }
 
-    // MVP: we don't have a booking/payment table yet.
-    // Instead, create an initial message so the renter can coordinate instantly.
+    $stmtReq = $pdo->prepare("select count(*) from messages where listing_id = :lid and from_user_id = :uid and body like 'Booking request:%'");
+    $stmtReq->execute([':lid' => $listingId, ':uid' => $renterId]);
+    $reqCount = (int)$stmtReq->fetchColumn();
+
+    $stmtDec = $pdo->prepare("select count(*) from messages where listing_id = :lid and (body like 'Booking approved%' or body like 'Booking rejected%')");
+    $stmtDec->execute([':lid' => $listingId]);
+    $decCount = (int)$stmtDec->fetchColumn();
+
+    if ($reqCount > $decCount) {
+        flash_set('error', 'You already have a pending booking request for this listing. Wait for the owner to respond.');
+        header('Location: ' . g2g_u('/inbox?listing=' . urlencode($listingId)));
+        exit;
+    }
+
     $title = (string)($listingRow['title'] ?? 'listing');
     $body = 'Booking request: I want to rent "' . $title . '". Can we coordinate pickup/return dates?';
 

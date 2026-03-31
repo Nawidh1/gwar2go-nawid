@@ -42,6 +42,7 @@ require __DIR__ . '/partials/header.php';
 $listing = $listing ?? null;
 $listingId = $listing_id ?? ($listing['id'] ?? '');
 $loggedIn = $logged_in ?? false;
+$hasPendingBooking = $has_pending_booking ?? false;
 ?>
 
 <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
@@ -111,25 +112,53 @@ $loggedIn = $logged_in ?? false;
                     <p class="text-xs text-slate-500 mt-1 mb-4">Praat eerst met de eigenaar over prijs en beschikbaarheid, en beslis daarna.</p>
                 <?php endif; ?>
 
-                <form method="post" action="checkout/confirm">
-                    <input type="hidden" name="listing_id" value="<?= htmlspecialchars((string)$listingId) ?>"/>
-                    <?php if (!$listingId || !$listing): ?>
-                        <button type="button" disabled class="w-full bg-slate-200 dark:bg-slate-900/50 text-slate-500 font-bold py-4 rounded-xl shadow-lg transition-all flex items-center justify-center gap-2 cursor-not-allowed">
-                            <span data-i18n="checkout_confirm_pay">Confirm & Pay Securely</span>
-                            <span class="material-symbols-outlined">lock</span>
-                        </button>
-                    <?php else: ?>
-                        <button class="w-full bg-primary hover:bg-primary/90 text-white font-bold py-4 rounded-xl shadow-lg shadow-primary/20 transition-all active:scale-[0.98] flex items-center justify-center gap-2" type="submit">
-                            <span data-i18n="checkout_confirm_pay">Confirm & Pay Securely</span>
-                            <span class="material-symbols-outlined">lock</span>
-                        </button>
-                    <?php endif; ?>
-                </form>
+                <?php if ($hasPendingBooking): ?>
+                    <div class="w-full rounded-xl border border-amber-500/30 bg-amber-50/80 dark:bg-amber-500/10 dark:border-amber-500/20 p-4">
+                        <div class="flex items-center gap-2.5 mb-2">
+                            <span class="material-symbols-outlined text-amber-600 dark:text-amber-400 text-[20px]">hourglass_top</span>
+                            <span class="text-sm font-bold text-amber-800 dark:text-amber-200">Booking request pending</span>
+                        </div>
+                        <p class="text-xs text-amber-700 dark:text-amber-300/80 leading-relaxed">You already sent a booking request for this item. Wait for the owner to approve or reject before booking again.</p>
+                        <a href="inbox?listing=<?= urlencode((string)$listingId) ?>" class="mt-3 inline-flex items-center gap-1.5 text-xs font-bold text-primary hover:underline">
+                            <span class="material-symbols-outlined text-[16px]">chat</span>
+                            View conversation
+                        </a>
+                    </div>
+                <?php else: ?>
+                    <form id="checkout-form" method="post" action="checkout/confirm">
+                        <input type="hidden" name="listing_id" value="<?= htmlspecialchars((string)$listingId) ?>"/>
+                        <?php if (!$listingId || !$listing): ?>
+                            <button type="button" disabled class="w-full bg-slate-200 dark:bg-slate-900/50 text-slate-500 font-bold py-4 rounded-xl shadow-lg transition-all flex items-center justify-center gap-2 cursor-not-allowed">
+                                <span data-i18n="checkout_confirm_pay">Confirm & Pay Securely</span>
+                                <span class="material-symbols-outlined">lock</span>
+                            </button>
+                        <?php else: ?>
+                            <button id="checkout-btn" class="w-full bg-primary hover:bg-primary/90 text-white font-bold py-4 rounded-xl shadow-lg shadow-primary/20 transition-all active:scale-[0.98] flex items-center justify-center gap-2" type="submit">
+                                <span data-i18n="checkout_confirm_pay">Confirm & Pay Securely</span>
+                                <span class="material-symbols-outlined">lock</span>
+                            </button>
+                        <?php endif; ?>
+                    </form>
+                    <script>
+                    (function(){
+                        var form = document.getElementById('checkout-form');
+                        if (!form) return;
+                        form.addEventListener('submit', function() {
+                            var btn = document.getElementById('checkout-btn');
+                            if (btn) {
+                                btn.disabled = true;
+                                btn.classList.add('opacity-60', 'cursor-not-allowed');
+                                btn.innerHTML = '<span class="material-symbols-outlined animate-spin text-[20px]">progress_activity</span> Processing…';
+                            }
+                        });
+                    })();
+                    </script>
 
-                <?php if ($listing && $loggedIn): ?>
-                    <p class="text-xs text-slate-500 mt-3">After confirming: you&apos;ll be redirected to chat with the owner.</p>
-                <?php elseif ($listing): ?>
-                    <p class="text-xs text-slate-500 mt-3">Please log in to confirm checkout.</p>
+                    <?php if ($listing && $loggedIn): ?>
+                        <p class="text-xs text-slate-500 mt-3">After confirming: you&apos;ll be redirected to chat with the owner.</p>
+                    <?php elseif ($listing): ?>
+                        <p class="text-xs text-slate-500 mt-3">Please log in to confirm checkout.</p>
+                    <?php endif; ?>
                 <?php endif; ?>
             </div>
         </div>
