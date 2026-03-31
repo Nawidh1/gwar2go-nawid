@@ -11,6 +11,9 @@
             nav_logout: 'Logout',
             nav_login: 'Login',
             nav_register: 'Register',
+            nav_menu_title: 'Menu',
+            nav_open_menu: 'Open menu',
+            nav_close_menu: 'Close menu',
             search_placeholder: 'Search for surfboards, bikes, skis...',
             hero_badge: 'Adventure Awaits',
             hero_title_full: 'Rent sports gear before you buy it.',
@@ -258,6 +261,9 @@
             nav_logout: 'Uitloggen',
             nav_login: 'Inloggen',
             nav_register: 'Registreren',
+            nav_menu_title: 'Menu',
+            nav_open_menu: 'Menu openen',
+            nav_close_menu: 'Menu sluiten',
             search_placeholder: 'Zoek surfboards, fietsen, skis...',
             hero_badge: 'Avontuur wacht',
             hero_title_full: 'Huur sportmateriaal voordat je het koopt.',
@@ -528,8 +534,7 @@
             if (t[key] !== undefined) el.setAttribute('aria-label', t[key]);
         });
 
-        var toggle = document.getElementById('g2g-lang-toggle');
-        if (toggle) {
+        document.querySelectorAll('.g2g-lang-toggle').forEach(function(toggle) {
             toggle.querySelectorAll('[data-lang-option]').forEach(function(btn) {
                 var opt = btn.getAttribute('data-lang-option');
                 btn.classList.toggle('bg-primary', opt === lang);
@@ -541,7 +546,7 @@
                 btn.classList.toggle('text-slate-600', opt !== lang);
                 btn.classList.toggle('dark:text-slate-300', opt !== lang);
             });
-        }
+        });
     }
 
     function t(key) {
@@ -556,16 +561,13 @@
         var lang = getLang();
         applyLang(lang);
 
-        var toggle = document.getElementById('g2g-lang-toggle');
-        if (toggle) {
-            toggle.querySelectorAll('[data-lang-option]').forEach(function(btn) {
-                btn.addEventListener('click', function() {
-                    var opt = btn.getAttribute('data-lang-option');
-                    setLang(opt);
-                    applyLang(opt);
-                });
+        document.querySelectorAll('.g2g-lang-toggle [data-lang-option]').forEach(function(btn) {
+            btn.addEventListener('click', function() {
+                var opt = btn.getAttribute('data-lang-option');
+                setLang(opt);
+                applyLang(opt);
             });
-        }
+        });
     }
 
     if (document.readyState === 'loading') {
