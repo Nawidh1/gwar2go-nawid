@@ -45,6 +45,29 @@ $total_items = max(0, (int)($total_items ?? 0));
         body { font-family: 'Lexend', sans-serif; }
         .custom-scrollbar::-webkit-scrollbar { width: 4px; height: 4px; }
         .custom-scrollbar::-webkit-scrollbar-thumb { background: #333; border-radius: 10px; }
+
+        .bg-grid {
+            background-image:
+                linear-gradient(rgba(100,116,139,.06) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(100,116,139,.06) 1px, transparent 1px);
+            background-size: 64px 64px;
+        }
+        .dark .bg-grid {
+            background-image:
+                linear-gradient(rgba(148,163,184,.04) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(148,163,184,.04) 1px, transparent 1px);
+        }
+
+        @keyframes float-slow {
+            0%, 100% { transform: translateY(0) scale(1); }
+            50% { transform: translateY(-18px) scale(1.04); }
+        }
+        @keyframes float-slower {
+            0%, 100% { transform: translateY(0) scale(1); }
+            50% { transform: translateY(12px) scale(0.97); }
+        }
+        .animate-float-slow { animation: float-slow 8s ease-in-out infinite; }
+        .animate-float-slower { animation: float-slower 11s ease-in-out infinite; }
     </style>
 </head>
 <body class="bg-background-light dark:bg-background-dark text-slate-900 dark:text-slate-100 antialiased">
@@ -67,22 +90,34 @@ require __DIR__ . '/partials/header.php';
 <?php endif; ?>
 
 <main>
-    <section class="relative pt-16 pb-24 px-6">
-        <div class="max-w-7xl mx-auto text-center">
-            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary/10 text-primary text-xs font-bold mb-6 tracking-wider uppercase">
+    <section class="relative pt-24 pb-32 px-6 overflow-hidden">
+        <!-- Background photo -->
+        <img
+            src="https://images.unsplash.com/photo-1530549387789-4c1017266635?auto=format&fit=crop&w=1920&q=80"
+            alt=""
+            class="absolute inset-0 w-full h-full object-cover pointer-events-none"
+        />
+        <!-- Dark overlay -->
+        <div class="absolute inset-0 bg-gradient-to-b from-black/60 via-black/50 to-black/70 pointer-events-none"></div>
+        <!-- Bottom fade into page background -->
+        <div class="absolute bottom-0 left-0 right-0 h-24 bg-gradient-to-t from-background-light dark:from-background-dark to-transparent pointer-events-none"></div>
+
+        <div class="relative max-w-7xl mx-auto text-center">
+            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/15 backdrop-blur-sm text-white text-xs font-bold mb-6 tracking-wider uppercase ring-1 ring-white/20">
                 <span class="material-symbols-outlined text-sm">bolt</span>
                 <span data-i18n="hero_badge">Adventure Awaits</span>
             </div>
-            <h2 class="text-5xl md:text-7xl font-black tracking-tight mb-8 max-w-4xl mx-auto leading-[1.1]" data-i18n-html="hero_title_full">
-                Rent sports gear <span class="text-slate-400 dark:text-slate-600 italic">before</span> you buy it.
+            <h2 class="text-5xl md:text-7xl font-black tracking-tight mb-4 max-w-4xl mx-auto leading-[1.1] text-white drop-shadow-lg" data-i18n-html="hero_title_full">
+                Rent sports gear <span class="text-white/50 italic">before</span> you buy it.
             </h2>
+            <p class="text-white/70 text-lg mb-8 max-w-xl mx-auto">Find quality sports equipment from people in your city. Try before you buy.</p>
             <div class="flex flex-col sm:flex-row items-center justify-center gap-4 max-w-lg mx-auto">
                 <div class="relative w-full">
                     <span class="material-symbols-outlined absolute left-4 top-1/2 -translate-y-1/2 text-slate-400">location_on</span>
-                    <input class="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl py-4 pl-12 pr-4 focus:ring-2 focus:ring-primary shadow-xl shadow-black/5" data-i18n-placeholder="hero_placeholder" placeholder="Near Los Angeles, CA" type="text"/>
+                    <input class="w-full bg-white/95 dark:bg-slate-900/90 backdrop-blur-md border border-white/20 dark:border-slate-700 rounded-xl py-4 pl-12 pr-4 focus:ring-2 focus:ring-primary shadow-2xl shadow-black/20 placeholder:text-slate-400" data-i18n-placeholder="hero_placeholder" placeholder="Near Los Angeles, CA" type="text"/>
                 </div>
                 <a href="search" class="w-full sm:w-auto">
-                    <button type="button" class="w-full px-8 py-4 bg-primary text-white font-bold rounded-xl shadow-lg shadow-primary/25 hover:scale-105 transition-transform" data-i18n="hero_explore">Explore</button>
+                    <button type="button" class="w-full px-8 py-4 bg-primary text-white font-bold rounded-xl shadow-lg shadow-primary/30 hover:scale-105 hover:brightness-110 transition-all" data-i18n="hero_explore">Explore</button>
                 </a>
             </div>
         </div>
@@ -108,7 +143,9 @@ require __DIR__ . '/partials/header.php';
         </div>
     </section>
 
-    <section id="home-listings" class="px-6 py-20 max-w-7xl mx-auto">
+    <section id="home-listings" class="px-6 py-20 max-w-7xl mx-auto relative">
+        <div class="absolute -right-40 top-20 w-[300px] h-[300px] rounded-full bg-primary/5 dark:bg-primary/[0.03] blur-[80px] pointer-events-none"></div>
+        <div class="absolute -left-32 bottom-10 w-[250px] h-[250px] rounded-full bg-sky-300/5 dark:bg-sky-500/[0.03] blur-[70px] pointer-events-none"></div>
         <div class="flex items-end justify-between mb-12">
             <div>
                 <h3 class="text-3xl font-bold tracking-tight" data-i18n="home_top_rated">Top Rated Equipment</h3>

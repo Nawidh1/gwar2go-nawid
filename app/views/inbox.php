@@ -49,10 +49,54 @@ require __DIR__ . '/partials/header.php';
 
 <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
     <?php if ($flash): ?>
-        <div class="mb-6 rounded-xl border border-slate-200 dark:border-slate-800 bg-white/70 dark:bg-slate-900/50 backdrop-blur px-4 py-3 text-sm">
-            <span class="font-semibold"><?= htmlspecialchars((string)($flash['type'] ?? 'info')) ?></span>
-            <span class="ml-2"><?= htmlspecialchars((string)($flash['message'] ?? '')) ?></span>
+        <?php
+        $ft = strtolower((string)($flash['type'] ?? 'info'));
+        $isOk = in_array($ft, ['success', 'ok'], true);
+        $isErr = in_array($ft, ['error', 'danger'], true);
+        $toastIcon = $isOk ? 'check_circle' : ($isErr ? 'error' : 'info');
+        $toastRing = $isOk ? 'ring-emerald-500/30' : ($isErr ? 'ring-rose-500/30' : 'ring-slate-500/25');
+        $toastBg = $isOk ? 'bg-emerald-500/10' : ($isErr ? 'bg-rose-500/10' : 'bg-slate-500/10');
+        $toastIconColor = $isOk ? 'text-emerald-400' : ($isErr ? 'text-rose-400' : 'text-slate-300');
+        ?>
+        <div id="g2g-toast" class="fixed top-24 right-6 z-[60] w-[min(420px,calc(100vw-2rem))] rounded-2xl ring-1 <?= $toastRing ?> bg-white/80 dark:bg-slate-950/70 backdrop-blur shadow-2xl shadow-black/20 overflow-hidden">
+            <div class="flex gap-3 p-4">
+                <div class="h-10 w-10 rounded-xl flex items-center justify-center <?= $toastBg ?>">
+                    <span class="material-symbols-outlined <?= $toastIconColor ?>"><?= htmlspecialchars($toastIcon) ?></span>
+                </div>
+                <div class="min-w-0 flex-1">
+                    <div class="text-xs font-black uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                        <?= htmlspecialchars((string)($flash['type'] ?? 'info')) ?>
+                    </div>
+                    <div class="mt-1 text-sm font-semibold text-slate-900 dark:text-slate-100 break-words">
+                        <?= htmlspecialchars((string)($flash['message'] ?? '')) ?>
+                    </div>
+                </div>
+                <button type="button" id="g2g-toast-close" class="h-9 w-9 rounded-xl border border-slate-200/70 dark:border-slate-800 bg-white/60 dark:bg-slate-900/40 hover:border-primary transition-colors shrink-0">
+                    <span class="material-symbols-outlined text-slate-500 dark:text-slate-300 text-[20px]">close</span>
+                </button>
+            </div>
+            <div class="h-1 w-full bg-slate-200/60 dark:bg-slate-800/60">
+                <div id="g2g-toast-bar" class="h-full w-full bg-primary origin-left"></div>
+            </div>
         </div>
+        <script>
+        (function() {
+            var toast = document.getElementById('g2g-toast');
+            var btn = document.getElementById('g2g-toast-close');
+            var bar = document.getElementById('g2g-toast-bar');
+            if (!toast) return;
+            var ms = 4500;
+            var start = performance.now();
+            function tick(now) {
+                var t = Math.min(1, (now - start) / ms);
+                if (bar) bar.style.transform = 'scaleX(' + (1 - t) + ')';
+                if (t < 1) requestAnimationFrame(tick);
+                else toast.remove();
+            }
+            requestAnimationFrame(tick);
+            if (btn) btn.addEventListener('click', function() { toast.remove(); });
+        })();
+        </script>
     <?php endif; ?>
 
     <header class="mb-8 flex flex-col md:flex-row md:items-end md:justify-between gap-4">
@@ -84,6 +128,16 @@ require __DIR__ . '/partials/header.php';
         <?php
         $listingId = (string)($conversation_listing['id'] ?? '');
         $listingTitle = (string)($conversation_listing['title'] ?? '');
+        $isListingOwner = ($my_id !== '' && (string)($conversation_listing['owner_user_id'] ?? '') === $my_id);
+        $bookingDecisionsByReq = [];
+        if (!empty($thread)) {
+            foreach ($thread as $tm) {
+                $b = (string)($tm['body'] ?? '');
+                if (preg_match('/\\[req:([0-9a-f\\-]{16,})\\]/i', $b, $mm)) {
+                    $bookingDecisionsByReq[strtolower($mm[1])] = true;
+                }
+            }
+        }
         ?>
         <div class="rounded-3xl border border-slate-200/70 dark:border-slate-800 bg-white/70 dark:bg-slate-900/50 backdrop-blur shadow-xl overflow-hidden">
             <div class="border-b border-slate-200/70 dark:border-slate-800 px-5 py-4 flex items-center justify-between gap-4">
@@ -113,18 +167,79 @@ require __DIR__ . '/partials/header.php';
                 <?php else: ?>
                     <?php foreach ($thread as $m): ?>
                         <?php $isMe = ($my_id !== '' && (string)$m['from_user_id'] === $my_id); ?>
+                        <?php
+                        $rawBody = (string)($m['body'] ?? '');
+                        $isBookingRequest = str_starts_with($rawBody, 'Booking request:');
+                        $bookingText = $isBookingRequest ? trim(substr($rawBody, strlen('Booking request:'))) : '';
+                        $reqId = strtolower((string)($m['id'] ?? ''));
+                        $hasDecision = $reqId !== '' && isset($bookingDecisionsByReq[$reqId]);
+                        $rawCreatedAt = (string)($m['created_at'] ?? '');
+                        $prettyCreatedAt = $rawCreatedAt;
+                        try {
+                            if ($rawCreatedAt !== '') {
+                                $prettyCreatedAt = (new DateTimeImmutable($rawCreatedAt))->format('Y-m-d H:i');
+                            }
+                        } catch (Throwable $e) {
+                            $prettyCreatedAt = $rawCreatedAt;
+                        }
+                        ?>
                         <div
                             class="flex <?= $isMe ? 'justify-end' : 'justify-start' ?>"
                             data-message-created-at="<?= htmlspecialchars((string)($m['created_at'] ?? '')) ?>"
                             data-message-id="<?= htmlspecialchars((string)($m['id'] ?? '')) ?>"
                         >
+                            <?php if ($isBookingRequest): ?>
+                            <div class="max-w-[85%] sm:max-w-[75%] rounded-2xl overflow-hidden shadow-md border border-slate-200/80 dark:border-slate-700/60 bg-white dark:bg-slate-800/90">
+                                <div class="bg-gradient-to-r from-primary to-primary/80 px-4 py-2.5 flex items-center gap-2.5">
+                                    <span class="material-symbols-outlined text-white text-[20px]">event_available</span>
+                                    <span class="text-xs font-extrabold uppercase tracking-widest text-white/95">Booking Request</span>
+                                </div>
+                                <div class="px-4 py-3">
+                                    <?php if (!$isMe): ?>
+                                        <div class="text-[11px] font-semibold text-slate-400 dark:text-slate-500 mb-2">From <?= htmlspecialchars((string)$m['from_name']) ?></div>
+                                    <?php endif; ?>
+                                    <div class="text-sm font-medium leading-6 whitespace-pre-wrap break-words text-slate-800 dark:text-slate-100">
+                                        <?= nl2br(htmlspecialchars($bookingText)) ?>
+                                    </div>
+                                    <?php if ($isListingOwner && !$isMe && !$hasDecision): ?>
+                                        <div class="mt-4 pt-3 border-t border-slate-100 dark:border-slate-700/50 flex items-center gap-2">
+                                            <form method="post" action="booking/respond" class="flex-1">
+                                                <input type="hidden" name="message_id" value="<?= htmlspecialchars((string)($m['id'] ?? '')) ?>"/>
+                                                <input type="hidden" name="action" value="approve"/>
+                                                <button type="submit" class="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-bold shadow-sm transition-all active:scale-[0.97]">
+                                                    <span class="material-symbols-outlined text-[16px]">check_circle</span>
+                                                    Approve
+                                                </button>
+                                            </form>
+                                            <form method="post" action="booking/respond" class="flex-1">
+                                                <input type="hidden" name="message_id" value="<?= htmlspecialchars((string)($m['id'] ?? '')) ?>"/>
+                                                <input type="hidden" name="action" value="reject"/>
+                                                <button type="submit" class="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-slate-100 dark:bg-slate-700/60 hover:bg-rose-50 dark:hover:bg-rose-900/30 text-rose-600 dark:text-rose-400 text-xs font-bold border border-slate-200 dark:border-slate-600 hover:border-rose-300 dark:hover:border-rose-700 transition-all active:scale-[0.97]">
+                                                    <span class="material-symbols-outlined text-[16px]">cancel</span>
+                                                    Reject
+                                                </button>
+                                            </form>
+                                        </div>
+                                    <?php elseif ($isListingOwner && !$isMe && $hasDecision): ?>
+                                        <div class="mt-3 pt-3 border-t border-slate-100 dark:border-slate-700/50 flex items-center gap-1.5 text-xs font-semibold text-slate-400 dark:text-slate-500">
+                                            <span class="material-symbols-outlined text-[14px]">task_alt</span>
+                                            Decision already sent
+                                        </div>
+                                    <?php endif; ?>
+                                </div>
+                                <div class="px-4 pb-2.5 flex justify-end">
+                                    <span class="text-[10px] text-slate-400 dark:text-slate-500"><?= htmlspecialchars($prettyCreatedAt) ?></span>
+                                </div>
+                            </div>
+                            <?php else: ?>
                             <div class="max-w-[85%] sm:max-w-[75%] rounded-2xl px-4 py-3 <?= $isMe ? 'bg-primary text-white rounded-br-md' : 'bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-bl-md' ?>">
                                 <?php if (!$isMe): ?>
                                     <div class="text-xs font-bold text-slate-500 dark:text-slate-400 mb-1"><?= htmlspecialchars((string)$m['from_name']) ?></div>
                                 <?php endif; ?>
-                                <div class="text-sm whitespace-pre-wrap break-words"><?= nl2br(htmlspecialchars((string)$m['body'])) ?></div>
-                                <div class="text-[10px] <?= $isMe ? 'text-white/80' : 'text-slate-400' ?> mt-2"><?= htmlspecialchars((string)($m['created_at'] ?? '')) ?></div>
+                                <div class="text-sm whitespace-pre-wrap break-words"><?= nl2br(htmlspecialchars($rawBody)) ?></div>
+                                <div class="text-[10px] <?= $isMe ? 'text-white/80' : 'text-slate-400' ?> mt-2"><?= htmlspecialchars($prettyCreatedAt) ?></div>
                             </div>
+                            <?php endif; ?>
                         </div>
                     <?php endforeach; ?>
                 <?php endif; ?>
@@ -218,6 +333,25 @@ require __DIR__ . '/partials/header.php';
                 return escapeHtml(body).replaceAll(/\r?\n/g, '<br />');
             }
 
+            function isBookingRequest(body) {
+                return String(body || '').startsWith('Booking request:');
+            }
+
+            function bookingRequestText(body) {
+                var s = String(body || '');
+                if (!s.startsWith('Booking request:')) return s;
+                return s.slice('Booking request:'.length).trim();
+            }
+
+            function formatTime(ts) {
+                // Prefer short readable time; fallback to raw.
+                var s = String(ts || '');
+                // Common Postgres string: "2026-03-30 11:17:54.293305+00"
+                var m = s.match(/^(\d{4}-\d{2}-\d{2})[ T](\d{2}:\d{2})/);
+                if (m) return m[1] + ' ' + m[2];
+                return s;
+            }
+
             function scrollToBottom() {
                 threadEl.scrollTop = threadEl.scrollHeight;
             }
@@ -281,28 +415,46 @@ require __DIR__ . '/partials/header.php';
                             wrapper.setAttribute('data-message-id', String(m.id));
                         }
 
+                        var isBooking = isBookingRequest(m.body || '');
                         var bubble = document.createElement('div');
-                        bubble.className = 'max-w-[85%] sm:max-w-[75%] rounded-2xl px-4 py-3 ' +
-                            (isMe
-                                ? 'bg-primary text-white rounded-br-md'
-                                : 'bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-bl-md');
 
-                        if (!isMe) {
-                            var fromName = document.createElement('div');
-                            fromName.className = 'text-xs font-bold text-slate-500 dark:text-slate-400 mb-1';
-                            fromName.textContent = m.from_name || '';
-                            bubble.appendChild(fromName);
+                        if (isBooking) {
+                            bubble.className = 'max-w-[85%] sm:max-w-[75%] rounded-2xl overflow-hidden shadow-md border border-slate-200/80 dark:border-slate-700/60 bg-white dark:bg-slate-800/90';
+                            bubble.innerHTML =
+                                '<div class="bg-gradient-to-r from-primary to-primary/80 px-4 py-2.5 flex items-center gap-2.5">' +
+                                    '<span class="material-symbols-outlined text-white text-[20px]">event_available</span>' +
+                                    '<span class="text-xs font-extrabold uppercase tracking-widest text-white/95">Booking Request</span>' +
+                                '</div>' +
+                                '<div class="px-4 py-3">' +
+                                    (!isMe ? '<div class="text-[11px] font-semibold text-slate-400 dark:text-slate-500 mb-2">From ' + escapeHtml(m.from_name || '') + '</div>' : '') +
+                                    '<div class="text-sm font-medium leading-6 whitespace-pre-wrap break-words text-slate-800 dark:text-slate-100">' + formatBody(bookingRequestText(m.body || '')) + '</div>' +
+                                '</div>' +
+                                '<div class="px-4 pb-2.5 flex justify-end">' +
+                                    '<span class="text-[10px] text-slate-400 dark:text-slate-500">' + escapeHtml(formatTime(m.created_at || '')) + '</span>' +
+                                '</div>';
+                        } else {
+                            bubble.className = 'max-w-[85%] sm:max-w-[75%] rounded-2xl px-4 py-3 ' +
+                                (isMe
+                                    ? 'bg-primary text-white rounded-br-md'
+                                    : 'bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-bl-md');
+
+                            if (!isMe) {
+                                var fromName = document.createElement('div');
+                                fromName.className = 'text-xs font-bold text-slate-500 dark:text-slate-400 mb-1';
+                                fromName.textContent = m.from_name || '';
+                                bubble.appendChild(fromName);
+                            }
+
+                            var body = document.createElement('div');
+                            body.className = 'text-sm whitespace-pre-wrap break-words';
+                            body.innerHTML = formatBody(m.body || '');
+                            bubble.appendChild(body);
+
+                            var time = document.createElement('div');
+                            time.className = 'text-[10px] ' + (isMe ? 'text-white/80' : 'text-slate-400') + ' mt-2';
+                            time.textContent = formatTime(m.created_at || '');
+                            bubble.appendChild(time);
                         }
-
-                        var body = document.createElement('div');
-                        body.className = 'text-sm whitespace-pre-wrap break-words';
-                        body.innerHTML = formatBody(m.body || '');
-                        bubble.appendChild(body);
-
-                        var time = document.createElement('div');
-                        time.className = 'text-[10px] ' + (isMe ? 'text-white/80' : 'text-slate-400') + ' mt-2';
-                        time.textContent = m.created_at || '';
-                        bubble.appendChild(time);
 
                         wrapper.appendChild(bubble);
                         threadEl.appendChild(wrapper);

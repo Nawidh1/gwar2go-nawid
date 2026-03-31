@@ -477,7 +477,13 @@ if (route_is($path, '/inbox')) {
     $listingParam = trim((string)($_GET['listing'] ?? ''));
 
     if ($listingParam !== '') {
-        $stmt = $pdo->prepare("select id, title, owner_user_id, status from listings where id = :id");
+        $stmt = $pdo->prepare("
+            select l.id, l.title, l.owner_user_id, l.status,
+                   u.display_name as owner_name
+            from listings l
+            join users u on u.id = l.owner_user_id
+            where l.id = :id
+        ");
         $stmt->execute([':id' => $listingParam]);
         $listing = $stmt->fetch();
         if (!$listing) {
@@ -522,6 +528,15 @@ if (route_is($path, '/inbox')) {
             $stmt->execute([':id' => $otherUserId]);
             $otherUserName = (string) ($stmt->fetchColumn() ?: 'User');
         }
+
+        // If no messages yet, default to chatting with the listing owner (unless you're the owner).
+        if (($otherUserId === null || $otherUserId === '') && empty($thread)) {
+            $ownerId = (string)($listing['owner_user_id'] ?? '');
+            if ($ownerId !== '' && $ownerId !== $uid) {
+                $otherUserId = $ownerId;
+                $otherUserName = (string)($listing['owner_name'] ?? 'Owner');
+            }
+        }
         view_render(__DIR__ . '/../app/views/inbox.php', [
             'config' => $config,
             'conversations' => [],
@@ -558,6 +573,90 @@ if (route_is($path, '/inbox')) {
         'other_user_id' => null,
         'other_user_name' => null,
     ]);
+    exit;
+}
+
+if (route_is($path, '/booking/respond') && $method === 'POST') {
+    auth_require_login();
+    $pdo = db_require($config);
+    $uid = (string)auth_user_id();
+
+    $messageId = trim((string)($_POST['message_id'] ?? ''));
+    $action = trim((string)($_POST['action'] ?? ''));
+    if ($messageId === '' || !in_array($action, ['approve', 'reject'], true)) {
+        flash_set('error', 'Invalid action.');
+        header('Location: ' . g2g_u('/inbox'));
+        exit;
+    }
+
+    $stmt = $pdo->prepare('select id, listing_id, from_user_id, to_user_id, body from messages where id = :id');
+    $stmt->execute([':id' => $messageId]);
+    $msg = $stmt->fetch();
+    if (!$msg) {
+        flash_set('error', 'Message not found.');
+        header('Location: ' . g2g_u('/inbox'));
+        exit;
+    }
+
+    $body = (string)($msg['body'] ?? '');
+    if (!str_starts_with($body, 'Booking request:')) {
+        flash_set('error', 'This message is not a booking request.');
+        header('Location: ' . g2g_u('/inbox?listing=' . urlencode((string)($msg['listing_id'] ?? ''))));
+        exit;
+    }
+
+    $listingId = (string)($msg['listing_id'] ?? '');
+    $renterId = (string)($msg['from_user_id'] ?? '');
+
+    $stmt = $pdo->prepare('select id, title, owner_user_id, status from listings where id = :id');
+    $stmt->execute([':id' => $listingId]);
+    $listing = $stmt->fetch();
+    if (!$listing || (string)($listing['status'] ?? '') !== 'available') {
+        flash_set('error', 'Listing not available.');
+        header('Location: ' . g2g_u('/inbox'));
+        exit;
+    }
+
+    $ownerId = (string)($listing['owner_user_id'] ?? '');
+    if ($ownerId === '' || $ownerId !== $uid) {
+        http_response_code(403);
+        echo '403 Forbidden';
+        exit;
+    }
+
+    // Prevent duplicate decisions.
+    $chk = $pdo->prepare("
+        select count(*) from messages
+        where listing_id = :lid
+          and from_user_id = :owner
+          and to_user_id = :renter
+          and body ilike :marker
+    ");
+    $chk->execute([
+        ':lid' => $listingId,
+        ':owner' => $ownerId,
+        ':renter' => $renterId,
+        ':marker' => '%[req:' . $messageId . ']%',
+    ]);
+    $already = (int)$chk->fetchColumn();
+    if ($already > 0) {
+        flash_set('success', 'Decision already sent.');
+        header('Location: ' . g2g_u('/inbox?listing=' . urlencode($listingId)));
+        exit;
+    }
+
+    $title = (string)($listing['title'] ?? 'listing');
+    if ($action === 'approve') {
+        $decisionText = 'Booking approved for "' . $title . '". [req:' . $messageId . ']';
+    } else {
+        $decisionText = 'Booking rejected for "' . $title . '". [req:' . $messageId . ']';
+    }
+
+    $pdo->prepare('insert into messages (listing_id, from_user_id, to_user_id, body) values (:lid, :from, :to, :body)')
+        ->execute([':lid' => $listingId, ':from' => $ownerId, ':to' => $renterId, ':body' => $decisionText]);
+
+    flash_set('success', $action === 'approve' ? 'Booking approved.' : 'Booking rejected.');
+    header('Location: ' . g2g_u('/inbox?listing=' . urlencode($listingId)));
     exit;
 }
 

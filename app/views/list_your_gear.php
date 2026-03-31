@@ -182,11 +182,39 @@ $catIcons = [
                             </div>
 
                             <div class="grid grid-cols-1 sm:grid-cols-3 gap-6">
-                                <div class="flex flex-col gap-2">
+                                <div id="price-col" class="flex flex-col gap-2 sm:col-span-1 relative">
                                     <label class="text-xs font-bold uppercase tracking-wider text-slate-500 ml-0.5" data-i18n="list_field_price_per_day">Price / day</label>
-                                    <div class="relative">
-                                        <span class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500 font-bold text-sm">€</span>
-                                        <input name="price_per_day" class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 pl-8 pr-4 py-3 text-sm focus:ring-2 focus:ring-primary outline-none" type="number" step="0.01" min="0" placeholder="0.00" required/>
+                                    <div id="price-wrapper" class="relative">
+                                        <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-primary font-extrabold text-lg pointer-events-none z-10">€</span>
+                                        <input id="price-input" name="price_per_day" autocomplete="off" class="w-full rounded-xl border-2 border-primary/30 dark:border-primary/20 bg-primary/[0.03] dark:bg-primary/[0.06] pl-10 pr-4 py-3.5 text-lg font-bold text-slate-900 dark:text-white focus:ring-2 focus:ring-primary focus:border-primary outline-none transition-colors" type="number" step="0.01" min="0" placeholder="0.00" required/>
+                                        <div id="price-dropdown" class="hidden absolute left-0 right-0 top-full mt-1.5 z-50 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 shadow-xl shadow-black/10 overflow-hidden">
+                                            <div class="px-3 py-2 text-[10px] font-bold uppercase tracking-widest text-slate-400 dark:text-slate-500">Suggested prices</div>
+                                            <div class="price-option flex items-center justify-between px-3 py-2.5 cursor-pointer hover:bg-primary/5 transition-colors" data-price="5">
+                                                <span class="text-sm font-bold text-slate-800 dark:text-slate-100">€5</span>
+                                                <span class="text-[11px] text-slate-400">Small accessories</span>
+                                            </div>
+                                            <div class="price-option flex items-center justify-between px-3 py-2.5 cursor-pointer hover:bg-primary/5 transition-colors" data-price="10">
+                                                <span class="text-sm font-bold text-slate-800 dark:text-slate-100">€10</span>
+                                                <span class="text-[11px] text-slate-400">Balls, basic gear</span>
+                                            </div>
+                                            <div class="price-option flex items-center justify-between px-3 py-2.5 cursor-pointer hover:bg-primary/5 transition-colors" data-price="15">
+                                                <span class="text-sm font-bold text-slate-800 dark:text-slate-100">€15</span>
+                                                <span class="text-[11px] text-slate-400">Helmets, pads</span>
+                                            </div>
+                                            <div class="price-option flex items-center justify-between px-3 py-2.5 cursor-pointer hover:bg-primary/5 transition-colors" data-price="25">
+                                                <span class="text-sm font-bold text-slate-800 dark:text-slate-100">€25</span>
+                                                <span class="text-[11px] text-slate-400">Bikes, surfboards</span>
+                                            </div>
+                                            <div class="price-option flex items-center justify-between px-3 py-2.5 cursor-pointer hover:bg-primary/5 transition-colors" data-price="35">
+                                                <span class="text-sm font-bold text-slate-800 dark:text-slate-100">€35</span>
+                                                <span class="text-[11px] text-slate-400">Premium equipment</span>
+                                            </div>
+                                            <div class="price-option flex items-center justify-between px-3 py-2.5 cursor-pointer hover:bg-primary/5 transition-colors" data-price="50">
+                                                <span class="text-sm font-bold text-slate-800 dark:text-slate-100">€50</span>
+                                                <span class="text-[11px] text-slate-400">High-end / bundles</span>
+                                            </div>
+                                            <div class="px-3 py-2 border-t border-slate-100 dark:border-slate-800 text-[10px] text-slate-400 text-center">Or type a custom amount</div>
+                                        </div>
                                     </div>
                                 </div>
                                 <div class="flex flex-col gap-2 sm:col-span-2">
@@ -281,6 +309,47 @@ $catIcons = [
             </div>
         </div>
     </main>
+
+    <script>
+    (function() {
+        var priceInput = document.getElementById('price-input');
+        var dropdown = document.getElementById('price-dropdown');
+        var wrapper = document.getElementById('price-wrapper');
+        var col = document.getElementById('price-col');
+        if (!priceInput || !dropdown || !wrapper) return;
+
+        var options = dropdown.querySelectorAll('.price-option');
+
+        function show() {
+            dropdown.classList.remove('hidden');
+            if (col) col.style.zIndex = '60';
+        }
+        function hide() {
+            dropdown.classList.add('hidden');
+            if (col) col.style.zIndex = '';
+        }
+
+        priceInput.addEventListener('focus', show);
+
+        options.forEach(function(opt) {
+            opt.addEventListener('mousedown', function(e) {
+                e.preventDefault();
+                priceInput.value = opt.getAttribute('data-price');
+                priceInput.dispatchEvent(new Event('input'));
+                hide();
+                priceInput.blur();
+            });
+        });
+
+        document.addEventListener('mousedown', function(e) {
+            if (!wrapper.contains(e.target)) hide();
+        });
+
+        priceInput.addEventListener('keydown', function(e) {
+            if (e.key === 'Escape') { hide(); priceInput.blur(); }
+        });
+    })();
+    </script>
 
     <script>
     (function() {

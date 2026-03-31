@@ -51,10 +51,54 @@ $loggedIn = function_exists('auth_user_id') && auth_user_id() !== null;
 
     <main class="max-w-7xl mx-auto px-6 w-full flex-1 py-8">
         <?php if ($flash): ?>
-            <div class="mb-6 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/50 px-4 py-3 text-sm">
-                <span class="font-semibold"><?= htmlspecialchars((string)($flash['type'] ?? 'info')) ?></span>
-                <span class="ml-2"><?= htmlspecialchars((string)($flash['message'] ?? '')) ?></span>
+            <?php
+            $ft = strtolower((string)($flash['type'] ?? 'info'));
+            $isOk = in_array($ft, ['success', 'ok'], true);
+            $isErr = in_array($ft, ['error', 'danger'], true);
+            $toastIcon = $isOk ? 'check_circle' : ($isErr ? 'error' : 'info');
+            $toastRing = $isOk ? 'ring-emerald-500/30' : ($isErr ? 'ring-rose-500/30' : 'ring-slate-500/25');
+            $toastBg = $isOk ? 'bg-emerald-500/10' : ($isErr ? 'bg-rose-500/10' : 'bg-slate-500/10');
+            $toastIconColor = $isOk ? 'text-emerald-400' : ($isErr ? 'text-rose-400' : 'text-slate-300');
+            ?>
+            <div id="g2g-toast" class="fixed top-24 right-6 z-[60] w-[min(420px,calc(100vw-2rem))] rounded-2xl ring-1 <?= $toastRing ?> bg-white/80 dark:bg-slate-950/70 backdrop-blur shadow-2xl shadow-black/20 overflow-hidden">
+                <div class="flex gap-3 p-4">
+                    <div class="h-10 w-10 rounded-xl flex items-center justify-center <?= $toastBg ?>">
+                        <span class="material-symbols-outlined <?= $toastIconColor ?>"><?= htmlspecialchars($toastIcon) ?></span>
+                    </div>
+                    <div class="min-w-0 flex-1">
+                        <div class="text-xs font-black uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                            <?= htmlspecialchars((string)($flash['type'] ?? 'info')) ?>
+                        </div>
+                        <div class="mt-1 text-sm font-semibold text-slate-900 dark:text-slate-100 break-words">
+                            <?= htmlspecialchars((string)($flash['message'] ?? '')) ?>
+                        </div>
+                    </div>
+                    <button type="button" id="g2g-toast-close" class="h-9 w-9 rounded-xl border border-slate-200/70 dark:border-slate-800 bg-white/60 dark:bg-slate-900/40 hover:border-primary transition-colors shrink-0">
+                        <span class="material-symbols-outlined text-slate-500 dark:text-slate-300 text-[20px]">close</span>
+                    </button>
+                </div>
+                <div class="h-1 w-full bg-slate-200/60 dark:bg-slate-800/60">
+                    <div id="g2g-toast-bar" class="h-full w-full bg-primary origin-left"></div>
+                </div>
             </div>
+            <script>
+            (function() {
+                var toast = document.getElementById('g2g-toast');
+                var btn = document.getElementById('g2g-toast-close');
+                var bar = document.getElementById('g2g-toast-bar');
+                if (!toast) return;
+                var ms = 4500;
+                var start = performance.now();
+                function tick(now) {
+                    var t = Math.min(1, (now - start) / ms);
+                    if (bar) bar.style.transform = 'scaleX(' + (1 - t) + ')';
+                    if (t < 1) requestAnimationFrame(tick);
+                    else toast.remove();
+                }
+                requestAnimationFrame(tick);
+                if (btn) btn.addEventListener('click', function() { toast.remove(); });
+            })();
+            </script>
         <?php endif; ?>
 
         <?php if (!$listing): ?>
@@ -91,114 +135,118 @@ $loggedIn = function_exists('auth_user_id') && auth_user_id() !== null;
                 <span class="text-slate-700 dark:text-slate-300"><?= htmlspecialchars($pageTitle) ?></span>
             </p>
 
-            <div class="grid grid-cols-1 lg:grid-cols-3 gap-10 lg:gap-12">
-                <div class="lg:col-span-2 space-y-8">
-                    <div id="listing-gallery">
-                        <div class="aspect-[4/3] w-full rounded-xl overflow-hidden bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
-                            <?php if ($hero): ?>
-                                <img id="listing-main-img" class="w-full h-full object-cover" src="<?= htmlspecialchars((string)$hero) ?>" alt="<?= htmlspecialchars($pageTitle) ?>"/>
-                            <?php else: ?>
-                                <div class="w-full h-full flex items-center justify-center text-slate-400 text-sm" data-i18n="search_no_photo">No photo</div>
-                            <?php endif; ?>
-                        </div>
-                        <?php if (count($photos) > 1): ?>
-                            <div class="flex gap-2 mt-3 overflow-x-auto pb-1" id="listing-thumbs">
-                                <?php foreach ($photos as $i => $url): ?>
-                                    <?php $url = is_string($url) ? ltrim($url, '/') : $url; ?>
-                                    <button type="button"
-                                            class="listing-thumb shrink-0 w-16 h-16 rounded-lg overflow-hidden border border-slate-200 dark:border-slate-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary <?= $i === 0 ? 'ring-2 ring-primary' : 'opacity-60 hover:opacity-100' ?>"
-                                            data-src="<?= htmlspecialchars((string)$url) ?>"
-                                            data-i18n-aria-label="listing_photo_aria"
-                                            aria-label="Photo <?= (int)($i + 1) ?>">
-                                        <img src="<?= htmlspecialchars((string)$url) ?>" alt="" class="w-full h-full object-cover"/>
-                                    </button>
-                                <?php endforeach; ?>
-                            </div>
-                        <?php endif; ?>
-                    </div>
-
-                    <div>
-                        <h1 class="text-3xl md:text-4xl font-bold tracking-tight"><?= htmlspecialchars((string)$listing['title']) ?></h1>
-                        <div class="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-slate-500 dark:text-slate-400">
-                            <span class="inline-flex items-center gap-1">
-                                <span class="material-symbols-outlined text-base">location_on</span>
-                                <?= htmlspecialchars((string)($listing['location_text'] ?? '')) ?>
-                            </span>
-                            <?php if ($category !== ''): ?>
-                                <span><?= htmlspecialchars($category) ?></span>
-                            <?php endif; ?>
-                        </div>
-                        <p class="mt-4 text-sm">
-                            <a href="profile?user=<?= urlencode($ownerId) ?>" class="text-primary font-semibold hover:underline"><span data-i18n="listing_hosted_by">Hosted by</span> <?= htmlspecialchars($ownerName) ?></a>
-                        </p>
-                    </div>
-
-                    <?php if (!$isAvailable): ?>
-                    <div class="rounded-xl border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-sm text-amber-900 dark:text-amber-200">
-                        <?php if (($listing['status'] ?? '') === 'pending'): ?>
-                            <strong data-i18n="listing_pending_title">Pending approval.</strong> <span data-i18n="listing_pending_body">This listing is visible only to you until an admin publishes it.</span>
-                        <?php elseif (($listing['status'] ?? '') === 'rejected'): ?>
-                            <strong data-i18n="listing_rejected_title">Not published.</strong> <span data-i18n="listing_rejected_body">This listing was not approved.</span>
-                        <?php else: ?>
-                            <strong data-i18n="listing_unavailable">Unavailable.</strong>
-                        <?php endif; ?>
-                    </div>
-                    <?php endif; ?>
-
-                    <div class="border-t border-slate-200 dark:border-slate-800 pt-8">
-                        <h2 class="text-lg font-bold mb-3" data-i18n="listing_description">Description</h2>
-                        <p class="text-slate-600 dark:text-slate-400 leading-relaxed"><?= nl2br(htmlspecialchars((string)($listing['description'] ?? ''))) ?></p>
-                    </div>
-
-                    <?php if ($isAvailable): ?>
-                    <div class="border-t border-slate-200 dark:border-slate-800 pt-8">
-                        <h2 class="text-lg font-bold mb-3" data-i18n="listing_message_owner">Message the owner</h2>
-                        <?php if ($loggedIn): ?>
-                            <form method="post" action="messages/send" class="space-y-3 max-w-xl">
-                                <input type="hidden" name="listing_id" value="<?= htmlspecialchars($listingId) ?>"/>
-                                <textarea name="body" rows="3" required data-i18n-placeholder="listing_message_placeholder" placeholder="Hi! Is this available next weekend?"
-                                    class="w-full rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-4 py-3 text-sm focus:ring-2 focus:ring-primary outline-none"></textarea>
-                                <button type="submit" class="px-5 py-2.5 rounded-xl bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 text-sm font-bold hover:opacity-90 transition-opacity" data-i18n="listing_send_message">Send message</button>
-                            </form>
-                        <?php else: ?>
-                            <div class="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/40 p-4 text-sm">
-                                <p class="text-slate-600 dark:text-slate-300 mb-3" data-i18n="listing_login_required_msg">Log in required. You will see a confirmation after sending.</p>
-                                <a href="login" class="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-primary text-white font-semibold hover:opacity-90 transition-opacity">
-                                    <span class="material-symbols-outlined text-base">login</span>
-                                    <span data-i18n="listing_login_to_message">Login to message</span>
-                                </a>
-                            </div>
-                        <?php endif; ?>
-                    </div>
-                    <?php endif; ?>
-                </div>
-
-                <aside class="lg:col-span-1">
-                    <div class="lg:sticky lg:top-28 rounded-xl border border-slate-200 dark:border-slate-800 overflow-hidden">
-                        <div class="p-6 bg-white dark:bg-background-dark">
-                            <p class="text-sm text-slate-500 dark:text-slate-400 mb-1" data-i18n="listing_price_per_day">Price per day</p>
-                            <p class="text-3xl font-black">€<?= htmlspecialchars((string)($listing['price_per_day'] ?? '')) ?> <span class="text-base font-normal text-slate-500" data-i18n="listing_per_day">/ day</span></p>
-                            <?php if ($isAvailable): ?>
-                                <?php if ($loggedIn): ?>
-                                    <?php if ($isOwner): ?>
-                                        <button type="button" disabled class="mt-6 w-full py-3 rounded-xl bg-slate-200 dark:bg-slate-800 text-slate-500 text-sm font-bold cursor-not-allowed">
-                                            This is your listing
-                                        </button>
-                                        <p class="text-center text-xs text-slate-500 mt-2">You can’t rent it.</p>
-                                    <?php else: ?>
-                                        <a href="checkout?listing=<?= urlencode((string)$listingId) ?>" class="mt-6 block w-full text-center py-3 rounded-xl bg-primary text-white font-bold text-sm hover:opacity-90 transition-opacity" data-i18n="listing_rent_now">Rent now</a>
-                                        <p class="text-center text-xs text-slate-500 mt-2" data-i18n="listing_not_charged">You won&apos;t be charged yet</p>
-                                    <?php endif; ?>
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-10 lg:gap-12">
+                <div class="lg:col-span-2">
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-10 items-stretch">
+                        <div id="listing-gallery" class="flex flex-col h-full">
+                            <div class="aspect-[4/3] lg:aspect-auto flex-1 w-full rounded-xl overflow-hidden bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+                                <?php if ($hero): ?>
+                                    <img id="listing-main-img" class="w-full h-full object-cover" src="<?= htmlspecialchars((string)$hero) ?>" alt="<?= htmlspecialchars($pageTitle) ?>"/>
                                 <?php else: ?>
-                                    <a href="login" class="mt-6 block w-full text-center py-3 rounded-xl bg-primary text-white font-bold text-sm hover:opacity-90 transition-opacity" data-i18n="listing_login_to_rent">Login to rent</a>
-                                    <p class="text-center text-xs text-slate-500 mt-2" data-i18n="listing_login_before_checkout">Please sign in before checkout.</p>
+                                    <div class="w-full h-full flex items-center justify-center text-slate-400 text-sm" data-i18n="search_no_photo">No photo</div>
                                 <?php endif; ?>
-                            <?php else: ?>
-                            <button type="button" disabled class="mt-6 w-full py-3 rounded-xl bg-slate-200 dark:bg-slate-800 text-slate-500 text-sm font-bold cursor-not-allowed" data-i18n="listing_not_bookable">Not bookable yet</button>
+                            </div>
+                            <?php if (count($photos) > 1): ?>
+                                <div class="flex gap-2 mt-3 overflow-x-auto pb-1" id="listing-thumbs">
+                                    <?php foreach ($photos as $i => $url): ?>
+                                        <?php $url = is_string($url) ? ltrim($url, '/') : $url; ?>
+                                        <button type="button"
+                                                class="listing-thumb shrink-0 w-16 h-16 rounded-lg overflow-hidden border border-slate-200 dark:border-slate-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary <?= $i === 0 ? 'ring-2 ring-primary' : 'opacity-60 hover:opacity-100' ?>"
+                                                data-src="<?= htmlspecialchars((string)$url) ?>"
+                                                data-i18n-aria-label="listing_photo_aria"
+                                                aria-label="Photo <?= (int)($i + 1) ?>">
+                                            <img src="<?= htmlspecialchars((string)$url) ?>" alt="" class="w-full h-full object-cover"/>
+                                        </button>
+                                    <?php endforeach; ?>
+                                </div>
                             <?php endif; ?>
                         </div>
+
+                        <div class="space-y-8">
+                            <div>
+                                <h1 class="text-3xl md:text-4xl font-bold tracking-tight"><?= htmlspecialchars((string)$listing['title']) ?></h1>
+                                <div class="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-slate-500 dark:text-slate-400">
+                                    <span class="inline-flex items-center gap-1">
+                                        <span class="material-symbols-outlined text-base">location_on</span>
+                                        <?= htmlspecialchars((string)($listing['location_text'] ?? '')) ?>
+                                    </span>
+                                    <?php if ($category !== ''): ?>
+                                        <span><?= htmlspecialchars($category) ?></span>
+                                    <?php endif; ?>
+                                </div>
+                                <p class="mt-4 text-sm">
+                                    <a href="profile?user=<?= urlencode($ownerId) ?>" class="text-primary font-semibold hover:underline"><span data-i18n="listing_hosted_by">Hosted by</span> <?= htmlspecialchars($ownerName) ?></a>
+                                </p>
+                            </div>
+
+                            <?php if (!$isAvailable): ?>
+                            <div class="rounded-xl border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-sm text-amber-900 dark:text-amber-200">
+                                <?php if (($listing['status'] ?? '') === 'pending'): ?>
+                                    <strong data-i18n="listing_pending_title">Pending approval.</strong> <span data-i18n="listing_pending_body">This listing is visible only to you until an admin publishes it.</span>
+                                <?php elseif (($listing['status'] ?? '') === 'rejected'): ?>
+                                    <strong data-i18n="listing_rejected_title">Not published.</strong> <span data-i18n="listing_rejected_body">This listing was not approved.</span>
+                                <?php else: ?>
+                                    <strong data-i18n="listing_unavailable">Unavailable.</strong>
+                                <?php endif; ?>
+                            </div>
+                            <?php endif; ?>
+
+                            <div class="border-t border-slate-200 dark:border-slate-800 pt-6">
+                                <h2 class="text-lg font-bold mb-3" data-i18n="listing_description">Description</h2>
+                                <p class="text-slate-600 dark:text-slate-400 leading-relaxed"><?= nl2br(htmlspecialchars((string)($listing['description'] ?? ''))) ?></p>
+                            </div>
+
+                            <?php if ($isAvailable): ?>
+                            <div class="border-t border-slate-200 dark:border-slate-800 pt-6">
+                                <h2 class="text-lg font-bold mb-3" data-i18n="listing_message_owner">Message the owner</h2>
+                                <?php if ($loggedIn): ?>
+                                    <form method="post" action="messages/send" class="space-y-3">
+                                        <input type="hidden" name="listing_id" value="<?= htmlspecialchars($listingId) ?>"/>
+                                        <textarea name="body" rows="3" required data-i18n-placeholder="listing_message_placeholder" placeholder="Hi! Is this available next weekend?"
+                                            class="w-full rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-4 py-3 text-sm focus:ring-2 focus:ring-primary outline-none"></textarea>
+                                        <button type="submit" class="px-5 py-2.5 rounded-xl bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 text-sm font-bold hover:opacity-90 transition-opacity" data-i18n="listing_send_message">Send message</button>
+                                    </form>
+                                <?php else: ?>
+                                    <div class="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/40 p-4 text-sm">
+                                        <p class="text-slate-600 dark:text-slate-300 mb-3" data-i18n="listing_login_required_msg">Log in required. You will see a confirmation after sending.</p>
+                                        <a href="login" class="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-primary text-white font-semibold hover:opacity-90 transition-opacity">
+                                            <span class="material-symbols-outlined text-base">login</span>
+                                            <span data-i18n="listing_login_to_message">Login to message</span>
+                                        </a>
+                                    </div>
+                                <?php endif; ?>
+                            </div>
+                            <?php endif; ?>
+
+                            <div class="border-t border-slate-200 dark:border-slate-800 pt-6">
+                                <div class="rounded-xl border border-slate-200 dark:border-slate-800 overflow-hidden">
+                                    <div class="p-6 bg-white dark:bg-background-dark">
+                                        <p class="text-sm text-slate-500 dark:text-slate-400 mb-1" data-i18n="listing_price_per_day">Price per day</p>
+                                        <p class="text-3xl font-black">€<?= htmlspecialchars((string)($listing['price_per_day'] ?? '')) ?> <span class="text-base font-normal text-slate-500" data-i18n="listing_per_day">/ day</span></p>
+                                        <?php if ($isAvailable): ?>
+                                            <?php if ($loggedIn): ?>
+                                                <?php if ($isOwner): ?>
+                                                    <button type="button" disabled class="mt-6 w-full py-3 rounded-xl bg-slate-200 dark:bg-slate-800 text-slate-500 text-sm font-bold cursor-not-allowed">
+                                                        This is your listing
+                                                    </button>
+                                                    <p class="text-center text-xs text-slate-500 mt-2">You can’t rent it.</p>
+                                                <?php else: ?>
+                                                    <a href="checkout?listing=<?= urlencode((string)$listingId) ?>" class="mt-6 block w-full text-center py-3 rounded-xl bg-primary text-white font-bold text-sm hover:opacity-90 transition-opacity" data-i18n="listing_rent_now">Rent now</a>
+                                                    <p class="text-center text-xs text-slate-500 mt-2" data-i18n="listing_not_charged">You won&apos;t be charged yet</p>
+                                                <?php endif; ?>
+                                            <?php else: ?>
+                                                <a href="login" class="mt-6 block w-full text-center py-3 rounded-xl bg-primary text-white font-bold text-sm hover:opacity-90 transition-opacity" data-i18n="listing_login_to_rent">Login to rent</a>
+                                                <p class="text-center text-xs text-slate-500 mt-2" data-i18n="listing_login_before_checkout">Please sign in before checkout.</p>
+                                            <?php endif; ?>
+                                        <?php else: ?>
+                                        <button type="button" disabled class="mt-6 w-full py-3 rounded-xl bg-slate-200 dark:bg-slate-800 text-slate-500 text-sm font-bold cursor-not-allowed" data-i18n="listing_not_bookable">Not bookable yet</button>
+                                        <?php endif; ?>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
                     </div>
-                </aside>
+                </div>
             </div>
         <?php endif; ?>
     </main>
