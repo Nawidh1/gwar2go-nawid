@@ -164,5 +164,9 @@ if ($g2gEnv === 'dev') {
       <span><?= $g2gDbOk ? 'DB ok' : 'DB error' ?></span>
     </div>
 <?php } ?>
-<script src="assets/js/i18n.js"></script>
+<?php
+$g2gI18nPath = __DIR__ . '/../../../public/assets/js/i18n.js';
+$g2gI18nV = is_file($g2gI18nPath) ? (string) filemtime($g2gI18nPath) : '1';
+?>
+<script src="assets/js/i18n.js?v=<?= htmlspecialchars($g2gI18nV, ENT_QUOTES) ?>"></script>
 

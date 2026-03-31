@@ -68,6 +68,45 @@ $total_items = max(0, (int)($total_items ?? 0));
         }
         .animate-float-slow { animation: float-slow 8s ease-in-out infinite; }
         .animate-float-slower { animation: float-slower 11s ease-in-out infinite; }
+
+        /* Hero: scroll reveal + title hover */
+        .g2g-reveal {
+            opacity: 0;
+            transform: translateY(1.35rem);
+            transition:
+                opacity 0.9s cubic-bezier(0.22, 1, 0.36, 1),
+                transform 0.9s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        .g2g-reveal.is-visible {
+            opacity: 1;
+            transform: translateY(0);
+        }
+        .g2g-reveal-delay-1 { transition-delay: 0.1s; }
+        .g2g-reveal-delay-2 { transition-delay: 0.22s; }
+        .g2g-reveal-delay-3 { transition-delay: 0.34s; }
+        .g2g-reveal-delay-4 { transition-delay: 0.44s; }
+        .g2g-hero-title {
+            display: inline-block;
+            transition:
+                transform 0.55s cubic-bezier(0.22, 1, 0.36, 1),
+                text-shadow 0.55s ease,
+                filter 0.55s ease;
+        }
+        .g2g-hero-title:hover {
+            transform: translateY(-4px) scale(1.02);
+            text-shadow: 0 2px 28px rgba(255, 255, 255, 0.45), 0 8px 40px rgba(0, 0, 0, 0.35);
+            filter: brightness(1.06);
+        }
+        @media (prefers-reduced-motion: reduce) {
+            .g2g-reveal {
+                opacity: 1 !important;
+                transform: none !important;
+                transition: none !important;
+            }
+            .g2g-reveal-delay-1, .g2g-reveal-delay-2, .g2g-reveal-delay-3, .g2g-reveal-delay-4 { transition-delay: 0s !important; }
+            .g2g-hero-title { transition: none !important; }
+            .g2g-hero-title:hover { transform: none !important; filter: none !important; }
+        }
     </style>
 </head>
 <body class="bg-background-light dark:bg-background-dark text-slate-900 dark:text-slate-100 antialiased">
@@ -90,7 +129,7 @@ require __DIR__ . '/partials/header.php';
 <?php endif; ?>
 
 <main>
-    <section class="relative pt-24 pb-32 px-6 overflow-hidden">
+    <section class="g2g-hero-section relative pt-24 pb-32 px-6 overflow-hidden">
         <!-- Background photo -->
         <img
             src="https://images.unsplash.com/photo-1530549387789-4c1017266635?auto=format&fit=crop&w=1920&q=80"
@@ -103,15 +142,15 @@ require __DIR__ . '/partials/header.php';
         <div class="absolute bottom-0 left-0 right-0 h-24 bg-gradient-to-t from-background-light dark:from-background-dark to-transparent pointer-events-none"></div>
 
         <div class="relative max-w-7xl mx-auto text-center">
-            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/15 backdrop-blur-sm text-white text-xs font-bold mb-6 tracking-wider uppercase ring-1 ring-white/20">
+            <div class="g2g-reveal inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/15 backdrop-blur-sm text-white text-xs font-bold mb-6 tracking-wider uppercase ring-1 ring-white/20">
                 <span class="material-symbols-outlined text-sm">bolt</span>
                 <span data-i18n="hero_badge">Adventure Awaits</span>
             </div>
-            <h2 class="text-5xl md:text-7xl font-black tracking-tight mb-4 max-w-4xl mx-auto leading-[1.1] text-white drop-shadow-lg" data-i18n-html="hero_title_full">
-                Rent sports gear <span class="text-white/50 italic">before</span> you buy it.
+            <h2 class="g2g-reveal g2g-reveal-delay-1 text-5xl md:text-7xl font-black tracking-tight mb-4 max-w-4xl mx-auto leading-[1.1] text-white drop-shadow-lg">
+                <span class="g2g-hero-title" data-i18n="hero_title_full">Rent sports gear before you buy it.</span>
             </h2>
-            <p class="text-white/70 text-lg mb-8 max-w-xl mx-auto">Find quality sports equipment from people in your city. Try before you buy.</p>
-            <div class="flex flex-col sm:flex-row items-center justify-center gap-4 max-w-lg mx-auto">
+            <p class="g2g-reveal g2g-reveal-delay-2 text-white/70 text-lg mb-8 max-w-xl mx-auto">Find quality sports equipment from people in your city. Try before you buy.</p>
+            <div class="g2g-reveal g2g-reveal-delay-3 flex flex-col sm:flex-row items-center justify-center gap-4 max-w-lg mx-auto">
                 <div class="relative w-full">
                     <span class="material-symbols-outlined absolute left-4 top-1/2 -translate-y-1/2 text-slate-400">location_on</span>
                     <input class="w-full bg-white/95 dark:bg-slate-900/90 backdrop-blur-md border border-white/20 dark:border-slate-700 rounded-xl py-4 pl-12 pr-4 focus:ring-2 focus:ring-primary shadow-2xl shadow-black/20 placeholder:text-slate-400" data-i18n-placeholder="hero_placeholder" placeholder="Near Los Angeles, CA" type="text"/>
@@ -223,6 +262,29 @@ require __DIR__ . '/partials/header.php';
     </section>
     <?php require __DIR__ . '/partials/footer.php'; ?>
 </main>
+<script>
+(function () {
+    var hero = document.querySelector('.g2g-hero-section');
+    if (!hero) return;
+    var els = hero.querySelectorAll('.g2g-reveal');
+    if (!els.length) return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        els.forEach(function (el) { el.classList.add('is-visible'); });
+        return;
+    }
+    var io = new IntersectionObserver(
+        function (entries) {
+            entries.forEach(function (entry) {
+                if (!entry.isIntersecting) return;
+                els.forEach(function (el) { el.classList.add('is-visible'); });
+                io.disconnect();
+            });
+        },
+        { threshold: 0.06, rootMargin: '0px 0px -8% 0px' }
+    );
+    io.observe(hero);
+})();
+</script>
 </body>
 </html>
 

@@ -43,6 +43,43 @@
             background: #333;
             border-radius: 10px;
         }
+        .g2g-reveal {
+            opacity: 0;
+            transform: translateY(1.35rem);
+            transition:
+                opacity 0.9s cubic-bezier(0.22, 1, 0.36, 1),
+                transform 0.9s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        .g2g-reveal.is-visible {
+            opacity: 1;
+            transform: translateY(0);
+        }
+        .g2g-reveal-delay-1 { transition-delay: 0.1s; }
+        .g2g-reveal-delay-2 { transition-delay: 0.22s; }
+        .g2g-reveal-delay-3 { transition-delay: 0.34s; }
+        .g2g-reveal-delay-4 { transition-delay: 0.44s; }
+        .g2g-hero-title {
+            display: inline-block;
+            transition:
+                transform 0.55s cubic-bezier(0.22, 1, 0.36, 1),
+                text-shadow 0.55s ease,
+                filter 0.55s ease;
+        }
+        .g2g-hero-title:hover {
+            transform: translateY(-4px) scale(1.02);
+            text-shadow: 0 2px 28px rgba(255, 255, 255, 0.45), 0 8px 40px rgba(0, 0, 0, 0.35);
+            filter: brightness(1.06);
+        }
+        @media (prefers-reduced-motion: reduce) {
+            .g2g-reveal {
+                opacity: 1 !important;
+                transform: none !important;
+                transition: none !important;
+            }
+            .g2g-reveal-delay-1, .g2g-reveal-delay-2, .g2g-reveal-delay-3, .g2g-reveal-delay-4 { transition-delay: 0s !important; }
+            .g2g-hero-title { transition: none !important; }
+            .g2g-hero-title:hover { transform: none !important; filter: none !important; }
+        }
     </style>
 </head>
 <body class="bg-background-light dark:bg-background-dark text-slate-900 dark:text-slate-100 antialiased">
@@ -79,16 +116,16 @@
 </header>
 <main>
 <!-- Hero Section -->
-<section class="relative pt-16 pb-24 px-6">
+<section class="g2g-hero-section relative pt-16 pb-24 px-6">
 <div class="max-w-7xl mx-auto text-center">
-<div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary/10 text-primary text-xs font-bold mb-6 tracking-wider uppercase">
+<div class="g2g-reveal inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary/10 text-primary text-xs font-bold mb-6 tracking-wider uppercase">
 <span class="material-symbols-outlined text-sm">bolt</span>
                     Adventure Awaits
                 </div>
-<h2 class="text-5xl md:text-7xl font-black tracking-tight mb-8 max-w-4xl mx-auto leading-[1.1]">
-                    Rent sports gear <span class="text-slate-400 dark:text-slate-600 italic">before</span> you buy it.
+<h2 class="g2g-reveal g2g-reveal-delay-1 text-5xl md:text-7xl font-black tracking-tight mb-8 max-w-4xl mx-auto leading-[1.1] text-white">
+                    <span class="g2g-hero-title">Rent sports gear before you buy it.</span>
                 </h2>
-<div class="flex flex-col sm:flex-row items-center justify-center gap-4 max-w-lg mx-auto">
+<div class="g2g-reveal g2g-reveal-delay-2 flex flex-col sm:flex-row items-center justify-center gap-4 max-w-lg mx-auto">
 <div class="relative w-full">
 <span class="material-symbols-outlined absolute left-4 top-1/2 -translate-y-1/2 text-slate-400">location_on</span>
 <input class="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl py-4 pl-12 pr-4 focus:ring-2 focus:ring-primary shadow-xl shadow-black/5" placeholder="Near Los Angeles, CA" type="text"/>
@@ -446,4 +483,27 @@
 </div>
 </div>
 </footer>
+<script>
+(function () {
+    var hero = document.querySelector('.g2g-hero-section');
+    if (!hero) return;
+    var els = hero.querySelectorAll('.g2g-reveal');
+    if (!els.length) return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        els.forEach(function (el) { el.classList.add('is-visible'); });
+        return;
+    }
+    var io = new IntersectionObserver(
+        function (entries) {
+            entries.forEach(function (entry) {
+                if (!entry.isIntersecting) return;
+                els.forEach(function (el) { el.classList.add('is-visible'); });
+                io.disconnect();
+            });
+        },
+        { threshold: 0.06, rootMargin: '0px 0px -8% 0px' }
+    );
+    io.observe(hero);
+})();
+</script>
 </body></html>
