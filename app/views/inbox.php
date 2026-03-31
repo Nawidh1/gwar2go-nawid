@@ -8,6 +8,7 @@ $thread = $thread ?? null;
 $other_user_id = $other_user_id ?? null;
 $other_user_name = $other_user_name ?? '';
 $my_id = function_exists('auth_user_id') ? (string) auth_user_id() : '';
+$is_admin = $is_admin ?? false;
 ?>
 <!DOCTYPE html>
 <html class="dark" lang="en"><head>
@@ -101,10 +102,23 @@ require __DIR__ . '/partials/header.php';
 
     <header class="mb-8 flex flex-col md:flex-row md:items-end md:justify-between gap-4">
         <div>
-            <h2 class="text-3xl font-black tracking-tight"><?= $conversation_listing ? '<span data-i18n="inbox_conversation">Conversation</span>' : '<span data-i18n="inbox_inbox">Inbox</span>' ?></h2>
+            <h2 class="text-3xl font-black tracking-tight">
+                <?php if ($conversation_listing): ?>
+                    <span data-i18n="inbox_conversation">Conversation</span>
+                <?php else: ?>
+                    <span data-i18n="inbox_inbox">Inbox</span>
+                    <?php if ($is_admin && !$conversation_listing): ?>
+                        <span class="ml-2 align-middle inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-amber-500/15 text-amber-600 dark:text-amber-400 text-xs font-bold uppercase tracking-wider">
+                            <span class="material-symbols-outlined text-[14px]">shield</span> Admin
+                        </span>
+                    <?php endif; ?>
+                <?php endif; ?>
+            </h2>
             <p class="text-slate-500 dark:text-slate-400 mt-1">
                 <?php if ($conversation_listing): ?>
                     <span data-i18n="inbox_about_prefix">About</span> <strong><?= htmlspecialchars((string)($conversation_listing['title'] ?? '')) ?></strong>
+                <?php elseif ($is_admin): ?>
+                    All conversations across all users. Click to review.
                 <?php else: ?>
                     <span data-i18n="inbox_open_hint">Open a conversation to chat and respond.</span>
                 <?php endif; ?>
@@ -276,32 +290,85 @@ require __DIR__ . '/partials/header.php';
             </div>
         </div>
     <?php else: ?>
-        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
-            <?php foreach ($conversations as $c): ?>
-                <a class="group block rounded-3xl border border-slate-200/70 dark:border-slate-800 bg-white/70 dark:bg-slate-900/50 backdrop-blur p-5 hover:border-primary hover:shadow-2xl hover:shadow-black/10 transition-all"
+        <?php
+        $statusConfig = [
+            'approved' => ['icon' => 'check_circle', 'label' => 'Approved', 'bg' => 'bg-emerald-500/10', 'text' => 'text-emerald-600 dark:text-emerald-400', 'border' => 'border-emerald-500/20'],
+            'rejected' => ['icon' => 'cancel', 'label' => 'Rejected', 'bg' => 'bg-rose-500/10', 'text' => 'text-rose-600 dark:text-rose-400', 'border' => 'border-rose-500/20'],
+            'pending'  => ['icon' => 'schedule', 'label' => 'Pending', 'bg' => 'bg-amber-500/10', 'text' => 'text-amber-600 dark:text-amber-400', 'border' => 'border-amber-500/20'],
+            'chat'     => ['icon' => 'chat_bubble', 'label' => 'Chat', 'bg' => 'bg-slate-500/10', 'text' => 'text-slate-500 dark:text-slate-400', 'border' => 'border-slate-500/15'],
+        ];
+        ?>
+        <div class="space-y-3">
+            <?php foreach ($conversations as $c):
+                $bookingStatus = (string)($c['booking_status'] ?? 'chat');
+                $sc = $statusConfig[$bookingStatus] ?? $statusConfig['chat'];
+                $msgCount = (int)($c['msg_count'] ?? 0);
+                $rawLastAt = (string)($c['last_at'] ?? '');
+                $prettyLastAt = $rawLastAt;
+                try {
+                    if ($rawLastAt !== '') {
+                        $dt = new DateTimeImmutable($rawLastAt);
+                        $today = (new DateTimeImmutable('now'))->format('Y-m-d');
+                        $prettyLastAt = $dt->format('Y-m-d') === $today
+                            ? $dt->format('H:i')
+                            : $dt->format('d M, H:i');
+                    }
+                } catch (Throwable $e) {}
+
+                $lastBody = (string)($c['last_body'] ?? '');
+                $lastBodyDisplay = str_starts_with($lastBody, 'Booking request:')
+                    ? 'Booking request sent'
+                    : (str_starts_with($lastBody, 'Booking approved') ? 'Booking approved'
+                    : (str_starts_with($lastBody, 'Booking rejected') ? 'Booking rejected'
+                    : $lastBody));
+            ?>
+                <a class="group block rounded-2xl border border-slate-200/70 dark:border-slate-800 bg-white/70 dark:bg-slate-900/50 backdrop-blur hover:border-primary hover:shadow-xl hover:shadow-black/5 transition-all overflow-hidden"
                    href="inbox?listing=<?= urlencode((string)$c['listing_id']) ?>">
-                    <div class="flex items-start justify-between gap-4">
-                        <div class="min-w-0">
-                            <div class="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
-                                <span class="inline-flex items-center gap-1">
-                                    <span class="material-symbols-outlined text-[16px]">person</span>
-                                    <span class="font-bold text-slate-900 dark:text-slate-100"><?= htmlspecialchars((string)($c['other_user_name'] ?? '')) ?></span>
-                                </span>
-                                <span class="text-slate-300 dark:text-slate-700">·</span>
-                                <span class="inline-flex items-center gap-1 min-w-0">
-                                    <span class="material-symbols-outlined text-[16px]">inventory_2</span>
-                                    <span class="font-semibold truncate"><?= htmlspecialchars((string)($c['listing_title'] ?? '')) ?></span>
-                                </span>
+                    <div class="flex items-stretch">
+                        <div class="w-1.5 shrink-0 <?= $sc['bg'] ?>"></div>
+                        <div class="flex-1 p-4 sm:p-5 flex items-start gap-4 min-w-0">
+                            <div class="h-10 w-10 rounded-xl <?= $sc['bg'] ?> <?= $sc['text'] ?> flex items-center justify-center shrink-0">
+                                <span class="material-symbols-outlined text-xl"><?= $sc['icon'] ?></span>
                             </div>
-                            <div class="mt-3 text-slate-900 dark:text-slate-100 font-semibold leading-snug line-clamp-2">
-                                <?= htmlspecialchars((string)($c['last_body'] ?? '')) ?>
+                            <div class="flex-1 min-w-0">
+                                <div class="flex items-center gap-2 flex-wrap">
+                                    <span class="font-bold text-sm text-slate-900 dark:text-slate-100 truncate"><?= htmlspecialchars((string)($c['listing_title'] ?? '')) ?></span>
+                                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider <?= $sc['bg'] ?> <?= $sc['text'] ?> border <?= $sc['border'] ?>">
+                                        <?= $sc['label'] ?>
+                                    </span>
+                                </div>
+                                <div class="mt-1 flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
+                                    <?php if ($is_admin && isset($c['renter_name']) && isset($c['owner_name'])): ?>
+                                        <span class="inline-flex items-center gap-1">
+                                            <span class="material-symbols-outlined text-[14px]">shopping_bag</span>
+                                            <?= htmlspecialchars((string)$c['renter_name']) ?>
+                                        </span>
+                                        <span class="material-symbols-outlined text-[12px] text-slate-300 dark:text-slate-600">arrow_forward</span>
+                                        <span class="inline-flex items-center gap-1">
+                                            <span class="material-symbols-outlined text-[14px]">storefront</span>
+                                            <?= htmlspecialchars((string)$c['owner_name']) ?>
+                                        </span>
+                                    <?php else: ?>
+                                        <span class="inline-flex items-center gap-1">
+                                            <span class="material-symbols-outlined text-[14px]">person</span>
+                                            <?= htmlspecialchars((string)($c['other_user_name'] ?? '')) ?>
+                                        </span>
+                                    <?php endif; ?>
+                                    <span class="text-slate-300 dark:text-slate-700">·</span>
+                                    <span class="inline-flex items-center gap-1">
+                                        <span class="material-symbols-outlined text-[14px]">forum</span>
+                                        <?= $msgCount ?> msg<?= $msgCount !== 1 ? 's' : '' ?>
+                                    </span>
+                                </div>
+                                <div class="mt-2 text-sm text-slate-600 dark:text-slate-300 leading-snug line-clamp-1">
+                                    <?= htmlspecialchars($lastBodyDisplay) ?>
+                                </div>
                             </div>
-                        </div>
-                        <div class="text-right shrink-0">
-                            <div class="text-xs text-slate-400 whitespace-nowrap"><?= htmlspecialchars((string)($c['last_at'] ?? '')) ?></div>
-                            <div class="mt-3 inline-flex items-center gap-1 text-primary font-bold text-sm">
-                                <span data-i18n="inbox_open_chat">Open chat</span>
-                                <span class="material-symbols-outlined text-[18px] group-hover:translate-x-0.5 transition-transform">arrow_forward</span>
+                            <div class="shrink-0 text-right flex flex-col items-end gap-2">
+                                <span class="text-[11px] font-medium text-slate-400 dark:text-slate-500 whitespace-nowrap"><?= htmlspecialchars($prettyLastAt) ?></span>
+                                <span class="inline-flex items-center gap-1 text-primary font-bold text-xs opacity-0 group-hover:opacity-100 transition-opacity">
+                                    Open <span class="material-symbols-outlined text-[16px] group-hover:translate-x-0.5 transition-transform">arrow_forward</span>
+                                </span>
                             </div>
                         </div>
                     </div>

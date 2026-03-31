@@ -265,6 +265,7 @@ if (route_is($path, '/inbox/poll') && $method === 'GET') {
     auth_require_login();
     $pdo = db_require($config);
     $uid = (string)auth_user_id();
+    $isAdmin = auth_is_admin($pdo, $config);
     $listingId = trim((string)($_GET['listing'] ?? ''));
     $sinceAt = trim((string)($_GET['since_at'] ?? ''));
 
@@ -275,15 +276,26 @@ if (route_is($path, '/inbox/poll') && $method === 'GET') {
         exit;
     }
 
-    $sql = "
-        select m.id, m.body, m.created_at, m.from_user_id,
-               fu.display_name as from_name
-        from messages m
-        join users fu on fu.id = m.from_user_id
-        where m.listing_id = :lid
-          and (m.from_user_id = :uid or m.to_user_id = :uid)
-    ";
-    $params = [':lid' => $listingId, ':uid' => $uid];
+    if ($isAdmin) {
+        $sql = "
+            select m.id, m.body, m.created_at, m.from_user_id,
+                   fu.display_name as from_name
+            from messages m
+            join users fu on fu.id = m.from_user_id
+            where m.listing_id = :lid
+        ";
+        $params = [':lid' => $listingId];
+    } else {
+        $sql = "
+            select m.id, m.body, m.created_at, m.from_user_id,
+                   fu.display_name as from_name
+            from messages m
+            join users fu on fu.id = m.from_user_id
+            where m.listing_id = :lid
+              and (m.from_user_id = :uid or m.to_user_id = :uid)
+        ";
+        $params = [':lid' => $listingId, ':uid' => $uid];
+    }
     if ($sinceAt !== '') {
         $sql .= " and m.created_at >= :since_at ";
         $params[':since_at'] = $sinceAt;
@@ -474,6 +486,7 @@ if (route_is($path, '/inbox')) {
     auth_require_login();
     $pdo = db_require($config);
     $uid = (string) auth_user_id();
+    $isAdmin = auth_is_admin($pdo, $config);
     $listingParam = trim((string)($_GET['listing'] ?? ''));
 
     if ($listingParam !== '') {
@@ -491,16 +504,30 @@ if (route_is($path, '/inbox')) {
             header('Location: ' . g2g_u('/inbox'));
             exit;
         }
-        $stmt = $pdo->prepare("
-            select m.id, m.body, m.created_at, m.from_user_id, m.to_user_id,
-                   fu.display_name as from_name, tu.display_name as to_name
-            from messages m
-            join users fu on fu.id = m.from_user_id
-            join users tu on tu.id = m.to_user_id
-            where m.listing_id = :lid and (m.from_user_id = :uid or m.to_user_id = :uid2)
-            order by m.created_at asc
-        ");
-        $stmt->execute([':lid' => $listingParam, ':uid' => $uid, ':uid2' => $uid]);
+
+        if ($isAdmin) {
+            $stmt = $pdo->prepare("
+                select m.id, m.body, m.created_at, m.from_user_id, m.to_user_id,
+                       fu.display_name as from_name, tu.display_name as to_name
+                from messages m
+                join users fu on fu.id = m.from_user_id
+                join users tu on tu.id = m.to_user_id
+                where m.listing_id = :lid
+                order by m.created_at asc
+            ");
+            $stmt->execute([':lid' => $listingParam]);
+        } else {
+            $stmt = $pdo->prepare("
+                select m.id, m.body, m.created_at, m.from_user_id, m.to_user_id,
+                       fu.display_name as from_name, tu.display_name as to_name
+                from messages m
+                join users fu on fu.id = m.from_user_id
+                join users tu on tu.id = m.to_user_id
+                where m.listing_id = :lid and (m.from_user_id = :uid or m.to_user_id = :uid2)
+                order by m.created_at asc
+            ");
+            $stmt->execute([':lid' => $listingParam, ':uid' => $uid, ':uid2' => $uid]);
+        }
         $thread = $stmt->fetchAll();
         $otherUserId = null;
         $otherUserName = '';
@@ -529,7 +556,6 @@ if (route_is($path, '/inbox')) {
             $otherUserName = (string) ($stmt->fetchColumn() ?: 'User');
         }
 
-        // If no messages yet, default to chatting with the listing owner (unless you're the owner).
         if (($otherUserId === null || $otherUserId === '') && empty($thread)) {
             $ownerId = (string)($listing['owner_user_id'] ?? '');
             if ($ownerId !== '' && $ownerId !== $uid) {
@@ -545,25 +571,89 @@ if (route_is($path, '/inbox')) {
             'thread' => $thread,
             'other_user_id' => $otherUserId,
             'other_user_name' => $otherUserName,
+            'is_admin' => $isAdmin,
         ]);
         exit;
     }
 
-    $stmt = $pdo->prepare("
-        select sub.listing_id, sub.listing_title, sub.last_body, sub.last_at, sub.other_user_id, u.display_name as other_user_name
-        from (
-            select distinct on (l.id) l.id as listing_id, l.title as listing_title, m.body as last_body, m.created_at as last_at,
-                case when m.from_user_id = :uid then m.to_user_id else m.from_user_id end as other_user_id
-            from messages m
-            join listings l on l.id = m.listing_id
-            where m.to_user_id = :uid2 or m.from_user_id = :uid3
-            order by l.id, m.created_at desc
-        ) sub
-        join users u on u.id = sub.other_user_id
-        order by sub.last_at desc
-    ");
-    $stmt->execute([':uid' => $uid, ':uid2' => $uid, ':uid3' => $uid]);
-    $conversations = $stmt->fetchAll();
+    if ($isAdmin) {
+        $stmt = $pdo->query("
+            select
+                conv.listing_id, conv.listing_title, conv.renter_id, conv.owner_id,
+                conv.msg_count, conv.booking_status, conv.last_at,
+                renter.display_name as renter_name,
+                owner.display_name as owner_name
+            from (
+                select
+                    l.id as listing_id, l.title as listing_title, l.owner_user_id as owner_id,
+                    case when m.from_user_id = l.owner_user_id then m.to_user_id else m.from_user_id end as renter_id,
+                    count(*) as msg_count,
+                    max(m.created_at) as last_at,
+                    case
+                        when bool_or(m.body like 'Booking approved%') then 'approved'
+                        when bool_or(m.body like 'Booking rejected%') then 'rejected'
+                        when bool_or(m.body like 'Booking request:%') then 'pending'
+                        else 'chat'
+                    end as booking_status
+                from messages m
+                join listings l on l.id = m.listing_id
+                group by l.id, l.title, l.owner_user_id,
+                         case when m.from_user_id = l.owner_user_id then m.to_user_id else m.from_user_id end
+            ) conv
+            join users renter on renter.id = conv.renter_id
+            join users owner on owner.id = conv.owner_id
+            order by conv.last_at desc
+        ");
+        $conversations = $stmt->fetchAll();
+
+        // Fetch last message body for each conversation.
+        foreach ($conversations as &$conv) {
+            $lm = $pdo->prepare("
+                select body from messages
+                where listing_id = :lid
+                  and (
+                      (from_user_id = :r and to_user_id = :o)
+                      or (from_user_id = :o2 and to_user_id = :r2)
+                  )
+                order by created_at desc limit 1
+            ");
+            $lm->execute([
+                ':lid' => $conv['listing_id'],
+                ':r' => $conv['renter_id'], ':o' => $conv['owner_id'],
+                ':o2' => $conv['owner_id'], ':r2' => $conv['renter_id'],
+            ]);
+            $conv['last_body'] = (string)($lm->fetchColumn() ?: '');
+        }
+        unset($conv);
+    } else {
+        $stmt = $pdo->prepare("
+            select sub.listing_id, sub.listing_title, sub.last_body, sub.last_at, sub.other_user_id,
+                   u.display_name as other_user_name,
+                   sub.msg_count, sub.has_booking, sub.booking_status
+            from (
+                select distinct on (l.id)
+                    l.id as listing_id, l.title as listing_title,
+                    m.body as last_body, m.created_at as last_at,
+                    case when m.from_user_id = :uid then m.to_user_id else m.from_user_id end as other_user_id,
+                    (select count(*) from messages m2 where m2.listing_id = l.id and (m2.from_user_id = :uid4 or m2.to_user_id = :uid5)) as msg_count,
+                    exists(select 1 from messages m3 where m3.listing_id = l.id and m3.body like 'Booking request:%' and (m3.from_user_id = :uid6 or m3.to_user_id = :uid7)) as has_booking,
+                    case
+                        when exists(select 1 from messages m4 where m4.listing_id = l.id and m4.body like 'Booking approved%') then 'approved'
+                        when exists(select 1 from messages m4 where m4.listing_id = l.id and m4.body like 'Booking rejected%') then 'rejected'
+                        when exists(select 1 from messages m4 where m4.listing_id = l.id and m4.body like 'Booking request:%') then 'pending'
+                        else 'chat'
+                    end as booking_status
+                from messages m
+                join listings l on l.id = m.listing_id
+                where m.to_user_id = :uid2 or m.from_user_id = :uid3
+                order by l.id, m.created_at desc
+            ) sub
+            join users u on u.id = sub.other_user_id
+            order by sub.last_at desc
+        ");
+        $stmt->execute([':uid' => $uid, ':uid2' => $uid, ':uid3' => $uid, ':uid4' => $uid, ':uid5' => $uid, ':uid6' => $uid, ':uid7' => $uid]);
+        $conversations = $stmt->fetchAll();
+    }
     view_render(__DIR__ . '/../app/views/inbox.php', [
         'config' => $config,
         'conversations' => $conversations,
@@ -572,6 +662,7 @@ if (route_is($path, '/inbox')) {
         'thread' => null,
         'other_user_id' => null,
         'other_user_name' => null,
+        'is_admin' => $isAdmin,
     ]);
     exit;
 }
