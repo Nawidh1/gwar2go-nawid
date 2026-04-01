@@ -186,7 +186,7 @@ require __DIR__ . '/partials/header.php';
         </div>
     </section>
 
-    <section id="home-listings" class="px-6 py-20 max-w-7xl mx-auto relative overflow-hidden">
+    <section id="home-listings" class="px-6 py-20 max-w-7xl mx-auto relative overflow-hidden" data-current-page="<?= (int)$current_page ?>" data-total-pages="<?= (int)$total_pages ?>">
         <div class="absolute right-0 top-20 w-[300px] h-[300px] rounded-full bg-primary/5 dark:bg-primary/[0.03] blur-[80px] pointer-events-none translate-x-1/2"></div>
         <div class="absolute left-0 bottom-10 w-[250px] h-[250px] rounded-full bg-sky-300/5 dark:bg-sky-500/[0.03] blur-[70px] pointer-events-none -translate-x-1/2"></div>
         <div class="flex items-end justify-between mb-12">
@@ -200,7 +200,7 @@ require __DIR__ . '/partials/header.php';
         </div>
 
         <?php if (!empty($listings)): ?>
-            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+            <div id="home-listings-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
                 <?php foreach ($listings as $l): ?>
                     <?php
                     $photos = [];
@@ -242,7 +242,7 @@ require __DIR__ . '/partials/header.php';
                 <?php endforeach; ?>
             </div>
             <?php if ($total_pages > 1): ?>
-                <div class="mt-10 flex items-end justify-between gap-4">
+                <div id="home-listings-controls" class="mt-10 flex items-end justify-between gap-4">
                     <div class="text-sm text-slate-500 dark:text-slate-400">
                         <?= htmlspecialchars((string)$total_items) ?> available items
                     </div>
@@ -287,6 +287,100 @@ require __DIR__ . '/partials/header.php';
         { threshold: 0.06, rootMargin: '0px 0px -8% 0px' }
     );
     io.observe(hero);
+})();
+</script>
+<script>
+(function () {
+    var section = document.getElementById('home-listings');
+    var grid = document.getElementById('home-listings-grid');
+    if (!section || !grid) return;
+
+    var controls = document.getElementById('home-listings-controls');
+    if (!controls) return;
+
+    var isLoading = false;
+
+    function setControlsLoadingState(loading) {
+        var links = controls.querySelectorAll('a');
+        links.forEach(function (link) {
+            if (loading) {
+                link.setAttribute('aria-disabled', 'true');
+                link.style.pointerEvents = 'none';
+                link.style.opacity = '0.7';
+            } else {
+                link.removeAttribute('aria-disabled');
+                link.style.pointerEvents = '';
+                link.style.opacity = '';
+            }
+        });
+    }
+
+    function parseHtml(html) {
+        return new DOMParser().parseFromString(html, 'text/html');
+    }
+
+    function getPageFromHref(href) {
+        try {
+            var url = new URL(href, window.location.origin);
+            var page = parseInt(url.searchParams.get('page') || '1', 10);
+            return Number.isFinite(page) ? page : 1;
+        } catch (_) {
+            return 1;
+        }
+    }
+
+    function fetchAndApply(href, mode) {
+        if (isLoading) return;
+        isLoading = true;
+        setControlsLoadingState(true);
+
+        fetch(href, { credentials: 'same-origin' })
+            .then(function (resp) { return resp.text(); })
+            .then(function (html) {
+                var doc = parseHtml(html);
+                var incomingGrid = doc.getElementById('home-listings-grid');
+                var incomingControls = doc.getElementById('home-listings-controls');
+                if (!incomingGrid || !incomingControls) return;
+
+                if (mode === 'append') {
+                    Array.prototype.forEach.call(incomingGrid.children, function (node) {
+                        grid.appendChild(node.cloneNode(true));
+                    });
+                } else {
+                    grid.innerHTML = incomingGrid.innerHTML;
+                }
+
+                controls.outerHTML = incomingControls.outerHTML;
+                controls = document.getElementById('home-listings-controls');
+                if (!controls) return;
+
+                var page = getPageFromHref(href);
+                section.setAttribute('data-current-page', String(page));
+                history.replaceState(null, '', '#home-listings');
+            })
+            .catch(function () {
+                window.location.href = href;
+            })
+            .finally(function () {
+                isLoading = false;
+                setControlsLoadingState(false);
+            });
+    }
+
+    section.addEventListener('click', function (e) {
+        var target = e.target;
+        if (!(target instanceof Element)) return;
+
+        var link = target.closest('#home-listings-controls a');
+        if (!link) return;
+
+        var href = link.getAttribute('href');
+        if (!href || href.indexOf('?page=') === -1) return;
+
+        e.preventDefault();
+        var isBackToFirst = href.indexOf('?page=1') !== -1 && link.textContent.toLowerCase().indexOf('back to first') !== -1;
+        fetchAndApply(href, isBackToFirst ? 'replace' : 'append');
+    });
 })();
 </script>
 </body>

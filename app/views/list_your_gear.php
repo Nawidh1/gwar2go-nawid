@@ -175,7 +175,7 @@ $catIcons = [
                                     <div id="price-wrapper" class="relative">
                                         <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-primary font-extrabold text-lg pointer-events-none z-10">€</span>
                                         <input id="price-input" name="price_per_day" autocomplete="off" class="w-full rounded-xl border-2 border-primary/30 dark:border-primary/20 bg-primary/[0.03] dark:bg-primary/[0.06] pl-10 pr-4 py-3.5 text-lg font-bold text-slate-900 dark:text-white focus:ring-2 focus:ring-primary focus:border-primary outline-none transition-colors" type="number" step="0.01" min="0" placeholder="0.00" required/>
-                                        <div id="price-dropdown" class="hidden absolute left-0 right-0 top-full mt-1.5 z-50 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 shadow-xl shadow-black/10 overflow-hidden">
+                                        <div id="price-dropdown" class="hidden absolute left-0 right-0 top-full mt-1.5 z-[1200] rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 shadow-xl shadow-black/10 overflow-hidden">
                                             <div class="px-3 py-2 text-[10px] font-bold uppercase tracking-widest text-slate-400 dark:text-slate-500">Suggested prices</div>
                                             <div class="price-option flex items-center justify-between px-3 py-2.5 cursor-pointer hover:bg-primary/5 transition-colors" data-price="5">
                                                 <span class="text-sm font-bold text-slate-800 dark:text-slate-100">€5</span>
@@ -304,17 +304,25 @@ $catIcons = [
         var dropdown = document.getElementById('price-dropdown');
         var wrapper = document.getElementById('price-wrapper');
         var col = document.getElementById('price-col');
+        var card = priceInput ? priceInput.closest('section') : null;
         if (!priceInput || !dropdown || !wrapper) return;
 
         var options = dropdown.querySelectorAll('.price-option');
 
         function show() {
             dropdown.classList.remove('hidden');
-            if (col) col.style.zIndex = '60';
+            if (col) col.style.zIndex = '1100';
+            if (card) {
+                card.style.position = 'relative';
+                card.style.zIndex = '1100';
+            }
         }
         function hide() {
             dropdown.classList.add('hidden');
             if (col) col.style.zIndex = '';
+            if (card) {
+                card.style.zIndex = '';
+            }
         }
 
         priceInput.addEventListener('focus', show);
