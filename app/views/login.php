@@ -89,6 +89,7 @@ require __DIR__ . '/partials/header.php';
 
                 <div id="panel-login">
                     <form class="space-y-4" method="post" action="auth/login">
+                        <?= csrf_input() ?>
                         <div class="space-y-2">
                             <label class="text-sm font-semibold block px-1" data-i18n="auth_email">Email address</label>
                             <div class="relative">
@@ -109,6 +110,7 @@ require __DIR__ . '/partials/header.php';
 
                 <div id="panel-register" class="hidden">
                     <form class="space-y-4" method="post" action="auth/register">
+                        <?= csrf_input() ?>
                         <div class="space-y-2">
                             <label class="text-sm font-semibold block px-1" data-i18n="auth_display_name">Display name</label>
                             <div class="relative">

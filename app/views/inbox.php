@@ -164,6 +164,7 @@ require __DIR__ . '/partials/header.php';
                     <a href="listing?id=<?= htmlspecialchars($listingId) ?>" class="text-sm font-bold text-primary hover:underline" data-i18n="inbox_view_listing">View listing</a>
                     <?php if ($isListingOwner || $is_admin): ?>
                         <form id="delete-chat-form" method="post" action="messages/delete-conversation">
+                            <?= csrf_input() ?>
                             <input type="hidden" name="listing_id" value="<?= htmlspecialchars($listingId) ?>"/>
                             <button type="submit" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-rose-500/30 text-rose-600 dark:text-rose-400 text-xs font-bold hover:bg-rose-50 dark:hover:bg-rose-900/20 hover:border-rose-500 transition-colors">
                                 <span class="material-symbols-outlined text-[16px]">delete_sweep</span>
@@ -260,6 +261,7 @@ require __DIR__ . '/partials/header.php';
                                     <?php if ($isListingOwner && !$isMe && !$hasDecision): ?>
                                         <div class="mt-4 pt-3 border-t border-slate-100 dark:border-slate-700/50 flex items-center gap-2">
                                             <form method="post" action="booking/respond" class="flex-1">
+                                                <?= csrf_input() ?>
                                                 <input type="hidden" name="message_id" value="<?= htmlspecialchars((string)($m['id'] ?? '')) ?>"/>
                                                 <input type="hidden" name="action" value="approve"/>
                                                 <button type="submit" class="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-bold shadow-sm transition-all active:scale-[0.97]">
@@ -268,6 +270,7 @@ require __DIR__ . '/partials/header.php';
                                                 </button>
                                             </form>
                                             <form method="post" action="booking/respond" class="flex-1">
+                                                <?= csrf_input() ?>
                                                 <input type="hidden" name="message_id" value="<?= htmlspecialchars((string)($m['id'] ?? '')) ?>"/>
                                                 <input type="hidden" name="action" value="reject"/>
                                                 <button type="submit" class="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-700/60 hover:bg-rose-50 dark:hover:bg-rose-900/30 text-rose-600 dark:text-rose-400 text-xs font-bold border border-slate-200 dark:border-slate-600 hover:border-rose-300 dark:hover:border-rose-700 transition-all active:scale-[0.97]">
@@ -390,6 +393,7 @@ require __DIR__ . '/partials/header.php';
             <?php if ($other_user_id): ?>
                 <div class="border-t border-slate-200/70 dark:border-slate-800 p-4 bg-white dark:bg-slate-900/50">
                     <form id="inbox-send-form" method="post" action="messages/send" class="flex gap-3">
+                        <?= csrf_input() ?>
                         <input type="hidden" name="listing_id" value="<?= htmlspecialchars($listingId) ?>"/>
                         <input type="hidden" name="to_user_id" value="<?= htmlspecialchars($other_user_id) ?>"/>
                         <textarea name="body" rows="2" required data-i18n-placeholder="inbox_type_message" placeholder="Type your message…" class="flex-1 rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-4 py-3 text-sm resize-none focus:ring-2 focus:ring-primary focus:border-primary"></textarea>

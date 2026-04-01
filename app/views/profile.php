@@ -207,11 +207,13 @@ $map_points_json = json_encode($map_points, JSON_UNESCAPED_UNICODE | JSON_UNESCA
                                                 <div class="text-sm text-slate-700 dark:text-slate-300 mt-2"><?= htmlspecialchars((string)($r['comment'] ?? '')) ?></div>
                                                 <div class="flex gap-2 mt-3">
                                                     <form method="post" action="moderation/reviews/approve">
+                                                        <?= csrf_input() ?>
                                                         <input type="hidden" name="review_id" value="<?= htmlspecialchars((string)($r['id'] ?? '')) ?>"/>
                                                         <input type="hidden" name="action" value="approve"/>
                                                         <button type="submit" class="px-3 py-2 rounded-xl bg-primary text-white font-bold text-xs" data-i18n="mod_approve">Approve</button>
                                                     </form>
                                                     <form method="post" action="moderation/reviews/approve" onsubmit="return confirm('Reject this review?');">
+                                                        <?= csrf_input() ?>
                                                         <input type="hidden" name="review_id" value="<?= htmlspecialchars((string)($r['id'] ?? '')) ?>"/>
                                                         <input type="hidden" name="action" value="reject"/>
                                                         <button type="submit" class="px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 font-bold text-xs" data-i18n="mod_reject">Reject</button>
@@ -294,6 +296,7 @@ $map_points_json = json_encode($map_points, JSON_UNESCAPED_UNICODE | JSON_UNESCA
                                                             <a href="listings/edit?id=<?= urlencode((string)$l['id']) ?>" class="text-xs font-bold text-slate-700 dark:text-slate-200 hover:text-primary" data-i18n="profile_edit_listing">Edit</a>
                                                         </div>
                                                         <form method="post" action="listings/delete" onsubmit="return confirm(window.g2gT ? window.g2gT('profile_confirm_delete_listing') : 'Delete this listing?');">
+                                                            <?= csrf_input() ?>
                                                             <input type="hidden" name="listing_id" value="<?= htmlspecialchars((string)($l['id'] ?? '')) ?>"/>
                                                             <button type="submit" class="text-xs font-bold text-red-600 hover:text-red-500" data-i18n="profile_delete_listing">Delete</button>
                                                         </form>
@@ -318,6 +321,7 @@ $map_points_json = json_encode($map_points, JSON_UNESCAPED_UNICODE | JSON_UNESCA
                                 <div class="rounded-3xl border border-slate-200/70 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/60 p-5 mb-6">
                                     <h3 class="font-black mb-3" data-i18n="profile_leave_review">Leave a review</h3>
                                     <form method="post" action="reviews/create" class="grid grid-cols-1 md:grid-cols-12 gap-3 items-start">
+                                        <?= csrf_input() ?>
                                         <input type="hidden" name="reviewed_user_id" value="<?= htmlspecialchars((string)$user['id']) ?>"/>
                                         <div class="md:col-span-3">
                                             <label class="text-xs font-bold uppercase tracking-widest text-slate-500 block mb-2" data-i18n="profile_rating">Rating</label>

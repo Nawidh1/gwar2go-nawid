@@ -112,6 +112,7 @@ $catIcons = [
             <div class="grid grid-cols-1 xl:grid-cols-12 gap-8 lg:gap-10">
                 <div class="xl:col-span-8 space-y-8">
                     <form id="list-gear-form" class="space-y-8" method="post" action="listings/create" enctype="multipart/form-data">
+                        <?= csrf_input() ?>
                         <section class="rounded-2xl border border-slate-200/90 dark:border-slate-800 bg-white/90 dark:bg-slate-900/50 backdrop-blur-sm p-6 sm:p-8 shadow-sm">
                             <div class="flex items-center gap-3 mb-6">
                                 <div class="h-11 w-11 rounded-xl bg-primary/15 text-primary flex items-center justify-center">

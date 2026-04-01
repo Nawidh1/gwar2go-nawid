@@ -214,6 +214,7 @@ $listingCategory = trim((string)($listing['category'] ?? ''));
                     </div>
                 <?php else: ?>
                     <form id="checkout-form" method="post" action="checkout/confirm">
+                        <?= csrf_input() ?>
                         <input type="hidden" name="listing_id" value="<?= htmlspecialchars((string)$listingId) ?>"/>
                         <?php if (!$listingId || !$listing): ?>
                             <button type="button" disabled class="w-full bg-slate-200 dark:bg-slate-900/50 text-slate-500 font-bold py-4 rounded-xl shadow-lg transition-all flex items-center justify-center gap-2 cursor-not-allowed">

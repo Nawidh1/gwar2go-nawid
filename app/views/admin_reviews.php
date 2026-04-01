@@ -30,11 +30,13 @@ $rows = $rows ?? [];
                 <div class="text-slate-500 text-xs mt-2"><?= htmlspecialchars((string)($r['created_at'] ?? '')) ?></div>
                 <div class="flex gap-3 mt-4">
                     <form method="post" action="admin/reviews/approve">
+                        <?= csrf_input() ?>
                         <input type="hidden" name="review_id" value="<?= htmlspecialchars((string)($r['id'] ?? '')) ?>"/>
                         <input type="hidden" name="action" value="approve"/>
                         <button type="submit" class="px-4 py-2 rounded-xl bg-primary text-white font-bold text-sm">Approve</button>
                     </form>
                     <form method="post" action="admin/reviews/approve">
+                        <?= csrf_input() ?>
                         <input type="hidden" name="review_id" value="<?= htmlspecialchars((string)($r['id'] ?? '')) ?>"/>
                         <input type="hidden" name="action" value="reject"/>
                         <button type="submit" class="px-4 py-2 rounded-xl border border-slate-600 font-bold text-sm">Reject</button>

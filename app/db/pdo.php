@@ -74,9 +74,10 @@ function db_exit_setup_needed(): void
 
 function db_exit_db_error(string $message): void
 {
+    $errorRef = bin2hex(random_bytes(6));
+    error_log('[Gear2Go][DB][' . $errorRef . '] ' . $message);
     http_response_code(503);
     header('Content-Type: text/html; charset=utf-8');
-    $dbError = $message;
     require __DIR__ . '/../views/db_connection_error.php';
     exit;
 }

@@ -203,6 +203,7 @@ $loggedIn = function_exists('auth_user_id') && auth_user_id() !== null;
                                 <h2 class="text-lg font-bold mb-3" data-i18n="listing_message_owner">Message the owner</h2>
                                 <?php if ($loggedIn): ?>
                                     <form method="post" action="messages/send" class="space-y-3">
+                                        <?= csrf_input() ?>
                                         <input type="hidden" name="listing_id" value="<?= htmlspecialchars($listingId) ?>"/>
                                         <textarea name="body" rows="3" required data-i18n-placeholder="listing_message_placeholder" placeholder="Hi! Is this available next weekend?"
                                             class="w-full rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-4 py-3 text-sm focus:ring-2 focus:ring-primary outline-none"></textarea>
@@ -262,6 +263,7 @@ $loggedIn = function_exists('auth_user_id') && auth_user_id() !== null;
                             <?php if ($isAdmin || $isOwner): ?>
                                 <div class="mt-4 pt-4 border-t border-slate-200 dark:border-slate-800">
                                     <form method="post" action="listings/delete" onsubmit="return confirm('Are you sure you want to delete this listing? This cannot be undone.');">
+                                        <?= csrf_input() ?>
                                         <input type="hidden" name="listing_id" value="<?= htmlspecialchars($listingId) ?>"/>
                                         <button type="submit" class="w-full inline-flex items-center justify-center gap-2 py-2.5 rounded-xl border border-rose-500/30 text-rose-600 dark:text-rose-400 text-sm font-bold hover:bg-rose-50 dark:hover:bg-rose-900/20 hover:border-rose-500 transition-colors">
                                             <span class="material-symbols-outlined text-[18px]">delete</span>

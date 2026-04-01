@@ -35,3 +35,28 @@ function auth_require_login(): void
     }
 }
 
+function csrf_token(): string
+{
+    $token = (string)($_SESSION['_csrf_token'] ?? '');
+    if ($token === '') {
+        $token = bin2hex(random_bytes(32));
+        $_SESSION['_csrf_token'] = $token;
+    }
+    return $token;
+}
+
+function csrf_input(): string
+{
+    return '<input type="hidden" name="_csrf" value="' . htmlspecialchars(csrf_token(), ENT_QUOTES, 'UTF-8') . '"/>';
+}
+
+function csrf_validate_from_request(): bool
+{
+    $sessionToken = (string)($_SESSION['_csrf_token'] ?? '');
+    $requestToken = (string)($_POST['_csrf'] ?? '');
+    if ($sessionToken === '' || $requestToken === '') {
+        return false;
+    }
+    return hash_equals($sessionToken, $requestToken);
+}
+

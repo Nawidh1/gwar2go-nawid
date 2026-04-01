@@ -12,6 +12,9 @@
 <body>
     <h1>Geen verbinding met de database</h1>
     <p>De instellingen in <code>.env</code> lijken ingevuld, maar de verbinding mislukt. Controleer host, wachtwoord, SSL en of <code>pdo_pgsql</code> aan staat.</p>
-    <pre><?= htmlspecialchars($dbError ?? '') ?></pre>
+    <p>Onze technische dienst is op de hoogte gebracht.</p>
+    <?php if (!empty($errorRef)): ?>
+        <p><strong>Referentie:</strong> <code><?= htmlspecialchars((string)$errorRef) ?></code></p>
+    <?php endif; ?>
     <p><a href="javascript:history.back()">← Terug</a></p>
 </body></html>

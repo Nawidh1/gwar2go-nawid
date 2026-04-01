@@ -66,6 +66,7 @@ $categories = ['Watersport', 'Wintersport', 'Fiets', 'Balsport', 'Overige', 'Tra
             </div>
 
             <form method="post" action="listings/update" class="space-y-6">
+                <?= csrf_input() ?>
                 <input type="hidden" name="listing_id" value="<?= htmlspecialchars((string)$listing['id']) ?>"/>
 
                 <section class="rounded-2xl border border-slate-200/90 dark:border-slate-800 bg-white/90 dark:bg-slate-900/50 p-6 shadow-sm space-y-5">

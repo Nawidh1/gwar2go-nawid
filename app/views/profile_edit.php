@@ -101,6 +101,7 @@ require __DIR__ . '/partials/header.php';
                     </div>
 
                     <form method="post" action="profile/update" class="space-y-6">
+                        <?= csrf_input() ?>
                         <div>
                             <label class="text-xs font-bold uppercase tracking-widest text-slate-500 block mb-2" data-i18n="edit_display_name">Display name</label>
                             <input name="display_name" value="<?= htmlspecialchars($displayName) ?>" maxlength="120" required

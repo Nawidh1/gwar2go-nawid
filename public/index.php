@@ -88,6 +88,24 @@ function db_try(array $config): ?PDO
     }
 }
 
+function g2g_csrf_reject(): void
+{
+    flash_set('error', 'Your session expired. Please try again.');
+    $fallback = g2g_u('/');
+    $referer = (string)($_SERVER['HTTP_REFERER'] ?? '');
+    $baseUrl = rtrim(g2g_base_url(), '/');
+    if ($referer !== '' && str_starts_with($referer, $baseUrl)) {
+        header('Location: ' . $referer);
+        exit;
+    }
+    header('Location: ' . $fallback);
+    exit;
+}
+
+if ($method === 'POST' && !route_is($path, '/dev/login-as-demo') && !csrf_validate_from_request()) {
+    g2g_csrf_reject();
+}
+
 // Routes
 if (route_is($path, '/')) {
     $pdo = db_try($config);
