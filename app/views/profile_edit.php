@@ -18,7 +18,7 @@ $initials = trim($initials) !== '' ? $initials : 'G2';
     <link href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;600;700&display=swap" rel="stylesheet"/>
     <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght@100..700,0..1&display=swap" rel="stylesheet"/>
     <script>
-        tailwind.config = { darkMode: 'class', theme: { extend: { colors: { primary: '#137fec', 'background-light': '#f6f7f8', 'background-dark': '#101922' } } } } };
+        tailwind.config = { darkMode: 'class', theme: { extend: { colors: { primary: '#137fec', 'background-light': '#ffffff', 'background-dark': '#0a0a0a' } } } } };
     </script>
     <style>
         body { font-family: 'Lexend', sans-serif; }
@@ -32,9 +32,11 @@ $initials = trim($initials) !== '' ? $initials : 'G2';
 </head>
 <body class="bg-background-light dark:bg-[#0b1220] text-slate-900 dark:text-slate-100 min-h-screen font-[Lexend,sans-serif]">
 <?php
-$header_title = 'Edit profile';
-$header_title_i18n_key = 'profile_edit';
-$header_show_search = false;
+$header_title = 'Profile';
+$header_title_i18n_key = 'nav_profile';
+$header_show_search = true;
+$header_search_action = 'search';
+$header_search_value = '';
 $header_active = '';
 require __DIR__ . '/partials/header.php';
 ?>
