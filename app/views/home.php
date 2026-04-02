@@ -264,7 +264,7 @@ require __DIR__ . '/partials/header.php';
             </div>
         <?php endif; ?>
     </section>
-    <?php require __DIR__ . '/partials/footer.php'; ?>
+    <div class="mt-20"><?php require __DIR__ . '/partials/footer.php'; ?></div>
 </main>
 <script>
 (function () {

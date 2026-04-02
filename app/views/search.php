@@ -33,6 +33,30 @@ $flash = flash_get();
         .custom-scrollbar::-webkit-scrollbar { width: 4px; }
         .custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
         .custom-scrollbar::-webkit-scrollbar-thumb { background: #283039; border-radius: 10px; }
+
+        .chip-strip { display:flex; gap:8px; overflow-x:auto; padding-bottom:4px; scroll-behavior:smooth; -webkit-overflow-scrolling:touch; }
+        .chip-strip::-webkit-scrollbar { display:none; }
+        .chip-strip { -ms-overflow-style:none; scrollbar-width:none; }
+        .chip-btn {
+            display:flex; align-items:center; gap:6px;
+            padding:8px 14px; border-radius:9999px;
+            font-size:13px; font-weight:600;
+            white-space:nowrap; cursor:pointer;
+            border:1.5px solid transparent;
+            transition:all .25s cubic-bezier(.4,0,.2,1);
+            background:rgba(100,116,139,.08);
+            color:#94a3b8; flex-shrink:0;
+        }
+        .chip-btn .material-symbols-outlined { font-size:18px; transition:transform .3s cubic-bezier(.34,1.56,.64,1); }
+        .chip-btn:hover { background:rgba(19,127,236,.08); color:#137fec; border-color:rgba(19,127,236,.15); }
+        .chip-btn:hover .material-symbols-outlined { transform:scale(1.18) rotate(-6deg); }
+        .chip-btn:active { transform:scale(.95); }
+        .chip-btn.active {
+            background:#137fec; color:#fff;
+            border-color:#137fec;
+            box-shadow:0 2px 12px rgba(19,127,236,.3);
+        }
+        .chip-btn.active .material-symbols-outlined { color:#fff; }
     </style>
 </head>
 <body class="bg-background-light dark:bg-background-dark text-slate-900 dark:text-slate-100 min-h-screen">
@@ -145,8 +169,8 @@ $flash = flash_get();
           </div>
         </aside>
 
-        <section class="flex-1 p-6 md:p-10 bg-slate-50 dark:bg-slate-900/50">
-            <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-8">
+        <section class="flex-1 min-w-0 p-6 md:p-10 bg-slate-50 dark:bg-slate-900/50">
+            <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-6">
                 <div>
                     <div class="flex items-center gap-2 text-slate-400 text-sm mb-2">
                         <a class="hover:text-primary" href="" data-i18n="nav_home">Home</a>
@@ -157,6 +181,24 @@ $flash = flash_get();
                     <p class="text-slate-500 dark:text-slate-400 mt-1">
                         <span id="search-results-count"><?= count($listings) ?></span> <span data-i18n="search_items_available_suffix">items available</span>
                     </p>
+                </div>
+            </div>
+
+            <!-- Mobile / tablet category chips (hidden on lg+) -->
+            <div id="mobile-chip-strip" class="lg:hidden mb-6 overflow-hidden" style="max-width:100%;">
+                <div class="chip-strip" style="max-width:100%;overflow-x:auto;">
+                    <?php foreach ($g2gCats as $cat):
+                        $isActive = ($category ?? '') === $cat;
+                        $icon = $g2gCatIcons[$cat] ?? 'interests';
+                        $label = $g2gCatLabels[$cat] ?? $cat;
+                    ?>
+                        <button type="button"
+                            class="chip-btn<?= $isActive ? ' active' : '' ?>"
+                            data-chip-category="<?= htmlspecialchars($cat) ?>">
+                            <span class="material-symbols-outlined"><?= $icon ?></span>
+                            <span <?= $cat === '' ? 'data-i18n="search_all_categories"' : '' ?>><?= htmlspecialchars($label) ?></span>
+                        </button>
+                    <?php endforeach; ?>
                 </div>
             </div>
 
@@ -218,42 +260,87 @@ $flash = flash_get();
     var grid = document.getElementById('search-results-grid');
     var countNode = document.getElementById('search-results-count');
     var emptyNode = document.getElementById('search-no-results');
+    var chips = document.querySelectorAll('#mobile-chip-strip .chip-btn');
 
-    function applyCategoryFilter(selectedCategory) {
-        if (!grid) {
-            return;
-        }
-
-        var cards = grid.querySelectorAll('[data-category]');
-        var visibleCount = 0;
-        cards.forEach(function(card) {
-            var itemCategory = (card.getAttribute('data-category') || '').trim();
-            var isVisible = selectedCategory === '' || itemCategory === selectedCategory;
-            card.classList.toggle('hidden', !isVisible);
-            if (isVisible) {
-                visibleCount += 1;
-            }
-        });
-
-        if (countNode) {
-            countNode.textContent = String(visibleCount);
-        }
-        if (emptyNode) {
-            emptyNode.classList.toggle('hidden', visibleCount !== 0);
-        }
+    /* ── Shared: pick a category from any source ── */
+    function selectCategory(value) {
+        applyCategoryFilter(value);
+        updateUrlCategory(value);
+        updateSidebarStyles(value);
+        updateChipStyles(value);
+        syncSidebarRadio(value);
     }
 
-    function updateUrlCategory(selectedCategory) {
+    /* ── Card filtering ── */
+    function applyCategoryFilter(sel) {
+        if (!grid) return;
+        var cards = grid.querySelectorAll('[data-category]');
+        var vis = 0, idx = 0;
+        cards.forEach(function(card) {
+            var cat = (card.getAttribute('data-category') || '').trim();
+            var show = sel === '' || cat === sel;
+            if (show) {
+                vis++;
+                card.style.transition = 'opacity .3s ease, transform .3s ease';
+                card.style.transitionDelay = (idx * 40) + 'ms';
+                idx++;
+                card.classList.remove('hidden');
+                card.style.opacity = '0';
+                card.style.transform = 'scale(.95) translateY(8px)';
+                requestAnimationFrame(function() {
+                    requestAnimationFrame(function() {
+                        card.style.opacity = '1';
+                        card.style.transform = 'scale(1) translateY(0)';
+                    });
+                });
+            } else {
+                card.style.transitionDelay = '0ms';
+                card.style.opacity = '0';
+                card.style.transform = 'scale(.95) translateY(8px)';
+                setTimeout(function() { card.classList.add('hidden'); }, 300);
+            }
+        });
+        if (countNode) countNode.textContent = String(vis);
+        if (emptyNode) emptyNode.classList.toggle('hidden', vis !== 0);
+    }
+
+    function updateUrlCategory(sel) {
         var url = new URL(window.location.href);
-        if (selectedCategory === '') {
-            url.searchParams.delete('category');
-        } else {
-            url.searchParams.set('category', selectedCategory);
-        }
+        if (sel === '') url.searchParams.delete('category');
+        else url.searchParams.set('category', sel);
         window.history.replaceState({}, '', url.toString());
     }
 
-    function updateActiveStyles(selectedValue) {
+    /* ── Mobile chips ── */
+    function updateChipStyles(sel) {
+        chips.forEach(function(btn) {
+            var val = btn.getAttribute('data-chip-category') || '';
+            if (val === sel) {
+                btn.classList.add('active');
+            } else {
+                btn.classList.remove('active');
+            }
+        });
+        var activeChip = document.querySelector('#mobile-chip-strip .chip-btn.active');
+        if (activeChip) {
+            activeChip.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+        }
+    }
+
+    chips.forEach(function(btn) {
+        btn.addEventListener('click', function() {
+            selectCategory(btn.getAttribute('data-chip-category') || '');
+        });
+    });
+
+    /* ── Desktop sidebar ── */
+    function syncSidebarRadio(val) {
+        if (!form) return;
+        var radio = form.querySelector('input[name="category"][value="' + CSS.escape(val) + '"]');
+        if (radio) radio.checked = true;
+    }
+
+    function updateSidebarStyles(selectedValue) {
         if (!form) return;
         form.querySelectorAll('label').forEach(function(lbl) {
             var radio = lbl.querySelector('input[name="category"]');
@@ -296,20 +383,43 @@ $flash = flash_get();
         });
     }
 
+    /* Desktop sidebar hover animations */
     if (form) {
-        form.querySelectorAll('input[name="category"]').forEach(function(radio) {
-            radio.addEventListener('change', function() {
-                var selectedCategory = this.value || '';
-                applyCategoryFilter(selectedCategory);
-                updateUrlCategory(selectedCategory);
-                updateActiveStyles(selectedCategory);
+        form.querySelectorAll('label').forEach(function(lbl) {
+            var iw = lbl.querySelector('div');
+            lbl.style.transition = 'transform .25s cubic-bezier(.4,0,.2,1), box-shadow .25s ease, background .2s ease';
+            if (iw) iw.style.transition = 'transform .3s cubic-bezier(.34,1.56,.64,1), background .2s ease, color .2s ease';
+
+            lbl.addEventListener('mouseenter', function() {
+                lbl.style.transform = 'translateX(5px) scale(1.02)';
+                lbl.style.boxShadow = '-3px 0 0 0 #137fec';
+                if (iw) iw.style.transform = 'scale(1.18) rotate(-6deg)';
+            });
+            lbl.addEventListener('mouseleave', function() {
+                lbl.style.transform = '';
+                lbl.style.boxShadow = '';
+                if (iw) iw.style.transform = '';
+            });
+            lbl.addEventListener('mousedown', function() {
+                lbl.style.transform = 'translateX(5px) scale(.96)';
+            });
+            lbl.addEventListener('mouseup', function() {
+                lbl.style.transform = 'translateX(5px) scale(1.02)';
             });
         });
 
-        var initial = form.querySelector('input[name="category"]:checked');
-        var initVal = initial ? (initial.value || '') : '';
-        applyCategoryFilter(initVal);
+        form.querySelectorAll('input[name="category"]').forEach(function(radio) {
+            radio.addEventListener('change', function() {
+                selectCategory(this.value || '');
+            });
+        });
     }
+
+    /* ── Init ── */
+    var initial = form ? form.querySelector('input[name="category"]:checked') : null;
+    var initVal = initial ? (initial.value || '') : '';
+    applyCategoryFilter(initVal);
+    updateChipStyles(initVal);
 })();
 </script>
 </body></html>

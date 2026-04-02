@@ -20,10 +20,9 @@ $can_use_profile = $logged_in;
 
 function header_link_classes(string $active, string $key): string
 {
-    // Keep translated labels on one line to avoid sticky header layout shift.
-    $base = 'text-sm font-semibold transition-colors whitespace-nowrap';
+    $base = 'nav-link relative text-sm font-semibold whitespace-nowrap transition-colors';
     if ($active === $key) {
-        return $base . ' text-primary';
+        return $base . ' text-primary nav-link-active';
     }
     return $base . ' text-slate-600 hover:text-primary dark:text-slate-300';
 }
@@ -47,6 +46,27 @@ function header_link_classes(string $active, string $key): string
     -webkit-font-feature-settings: "liga";
     -webkit-font-smoothing: antialiased;
     font-variation-settings: "FILL" 0, "wght" 400, "GRAD" 0, "opsz" 24;
+  }
+  /* Nav link hover animation */
+  .nav-link::after {
+    content: '';
+    position: absolute;
+    left: 50%;
+    bottom: -4px;
+    width: 0;
+    height: 2px;
+    background: var(--color-primary, #137fec);
+    border-radius: 9999px;
+    transition: width .25s cubic-bezier(.4,0,.2,1), left .25s cubic-bezier(.4,0,.2,1);
+  }
+  .nav-link:hover::after,
+  .nav-link-active::after {
+    width: 100%;
+    left: 0;
+  }
+  .nav-link:hover {
+    transform: translateY(-1px);
+    transition: color .2s, transform .25s cubic-bezier(.4,0,.2,1);
   }
   /* Mobile drawer: full viewport width — not affected by parent flex or Tailwind JIT */
   #g2g-mobile-menu {

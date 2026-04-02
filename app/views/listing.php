@@ -304,6 +304,6 @@ $loggedIn = function_exists('auth_user_id') && auth_user_id() !== null;
     </script>
     <?php endif; ?>
 
-    <?php require __DIR__ . '/partials/footer.php'; ?>
+    <div class="mt-20"><?php require __DIR__ . '/partials/footer.php'; ?></div>
 </div>
 </body></html>

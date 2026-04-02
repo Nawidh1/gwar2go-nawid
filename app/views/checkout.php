@@ -253,5 +253,5 @@ $listingCategory = trim((string)($listing['category'] ?? ''));
         </div>
     </div>
 </main>
-<?php require __DIR__ . '/partials/footer.php'; ?>
+<div class="mt-20"><?php require __DIR__ . '/partials/footer.php'; ?></div>
 </body></html>

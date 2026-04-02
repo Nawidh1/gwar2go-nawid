@@ -488,6 +488,6 @@ $catIcons = [
         })();
     </script>
 
-    <?php require __DIR__ . '/partials/footer.php'; ?>
+    <div class="mt-20"><?php require __DIR__ . '/partials/footer.php'; ?></div>
 </div>
 </body></html>

@@ -1,4 +1,4 @@
-<footer class="border-t border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/30 mt-20">
+<footer class="border-t border-slate-200 dark:border-slate-800/50 bg-slate-50/50 dark:bg-slate-900/30">
   <div class="max-w-7xl mx-auto px-6 py-12">
     <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-8">
       <div class="flex items-center gap-3">
