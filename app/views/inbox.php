@@ -36,6 +36,7 @@ $is_admin = $is_admin ?? false;
         }
     </script>
     <style>body{font-family:'Lexend',sans-serif}</style>
+    <meta name="csrf-token" content="<?= htmlspecialchars(csrf_token()) ?>"/>
 </head>
 <body class="bg-background-light dark:bg-background-dark text-slate-900 dark:text-slate-100 antialiased min-h-screen">
 <?php
@@ -212,9 +213,25 @@ require __DIR__ . '/partials/header.php';
                         $isBookingApproved = str_starts_with($rawBody, 'Booking approved');
                         $isBookingRejected = str_starts_with($rawBody, 'Booking rejected');
                         $bookingText = $isBookingRequest ? trim(substr($rawBody, strlen('Booking request:'))) : '';
+                        $bookingDays = 0;
+                        $bookingTotal = '';
+                        if (preg_match('/\\[days:(\\d+)\\]/i', $rawBody, $_dm)) {
+                            $bookingDays = max(0, (int)$_dm[1]);
+                        }
+                        if (preg_match('/\\[total:([0-9]+(?:\\.[0-9]{1,2})?)\\]/i', $rawBody, $_tm)) {
+                            $bookingTotal = number_format((float)$_tm[1], 2, '.', '');
+                        }
+                        $bookingTextClean = preg_replace('/\\s*\\[(days|total|req):[^\\]]*\\]/i', '', $bookingText);
+                        $bookingTextClean = trim((string)$bookingTextClean);
                         $approvedTitle = '';
-                        if ($isBookingApproved && preg_match('/Booking approved for "(.+?)"/', $rawBody, $_am)) {
-                            $approvedTitle = $_am[1];
+                        $approvedAgreed = '';
+                        if ($isBookingApproved) {
+                            if (preg_match('/Booking approved for "(.+?)"/', $rawBody, $_am)) {
+                                $approvedTitle = $_am[1];
+                            }
+                            if (preg_match('/Agreed:\\s*(.+?)\\s*\\[req:/i', $rawBody, $_ag)) {
+                                $approvedAgreed = trim($_ag[1]);
+                            }
                         }
                         $rejectedTitle = '';
                         if ($isBookingRejected && preg_match('/Booking rejected for "(.+?)"/', $rawBody, $_rm)) {
@@ -249,18 +266,29 @@ require __DIR__ . '/partials/header.php';
                                         <div class="text-sm font-extrabold text-white"><span data-i18n="inbox_booking_request">Booking Request</span></div>
                                     </div>
                                 </div>
-                                <div class="px-4 py-3">
+                                <div class="px-4 pt-3 pb-2">
                                     <?php if (!$isMe): ?>
-                                        <div class="flex items-center gap-1.5 mb-2">
-                                            <span class="material-symbols-outlined text-[14px] text-slate-400">person</span>
-                                            <span class="text-[11px] font-semibold text-slate-400 dark:text-slate-500"><?= htmlspecialchars((string)$m['from_name']) ?></span>
+                                        <div class="text-[11px] font-semibold text-slate-400 dark:text-slate-500 mb-2"><?= htmlspecialchars((string)$m['from_name']) ?></div>
+                                    <?php endif; ?>
+                                    <p class="text-[13px] leading-relaxed text-slate-700 dark:text-slate-200 break-words"><?= nl2br(htmlspecialchars($bookingTextClean)) ?></p>
+                                    <?php if ($bookingDays > 0 || $bookingTotal !== ''): ?>
+                                        <div class="mt-3 flex items-center gap-3 flex-wrap">
+                                            <?php if ($bookingDays > 0): ?>
+                                                <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-primary/8 text-primary text-[11px] font-bold">
+                                                    <span class="material-symbols-outlined text-[14px]">schedule</span>
+                                                    <?= $bookingDays ?> day<?= $bookingDays !== 1 ? 's' : '' ?>
+                                                </span>
+                                            <?php endif; ?>
+                                            <?php if ($bookingTotal !== ''): ?>
+                                                <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-primary/8 text-primary text-[11px] font-bold">
+                                                    <span class="material-symbols-outlined text-[14px]">euro</span>
+                                                    €<?= htmlspecialchars($bookingTotal) ?>
+                                                </span>
+                                            <?php endif; ?>
                                         </div>
                                     <?php endif; ?>
-                                    <div class="text-[13px] font-medium leading-relaxed whitespace-pre-wrap break-words text-slate-700 dark:text-slate-200">
-                                        <?= nl2br(htmlspecialchars($bookingText)) ?>
-                                    </div>
                                     <?php if ($isListingOwner && !$isMe && !$hasDecision): ?>
-                                        <div class="mt-4 pt-3 border-t border-slate-100 dark:border-slate-700/50 flex items-center gap-2">
+                                        <div class="mt-3 pt-3 border-t border-slate-100 dark:border-slate-800 flex gap-2">
                                             <form method="post" action="booking/respond" class="flex-1">
                                                 <?= csrf_input() ?>
                                                 <input type="hidden" name="message_id" value="<?= htmlspecialchars((string)($m['id'] ?? '')) ?>"/>
@@ -287,7 +315,7 @@ require __DIR__ . '/partials/header.php';
                                         </div>
                                     <?php endif; ?>
                                 </div>
-                                <div class="px-4 pb-2.5 flex justify-end">
+                                <div class="px-4 pb-2 flex justify-end">
                                     <span class="text-[10px] text-slate-400 dark:text-slate-500"><?= htmlspecialchars($prettyCreatedAt) ?></span>
                                 </div>
                             </div>
@@ -318,12 +346,27 @@ require __DIR__ . '/partials/header.php';
                                     <?php if ($approvedTitle !== ''): ?>
                                         <div class="text-[13px] font-medium text-slate-700 dark:text-slate-200">"<?= htmlspecialchars($approvedTitle) ?>" <span data-i18n="inbox_approved_suffix">has been approved for rental.</span></div>
                                     <?php endif; ?>
+                                    <?php if ($approvedAgreed !== ''): ?>
+                                        <div class="flex items-center gap-3 flex-wrap mt-2">
+                                            <?php foreach (explode('·', $approvedAgreed) as $_part): ?>
+                                                <?php $_part = trim($_part); if ($_part === '') continue; ?>
+                                                <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-500/8 text-emerald-700 dark:text-emerald-400 text-[11px] font-bold">
+                                                    <?php if (str_contains($_part, '€')): ?>
+                                                        <span class="material-symbols-outlined text-[14px]">euro</span>
+                                                    <?php elseif (str_contains($_part, 'day')): ?>
+                                                        <span class="material-symbols-outlined text-[14px]">schedule</span>
+                                                    <?php endif; ?>
+                                                    <?= htmlspecialchars($_part) ?>
+                                                </span>
+                                            <?php endforeach; ?>
+                                        </div>
+                                    <?php endif; ?>
                                     <div class="mt-2 text-xs text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
                                         <span class="material-symbols-outlined text-[14px]">info</span>
                                         <span data-i18n="inbox_coordinate_pickup">Coordinate pickup details in this chat.</span>
                                     </div>
                                 </div>
-                                <div class="px-4 pb-2.5 flex justify-end">
+                                <div class="px-4 pb-2 flex justify-end">
                                     <span class="text-[10px] text-slate-400 dark:text-slate-500"><?= htmlspecialchars($prettyCreatedAt) ?></span>
                                 </div>
                             </div>
@@ -359,7 +402,7 @@ require __DIR__ . '/partials/header.php';
                                         <span data-i18n="inbox_browse_or_message">You can browse other listings or message the owner.</span>
                                     </div>
                                 </div>
-                                <div class="px-4 pb-2.5 flex justify-end">
+                                <div class="px-4 pb-2 flex justify-end">
                                     <span class="text-[10px] text-slate-400 dark:text-slate-500"><?= htmlspecialchars($prettyCreatedAt) ?></span>
                                 </div>
                             </div>
@@ -464,7 +507,7 @@ require __DIR__ . '/partials/header.php';
                 }
             ?>
                 <a class="group block rounded-2xl border border-slate-200/70 dark:border-slate-800 bg-white/70 dark:bg-slate-900/50 backdrop-blur hover:border-primary hover:shadow-xl hover:shadow-black/5 transition-all overflow-hidden"
-                   href="inbox?listing=<?= urlencode((string)$c['listing_id']) ?>">
+                   href="inbox?listing=<?= urlencode((string)$c['listing_id']) ?><?= $is_admin && isset($c['renter_id']) ? '&renter=' . urlencode((string)$c['renter_id']) : '' ?>">
                     <div class="flex items-stretch">
                         <div class="w-1.5 shrink-0 <?= $sc['bg'] ?>"></div>
                         <div class="flex-1 p-4 sm:p-5 flex items-start gap-4 min-w-0">
@@ -586,6 +629,8 @@ require __DIR__ . '/partials/header.php';
         window.g2gConfirm = show;
     })();
 
+    var g2gCsrf = (document.querySelector('meta[name="csrf-token"]') || {}).content || '';
+
     // Conversation delete buttons
     (function() {
         document.querySelectorAll('.conv-delete-btn').forEach(function(btn) {
@@ -601,8 +646,11 @@ require __DIR__ . '/partials/header.php';
                     btn.style.opacity = '0.3';
                     var fd = new FormData();
                     fd.append('listing_id', lid);
-                    fetch('messages/delete-conversation', { method: 'POST', credentials: 'same-origin', body: fd })
-                        .then(function() {
+                    fd.append('_csrf', g2gCsrf);
+                    fetch('messages/delete-conversation', { method: 'POST', credentials: 'same-origin', headers: { 'Accept': 'application/json' }, body: fd })
+                        .then(function(r) { return r.json(); })
+                        .then(function(data) {
+                            if (!data || !data.success) { btn.disabled = false; btn.style.opacity = ''; return; }
                             var card = btn.closest('a');
                             if (card) {
                                 card.style.transition = 'opacity 0.3s, transform 0.3s';
@@ -879,6 +927,7 @@ require __DIR__ . '/partials/header.php';
 
                     var fd = new FormData();
                     fd.append('message_id', msgId);
+                    fd.append('_csrf', g2gCsrf);
                     fetch('messages/delete', {
                         method: 'POST',
                         credentials: 'same-origin',

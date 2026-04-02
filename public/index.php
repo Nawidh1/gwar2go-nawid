@@ -240,7 +240,8 @@ if (route_is($path, '/messages/delete') && $method === 'POST') {
         exit;
     }
 
-    $pdo->prepare('delete from messages where id = :id')->execute([':id' => $messageId]);
+    $pdo->prepare("UPDATE messages SET hidden_for = array_append(hidden_for, :uid) WHERE id = :id AND NOT (:uid2 = ANY(hidden_for))")
+        ->execute([':uid' => $uid, ':uid2' => $uid, ':id' => $messageId]);
 
     if ($isAjax) {
         header('Content-Type: application/json; charset=utf-8');
@@ -259,7 +260,11 @@ if (route_is($path, '/messages/delete-conversation') && $method === 'POST') {
     $uid = (string)auth_user_id();
     $isAdmin = auth_is_admin($pdo, $config);
 
+    $accept = (string)($_SERVER['HTTP_ACCEPT'] ?? '');
+    $isAjax = str_contains(strtolower($accept), 'application/json');
+
     if ($listingId === '') {
+        if ($isAjax) { http_response_code(400); header('Content-Type: application/json'); echo json_encode(['error' => 'Missing listing']); exit; }
         flash_set('error', 'Missing listing.');
         header('Location: ' . g2g_u('/inbox'));
         exit;
@@ -278,14 +283,21 @@ if (route_is($path, '/messages/delete-conversation') && $method === 'POST') {
     }
 
     if (!$isOwner && !$isAdmin && !$isParticipant) {
+        if ($isAjax) { http_response_code(403); header('Content-Type: application/json'); echo json_encode(['error' => 'Forbidden']); exit; }
         flash_set('error', 'You do not have permission to delete this conversation.');
         header('Location: ' . g2g_u('/inbox'));
         exit;
     }
 
-    $pdo->prepare('delete from messages where listing_id = :lid')->execute([':lid' => $listingId]);
+    $pdo->prepare("UPDATE messages SET hidden_for = array_append(hidden_for, :uid) WHERE listing_id = :lid AND NOT (:uid2 = ANY(hidden_for))")
+        ->execute([':uid' => $uid, ':uid2' => $uid, ':lid' => $listingId]);
 
-    flash_set('success', 'Conversation deleted.');
+    if ($isAjax) {
+        header('Content-Type: application/json; charset=utf-8');
+        echo json_encode(['success' => true]);
+        exit;
+    }
+    flash_set('success', 'Conversation hidden.');
     header('Location: ' . g2g_u('/inbox'));
     exit;
 }
@@ -412,8 +424,9 @@ if (route_is($path, '/inbox/poll') && $method === 'GET') {
             join users fu on fu.id = m.from_user_id
             where m.listing_id = :lid
               and (m.from_user_id = :uid or m.to_user_id = :uid)
+              and not (:uid_hf = any(m.hidden_for))
         ";
-        $params = [':lid' => $listingId, ':uid' => $uid];
+        $params = [':lid' => $listingId, ':uid' => $uid, ':uid_hf' => $uid];
     }
     if ($sinceAt !== '') {
         $sql .= " and m.created_at >= :since_at ";
@@ -470,6 +483,7 @@ if (route_is($path, '/checkout')) {
 if (route_is($path, '/checkout/confirm') && $method === 'POST') {
     auth_require_login();
     $listingId = trim((string)($_POST['listing_id'] ?? $_GET['listing'] ?? ''));
+    $rentalDays = max(1, (int)($_POST['rental_days'] ?? 1));
     if ($listingId === '') {
         flash_set('error', 'Missing listing.');
         header('Location: ' . g2g_u('/search'));
@@ -518,7 +532,12 @@ if (route_is($path, '/checkout/confirm') && $method === 'POST') {
     }
 
     $title = (string)($listingRow['title'] ?? 'listing');
-    $body = 'Booking request: I want to rent "' . $title . '". Can we coordinate pickup/return dates?';
+    $pricePerDay = (float)($listingRow['price_per_day'] ?? 0);
+    $totalAmount = round($pricePerDay * $rentalDays, 2);
+    $body = 'Booking request: I want to rent "' . $title . '" for ' . $rentalDays . ' day(s).'
+        . ' Total: €' . number_format($totalAmount, 2, '.', '') . '.'
+        . ' Can we coordinate pickup/return dates?'
+        . ' [days:' . $rentalDays . '][total:' . number_format($totalAmount, 2, '.', '') . ']';
 
     $pdo->prepare("
         insert into messages (listing_id, from_user_id, to_user_id, body)
@@ -540,6 +559,8 @@ if (route_is($path, '/checkout/confirm') && $method === 'POST') {
         $inboxUrl = rtrim(g2g_base_url(), '/') . '/inbox?listing=' . urlencode($listingId);
         $subject = 'Gear2Go: booking request about ' . $title;
         $html = '<p><strong>' . htmlspecialchars($renterName) . '</strong> sent a booking request about <strong>' . htmlspecialchars($title) . '</strong>.</p>'
+            . '<p><strong>Duration:</strong> ' . (int)$rentalDays . ' day(s)<br/>'
+            . '<strong>Total:</strong> €' . htmlspecialchars(number_format($totalAmount, 2, '.', '')) . '</p>'
             . '<p><a href="' . htmlspecialchars($inboxUrl) . '">Open chat</a></p>';
         mail_send($config, $ownerEmail, $subject, $html);
     }
@@ -630,6 +651,7 @@ if (route_is($path, '/inbox')) {
     $uid = (string) auth_user_id();
     $isAdmin = auth_is_admin($pdo, $config);
     $listingParam = trim((string)($_GET['listing'] ?? ''));
+    $renterParam = trim((string)($_GET['renter'] ?? ''));
 
     if ($listingParam !== '') {
         $stmt = $pdo->prepare("
@@ -648,6 +670,38 @@ if (route_is($path, '/inbox')) {
         }
 
         if ($isAdmin) {
+            $ownerId = (string)($listing['owner_user_id'] ?? '');
+            if ($ownerId === '') {
+                flash_set('error', 'Listing owner not found.');
+                header('Location: ' . g2g_u('/inbox'));
+                exit;
+            }
+            if ($renterParam === '') {
+                $pickStmt = $pdo->prepare("
+                    select case when m.from_user_id = :owner then m.to_user_id else m.from_user_id end as renter_id
+                    from messages m
+                    where m.listing_id = :lid
+                      and ((m.from_user_id = :owner and m.to_user_id <> :owner2) or (m.to_user_id = :owner3 and m.from_user_id <> :owner4))
+                      and (m.body like 'Booking request:%' or m.body like 'Booking approved%' or m.body like 'Booking rejected%')
+                    group by case when m.from_user_id = :owner5 then m.to_user_id else m.from_user_id end
+                    having bool_or(m.body like 'Booking approved%')
+                    order by max(m.created_at) desc
+                    limit 1
+                ");
+                $pickStmt->execute([
+                    ':lid' => $listingParam,
+                    ':owner' => $ownerId, ':owner2' => $ownerId, ':owner3' => $ownerId, ':owner4' => $ownerId, ':owner5' => $ownerId,
+                ]);
+                $pickedRenter = (string)($pickStmt->fetchColumn() ?: '');
+                if ($pickedRenter !== '') {
+                    $renterParam = $pickedRenter;
+                }
+            }
+            if ($renterParam === '' || $renterParam === $ownerId) {
+                flash_set('error', 'No approved booking found for this listing.');
+                header('Location: ' . g2g_u('/inbox'));
+                exit;
+            }
             $stmt = $pdo->prepare("
                 select m.id, m.body, m.created_at, m.from_user_id, m.to_user_id,
                        fu.display_name as from_name, tu.display_name as to_name
@@ -655,9 +709,18 @@ if (route_is($path, '/inbox')) {
                 join users fu on fu.id = m.from_user_id
                 join users tu on tu.id = m.to_user_id
                 where m.listing_id = :lid
+                  and (
+                    (m.from_user_id = :owner and m.to_user_id = :renter)
+                    or (m.from_user_id = :renter2 and m.to_user_id = :owner2)
+                  )
+                  and (m.body like 'Booking request:%' or m.body like 'Booking approved%' or m.body like 'Booking rejected%')
                 order by m.created_at asc
             ");
-            $stmt->execute([':lid' => $listingParam]);
+            $stmt->execute([
+                ':lid' => $listingParam,
+                ':owner' => $ownerId, ':owner2' => $ownerId,
+                ':renter' => $renterParam, ':renter2' => $renterParam,
+            ]);
         } else {
             $stmt = $pdo->prepare("
                 select m.id, m.body, m.created_at, m.from_user_id, m.to_user_id,
@@ -666,13 +729,17 @@ if (route_is($path, '/inbox')) {
                 join users fu on fu.id = m.from_user_id
                 join users tu on tu.id = m.to_user_id
                 where m.listing_id = :lid and (m.from_user_id = :uid or m.to_user_id = :uid2)
+                  and not (:uid3 = any(m.hidden_for))
                 order by m.created_at asc
             ");
-            $stmt->execute([':lid' => $listingParam, ':uid' => $uid, ':uid2' => $uid]);
+            $stmt->execute([':lid' => $listingParam, ':uid' => $uid, ':uid2' => $uid, ':uid3' => $uid]);
         }
         $thread = $stmt->fetchAll();
         $otherUserId = null;
         $otherUserName = '';
+        if ($isAdmin && $renterParam !== '') {
+            $otherUserId = $renterParam;
+        }
         foreach ($thread as $m) {
             $from = (string) $m['from_user_id'];
             $to = (string) $m['to_user_id'];
@@ -741,6 +808,7 @@ if (route_is($path, '/inbox')) {
                 join listings l on l.id = m.listing_id
                 group by l.id, l.title, l.owner_user_id,
                          case when m.from_user_id = l.owner_user_id then m.to_user_id else m.from_user_id end
+                having bool_or(m.body like 'Booking approved%')
             ) conv
             join users renter on renter.id = conv.renter_id
             join users owner on owner.id = conv.owner_id
@@ -757,6 +825,7 @@ if (route_is($path, '/inbox')) {
                       (from_user_id = :r and to_user_id = :o)
                       or (from_user_id = :o2 and to_user_id = :r2)
                   )
+                  and (body like 'Booking request:%' or body like 'Booking approved%' or body like 'Booking rejected%')
                 order by created_at desc limit 1
             ");
             $lm->execute([
@@ -777,23 +846,24 @@ if (route_is($path, '/inbox')) {
                     l.id as listing_id, l.title as listing_title,
                     m.body as last_body, m.created_at as last_at,
                     case when m.from_user_id = :uid then m.to_user_id else m.from_user_id end as other_user_id,
-                    (select count(*) from messages m2 where m2.listing_id = l.id and (m2.from_user_id = :uid4 or m2.to_user_id = :uid5)) as msg_count,
-                    exists(select 1 from messages m3 where m3.listing_id = l.id and m3.body like 'Booking request:%' and (m3.from_user_id = :uid6 or m3.to_user_id = :uid7)) as has_booking,
+                    (select count(*) from messages m2 where m2.listing_id = l.id and (m2.from_user_id = :uid4 or m2.to_user_id = :uid5) and not (:uid8 = any(m2.hidden_for))) as msg_count,
+                    exists(select 1 from messages m3 where m3.listing_id = l.id and m3.body like 'Booking request:%' and (m3.from_user_id = :uid6 or m3.to_user_id = :uid7) and not (:uid9 = any(m3.hidden_for))) as has_booking,
                     case
-                        when exists(select 1 from messages m4 where m4.listing_id = l.id and m4.body like 'Booking approved%') then 'approved'
-                        when exists(select 1 from messages m4 where m4.listing_id = l.id and m4.body like 'Booking rejected%') then 'rejected'
-                        when exists(select 1 from messages m4 where m4.listing_id = l.id and m4.body like 'Booking request:%') then 'pending'
+                        when exists(select 1 from messages m4 where m4.listing_id = l.id and m4.body like 'Booking approved%' and not (:uid10 = any(m4.hidden_for))) then 'approved'
+                        when exists(select 1 from messages m4 where m4.listing_id = l.id and m4.body like 'Booking rejected%' and not (:uid11 = any(m4.hidden_for))) then 'rejected'
+                        when exists(select 1 from messages m4 where m4.listing_id = l.id and m4.body like 'Booking request:%' and not (:uid12 = any(m4.hidden_for))) then 'pending'
                         else 'chat'
                     end as booking_status
                 from messages m
                 join listings l on l.id = m.listing_id
-                where m.to_user_id = :uid2 or m.from_user_id = :uid3
+                where (m.to_user_id = :uid2 or m.from_user_id = :uid3)
+                  and not (:uid13 = any(m.hidden_for))
                 order by l.id, m.created_at desc
             ) sub
             join users u on u.id = sub.other_user_id
             order by sub.last_at desc
         ");
-        $stmt->execute([':uid' => $uid, ':uid2' => $uid, ':uid3' => $uid, ':uid4' => $uid, ':uid5' => $uid, ':uid6' => $uid, ':uid7' => $uid]);
+        $stmt->execute([':uid' => $uid, ':uid2' => $uid, ':uid3' => $uid, ':uid4' => $uid, ':uid5' => $uid, ':uid6' => $uid, ':uid7' => $uid, ':uid8' => $uid, ':uid9' => $uid, ':uid10' => $uid, ':uid11' => $uid, ':uid12' => $uid, ':uid13' => $uid]);
         $conversations = $stmt->fetchAll();
     }
     view_render(__DIR__ . '/../app/views/inbox.php', [
@@ -879,14 +949,73 @@ if (route_is($path, '/booking/respond') && $method === 'POST') {
     }
 
     $title = (string)($listing['title'] ?? 'listing');
+    $requestedDays = 0;
+    $requestedTotal = '';
+    if (preg_match('/\\[days:(\\d+)\\]/i', $body, $mDays)) {
+        $requestedDays = max(0, (int)$mDays[1]);
+    }
+    if (preg_match('/\\[total:([0-9]+(?:\\.[0-9]{1,2})?)\\]/i', $body, $mTotal)) {
+        $requestedTotal = number_format((float)$mTotal[1], 2, '.', '');
+    }
+
     if ($action === 'approve') {
-        $decisionText = 'Booking approved for "' . $title . '". [req:' . $messageId . ']';
+        $decisionText = 'Booking approved for "' . $title . '".';
+        if ($requestedDays > 0 || $requestedTotal !== '') {
+            $decisionText .= ' Agreed: ' . ($requestedDays > 0 ? ($requestedDays . ' day(s)') : 'duration n/a')
+                . ($requestedTotal !== '' ? (' · €' . $requestedTotal) : '');
+        }
+        $decisionText .= ' [req:' . $messageId . ']';
     } else {
         $decisionText = 'Booking rejected for "' . $title . '". [req:' . $messageId . ']';
     }
 
     $pdo->prepare('insert into messages (listing_id, from_user_id, to_user_id, body) values (:lid, :from, :to, :body)')
         ->execute([':lid' => $listingId, ':from' => $ownerId, ':to' => $renterId, ':body' => $decisionText]);
+
+    if ($action === 'approve') {
+        // Notify admins only after approval, so they only get "both parties agreed" updates.
+        $adminEmails = array_values(array_filter(array_map(
+            static fn (string $s): string => strtolower(trim($s)),
+            (array)($config['admin_emails'] ?? [])
+        )));
+        if ($adminEmails !== []) {
+            $ownerStmt = $pdo->prepare('select email, display_name from users where id = :id limit 1');
+            $ownerStmt->execute([':id' => $ownerId]);
+            $ownerRow = $ownerStmt->fetch() ?: [];
+
+            $renterStmt = $pdo->prepare('select email, display_name from users where id = :id limit 1');
+            $renterStmt->execute([':id' => $renterId]);
+            $renterRow = $renterStmt->fetch() ?: [];
+
+            $ownerEmail = (string)($ownerRow['email'] ?? '');
+            $ownerName = (string)($ownerRow['display_name'] ?? 'Owner');
+            $renterEmail = (string)($renterRow['email'] ?? '');
+            $renterName = (string)($renterRow['display_name'] ?? 'Renter');
+            $listingTitle = (string)($listing['title'] ?? 'listing');
+            $inboxUrl = rtrim(g2g_base_url(), '/') . '/inbox?listing=' . urlencode($listingId) . '&renter=' . urlencode($renterId);
+            $durationText = $requestedDays > 0 ? ($requestedDays . ' day(s)') : 'Not specified';
+            $totalText = $requestedTotal !== '' ? ('€' . $requestedTotal) : 'Not specified';
+
+            $subject = 'Gear2Go admin: booking agreement reached';
+            $html = '<p>A booking request was approved. Both parties are now in agreement.</p>'
+                . '<ul>'
+                . '<li><strong>Listing:</strong> ' . htmlspecialchars($listingTitle) . '</li>'
+                . '<li><strong>Listing ID:</strong> ' . htmlspecialchars($listingId) . '</li>'
+                . '<li><strong>Owner:</strong> ' . htmlspecialchars($ownerName) . ' (' . htmlspecialchars($ownerEmail) . ')</li>'
+                . '<li><strong>Renter:</strong> ' . htmlspecialchars($renterName) . ' (' . htmlspecialchars($renterEmail) . ')</li>'
+                . '<li><strong>Duration:</strong> ' . htmlspecialchars($durationText) . '</li>'
+                . '<li><strong>Total amount:</strong> ' . htmlspecialchars($totalText) . '</li>'
+                . '</ul>'
+                . '<p><a href="' . htmlspecialchars($inboxUrl) . '">Open conversation</a></p>';
+
+            foreach ($adminEmails as $adminEmail) {
+                if ($adminEmail === '') {
+                    continue;
+                }
+                mail_send($config, $adminEmail, $subject, $html);
+            }
+        }
+    }
 
     flash_set('success', $action === 'approve' ? 'Booking approved.' : 'Booking rejected.');
     header('Location: ' . g2g_u('/inbox?listing=' . urlencode($listingId)));

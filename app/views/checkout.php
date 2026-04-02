@@ -52,6 +52,7 @@ if ($listing && !empty($listing['photos'])) {
     }
 }
 $listingCategory = trim((string)($listing['category'] ?? ''));
+$pricePerDay = (float)($listing['price_per_day'] ?? 0);
 ?>
 
 <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
@@ -216,6 +217,19 @@ $listingCategory = trim((string)($listing['category'] ?? ''));
                     <form id="checkout-form" method="post" action="checkout/confirm">
                         <?= csrf_input() ?>
                         <input type="hidden" name="listing_id" value="<?= htmlspecialchars((string)$listingId) ?>"/>
+                        <?php if ($listingId && $listing): ?>
+                            <div class="mb-4 rounded-xl border border-slate-200/70 dark:border-slate-800 p-4 space-y-3">
+                                <div>
+                                    <label for="rental_days" class="text-xs font-bold uppercase tracking-wider text-slate-500">How long (days)</label>
+                                    <input id="rental_days" name="rental_days" type="number" min="1" step="1" value="1"
+                                           class="mt-1 w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2.5 text-sm focus:ring-2 focus:ring-primary outline-none"/>
+                                </div>
+                                <div class="flex items-center justify-between text-sm">
+                                    <span class="text-slate-500 dark:text-slate-400">Total amount</span>
+                                    <span id="checkout-total-amount" class="font-black text-primary">€<?= number_format($pricePerDay, 2, '.', '') ?></span>
+                                </div>
+                            </div>
+                        <?php endif; ?>
                         <?php if (!$listingId || !$listing): ?>
                             <button type="button" disabled class="w-full bg-slate-200 dark:bg-slate-900/50 text-slate-500 font-bold py-4 rounded-xl shadow-lg transition-all flex items-center justify-center gap-2 cursor-not-allowed">
                                 <span data-i18n="checkout_confirm_pay">Confirm & Pay Securely</span>
@@ -232,6 +246,22 @@ $listingCategory = trim((string)($listing['category'] ?? ''));
                     (function(){
                         var form = document.getElementById('checkout-form');
                         if (!form) return;
+                        var daysInput = document.getElementById('rental_days');
+                        var totalNode = document.getElementById('checkout-total-amount');
+                        var pricePerDay = <?= json_encode($pricePerDay) ?>;
+                        function updateTotal() {
+                            if (!daysInput || !totalNode) return;
+                            var days = parseInt(daysInput.value || '1', 10);
+                            if (!Number.isFinite(days) || days < 1) days = 1;
+                            daysInput.value = String(days);
+                            var total = Math.max(0, pricePerDay * days);
+                            totalNode.textContent = '€' + total.toFixed(2);
+                        }
+                        if (daysInput) {
+                            daysInput.addEventListener('input', updateTotal);
+                            daysInput.addEventListener('change', updateTotal);
+                            updateTotal();
+                        }
                         form.addEventListener('submit', function() {
                             var btn = document.getElementById('checkout-btn');
                             if (btn) {
