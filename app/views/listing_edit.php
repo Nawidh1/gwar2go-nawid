@@ -9,6 +9,8 @@ if (!$listing) {
 }
 
 $categories = ['Watersport', 'Wintersport', 'Fiets', 'Balsport', 'Overige', 'Transport & Bagage'];
+$catI18n = ['Watersport' => 'cat_watersport', 'Wintersport' => 'cat_wintersport', 'Fiets' => 'cat_cycling', 'Balsport' => 'cat_ballsport', 'Overige' => 'cat_other', 'Transport & Bagage' => 'cat_transport'];
+$catEN = ['Watersport' => 'Water sports', 'Wintersport' => 'Winter sports', 'Fiets' => 'Cycling', 'Balsport' => 'Ball sports', 'Overige' => 'Other', 'Transport & Bagage' => 'Transport & Luggage'];
 ?>
 <!DOCTYPE html>
 <html class="dark" lang="en"><head>
@@ -62,7 +64,7 @@ $categories = ['Watersport', 'Wintersport', 'Fiets', 'Balsport', 'Overige', 'Tra
 
             <div class="mb-6">
                 <h1 class="text-3xl font-black tracking-tight" data-i18n="profile_edit_listing">Edit listing</h1>
-                <p class="text-slate-500 dark:text-slate-400 mt-2">Update your own listing details and map pin.</p>
+                <p class="text-slate-500 dark:text-slate-400 mt-2" data-i18n="edit_listing_subtitle">Update your own listing details and map pin.</p>
             </div>
 
             <form method="post" action="listings/update" class="space-y-6">
@@ -79,7 +81,7 @@ $categories = ['Watersport', 'Wintersport', 'Fiets', 'Balsport', 'Overige', 'Tra
                             <label class="text-xs font-bold uppercase tracking-wider text-slate-500 ml-0.5" data-i18n="list_field_category">Category</label>
                             <select name="category" class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-4 py-3 text-sm focus:ring-2 focus:ring-primary outline-none" required>
                                 <?php foreach ($categories as $cat): ?>
-                                    <option value="<?= htmlspecialchars($cat) ?>" <?= ((string)($listing['category'] ?? '') === $cat) ? 'selected' : '' ?>><?= htmlspecialchars($cat) ?></option>
+                                    <option value="<?= htmlspecialchars($cat) ?>" <?= ((string)($listing['category'] ?? '') === $cat) ? 'selected' : '' ?> data-i18n="<?= $catI18n[$cat] ?? '' ?>"><?= htmlspecialchars($catEN[$cat] ?? $cat) ?></option>
                                 <?php endforeach; ?>
                             </select>
                         </div>
@@ -123,8 +125,8 @@ $categories = ['Watersport', 'Wintersport', 'Fiets', 'Balsport', 'Overige', 'Tra
                 </section>
 
                 <div class="flex flex-col-reverse sm:flex-row gap-3 sm:justify-between">
-                    <a href="profile" class="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 dark:border-slate-800 px-5 py-3 text-sm font-bold text-slate-600 dark:text-slate-300 hover:border-primary hover:text-primary transition-colors">Back</a>
-                    <button type="submit" class="inline-flex items-center justify-center gap-2 bg-primary hover:bg-primary/92 text-white font-black py-3 px-8 rounded-2xl transition-all shadow-lg shadow-primary/20 text-sm">Save changes</button>
+                    <a href="profile" class="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 dark:border-slate-800 px-5 py-3 text-sm font-bold text-slate-600 dark:text-slate-300 hover:border-primary hover:text-primary transition-colors" data-i18n="edit_listing_back">Back</a>
+                    <button type="submit" class="inline-flex items-center justify-center gap-2 bg-primary hover:bg-primary/92 text-white font-black py-3 px-8 rounded-2xl transition-all shadow-lg shadow-primary/20 text-sm" data-i18n="edit_listing_save">Save changes</button>
                 </div>
             </form>
         </div>

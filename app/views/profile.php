@@ -192,7 +192,7 @@ $map_points_json = json_encode($map_points, JSON_UNESCAPED_UNICODE | JSON_UNESCA
                             <div class="flex items-center justify-between gap-4">
                                 <div>
                                     <div class="text-xs font-bold uppercase tracking-widest text-primary/80" data-i18n="mod_title">Moderation</div>
-                                    <h2 class="text-2xl font-black tracking-tight mt-1">Approve reviews</h2>
+                                    <h2 class="text-2xl font-black tracking-tight mt-1" data-i18n="profile_approve_reviews">Approve reviews</h2>
                                     <p class="text-sm text-slate-600 dark:text-slate-300 mt-1" data-i18n="mod_subtitle">This panel is only visible when you logged in as admin.</p>
                                 </div>
                             </div>
@@ -284,7 +284,7 @@ $map_points_json = json_encode($map_points, JSON_UNESCAPED_UNICODE | JSON_UNESCA
                                                         </div>
                                                     </div>
                                                     <div class="text-right shrink-0">
-                                                        <div class="font-black text-primary">€<?= htmlspecialchars((string)($l['price_per_day'] ?? '')) ?><span class="text-xs font-normal text-slate-500">/dag</span></div>
+                                                        <div class="font-black text-primary">€<?= htmlspecialchars((string)($l['price_per_day'] ?? '')) ?><span class="text-xs font-normal text-slate-500" data-i18n="home_per_day">/day</span></div>
                                                         <div class="text-[10px] uppercase tracking-widest text-slate-400 mt-1"><?= htmlspecialchars((string)($l['status'] ?? '')) ?></div>
                                                     </div>
                                                 </div>

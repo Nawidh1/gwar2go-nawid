@@ -229,20 +229,20 @@ $loggedIn = function_exists('auth_user_id') && auth_user_id() !== null;
                                         <?php if ($isAvailable): ?>
                                             <?php if ($loggedIn): ?>
                                                 <?php if ($isOwner): ?>
-                                                    <button type="button" disabled class="mt-6 w-full py-3 rounded-xl bg-slate-200 dark:bg-slate-800 text-slate-500 text-sm font-bold cursor-not-allowed">
+                                                    <button type="button" disabled class="mt-6 w-full py-3 rounded-xl bg-slate-200 dark:bg-slate-800 text-slate-500 text-sm font-bold cursor-not-allowed" data-i18n="listing_your_listing">
                                                         This is your listing
                                                     </button>
-                                                    <p class="text-center text-xs text-slate-500 mt-2">You can’t rent it.</p>
+                                                    <p class="text-center text-xs text-slate-500 mt-2" data-i18n="listing_cant_rent">You can't rent it.</p>
                                                 <?php elseif ($hasPendingBooking): ?>
                                                     <div class="mt-6 w-full rounded-xl border border-amber-500/30 bg-amber-50/80 dark:bg-amber-500/10 dark:border-amber-500/20 p-3 text-center">
                                                         <div class="flex items-center justify-center gap-2 mb-1">
                                                             <span class="material-symbols-outlined text-amber-600 dark:text-amber-400 text-[18px]">hourglass_top</span>
-                                                            <span class="text-sm font-bold text-amber-800 dark:text-amber-200">Booking pending</span>
+                                                            <span class="text-sm font-bold text-amber-800 dark:text-amber-200" data-i18n="listing_booking_pending_label">Booking pending</span>
                                                         </div>
-                                                        <p class="text-xs text-amber-700 dark:text-amber-300/80">Waiting for owner response.</p>
+                                                        <p class="text-xs text-amber-700 dark:text-amber-300/80" data-i18n="listing_waiting_owner">Waiting for owner response.</p>
                                                         <a href="inbox?listing=<?= urlencode((string)$listingId) ?>" class="mt-2 inline-flex items-center gap-1.5 text-xs font-bold text-primary hover:underline">
                                                             <span class="material-symbols-outlined text-[14px]">chat</span>
-                                                            View conversation
+                                                            <span data-i18n="listing_view_conversation">View conversation</span>
                                                         </a>
                                                     </div>
                                                 <?php else: ?>
@@ -262,14 +262,14 @@ $loggedIn = function_exists('auth_user_id') && auth_user_id() !== null;
 
                             <?php if ($isAdmin || $isOwner): ?>
                                 <div class="mt-4 pt-4 border-t border-slate-200 dark:border-slate-800">
-                                    <form method="post" action="listings/delete" onsubmit="return confirm('Are you sure you want to delete this listing? This cannot be undone.');">
+                                    <form method="post" action="listings/delete" onsubmit="return confirm(window.g2gT ? g2gT('listing_confirm_delete') : 'Are you sure you want to delete this listing? This cannot be undone.');">
                                         <?= csrf_input() ?>
                                         <input type="hidden" name="listing_id" value="<?= htmlspecialchars($listingId) ?>"/>
                                         <button type="submit" class="w-full inline-flex items-center justify-center gap-2 py-2.5 rounded-xl border border-rose-500/30 text-rose-600 dark:text-rose-400 text-sm font-bold hover:bg-rose-50 dark:hover:bg-rose-900/20 hover:border-rose-500 transition-colors">
                                             <span class="material-symbols-outlined text-[18px]">delete</span>
-                                            Delete listing
+                                            <span data-i18n="listing_delete">Delete listing</span>
                                             <?php if ($isAdmin && !$isOwner): ?>
-                                                <span class="text-[10px] font-bold uppercase tracking-wider bg-amber-500/15 text-amber-600 dark:text-amber-400 px-1.5 py-0.5 rounded-full">Admin</span>
+                                                <span class="text-[10px] font-bold uppercase tracking-wider bg-amber-500/15 text-amber-600 dark:text-amber-400 px-1.5 py-0.5 rounded-full" data-i18n="listing_admin">Admin</span>
                                             <?php endif; ?>
                                         </button>
                                     </form>

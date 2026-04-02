@@ -94,12 +94,21 @@ $flash = flash_get();
         $g2gCats = ['', 'Watersport', 'Wintersport', 'Fiets', 'Balsport', 'Overige', 'Transport & Bagage'];
         $g2gCatLabels = [
             '' => 'All categories',
-            'Watersport' => 'Watersport',
-            'Wintersport' => 'Wintersport',
-            'Fiets' => 'Fiets',
-            'Balsport' => 'Balsport',
-            'Overige' => 'Overige',
-            'Transport & Bagage' => 'Transport & Bagage',
+            'Watersport' => 'Water sports',
+            'Wintersport' => 'Winter sports',
+            'Fiets' => 'Cycling',
+            'Balsport' => 'Ball sports',
+            'Overige' => 'Other',
+            'Transport & Bagage' => 'Transport & Luggage',
+        ];
+        $g2gCatI18n = [
+            '' => 'search_all_categories',
+            'Watersport' => 'cat_watersport',
+            'Wintersport' => 'cat_wintersport',
+            'Fiets' => 'cat_cycling',
+            'Balsport' => 'cat_ballsport',
+            'Overige' => 'cat_other',
+            'Transport & Bagage' => 'cat_transport',
         ];
         ?>
         <aside class="hidden lg:block w-72 shrink-0 self-stretch border-r border-slate-200 dark:border-slate-800">
@@ -111,7 +120,7 @@ $flash = flash_get();
                     </div>
                     <div>
                         <h3 class="font-bold text-base" data-i18n="search_filters">Filters</h3>
-                        <p class="text-[11px] text-slate-500 dark:text-slate-400">Narrow your search</p>
+                        <p class="text-[11px] text-slate-500 dark:text-slate-400" data-i18n="search_narrow">Narrow your search</p>
                     </div>
                 </div>
             </div>
@@ -140,7 +149,7 @@ $flash = flash_get();
                                 <?= $isActive
                                     ? 'text-primary'
                                     : 'text-slate-700 dark:text-slate-300' ?>"
-                                <?= $cat === '' ? 'data-i18n="search_all_categories"' : '' ?>><?= htmlspecialchars($label) ?></span>
+                                data-i18n="<?= $g2gCatI18n[$cat] ?? '' ?>"><?= htmlspecialchars($label) ?></span>
                             <?php if ($isActive): ?>
                                 <span class="ml-auto material-symbols-outlined text-primary text-[16px]">check_circle</span>
                             <?php endif; ?>
@@ -150,7 +159,7 @@ $flash = flash_get();
             </div>
 
             <div class="mx-6 border-t border-slate-200/70 dark:border-slate-800 pt-5 pb-6">
-                <p class="text-[10px] font-black uppercase tracking-[0.15em] text-slate-400 dark:text-slate-500 mb-3">Quick links</p>
+                <p class="text-[10px] font-black uppercase tracking-[0.15em] text-slate-400 dark:text-slate-500 mb-3" data-i18n="search_quick_links">Quick links</p>
                 <div class="space-y-1">
                     <a href="map" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800/60 hover:text-primary transition-all">
                         <div class="h-8 w-8 rounded-lg bg-slate-100 dark:bg-slate-800 flex items-center justify-center">
@@ -196,7 +205,7 @@ $flash = flash_get();
                             class="chip-btn<?= $isActive ? ' active' : '' ?>"
                             data-chip-category="<?= htmlspecialchars($cat) ?>">
                             <span class="material-symbols-outlined"><?= $icon ?></span>
-                            <span <?= $cat === '' ? 'data-i18n="search_all_categories"' : '' ?>><?= htmlspecialchars($label) ?></span>
+                            <span data-i18n="<?= $g2gCatI18n[$cat] ?? '' ?>"><?= htmlspecialchars($label) ?></span>
                         </button>
                     <?php endforeach; ?>
                 </div>
@@ -247,7 +256,7 @@ $flash = flash_get();
                     </div>
                 <?php endforeach; ?>
             </div>
-            <div id="search-no-results" class="hidden mt-6 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-4 py-3 text-sm text-slate-500 dark:text-slate-400">
+            <div id="search-no-results" class="hidden mt-6 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-4 py-3 text-sm text-slate-500 dark:text-slate-400" data-i18n="search_no_items_category">
                 No items found for this category.
             </div>
         </section>

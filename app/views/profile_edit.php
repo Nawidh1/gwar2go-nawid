@@ -97,8 +97,8 @@ require __DIR__ . '/partials/header.php';
                             <span class="material-symbols-outlined text-2xl">badge</span>
                         </div>
                         <div>
-                            <h2 class="text-lg font-black tracking-tight">Profile</h2>
-                            <p class="text-xs text-slate-500 dark:text-slate-400">Visible to other users on your host page.</p>
+                            <h2 class="text-lg font-black tracking-tight" data-i18n="edit_profile_section">Profile</h2>
+                            <p class="text-xs text-slate-500 dark:text-slate-400" data-i18n="edit_visible_hint">Visible to other users on your host page.</p>
                         </div>
                     </div>
 
@@ -124,8 +124,8 @@ require __DIR__ . '/partials/header.php';
                             <span class="material-symbols-outlined text-2xl">mail</span>
                         </div>
                         <div>
-                            <h2 class="text-lg font-black tracking-tight">Account</h2>
-                            <p class="text-xs text-slate-500 dark:text-slate-400">Email is currently read-only.</p>
+                            <h2 class="text-lg font-black tracking-tight" data-i18n="edit_account_section">Account</h2>
+                            <p class="text-xs text-slate-500 dark:text-slate-400" data-i18n="edit_email_readonly_hint">Email is currently read-only.</p>
                         </div>
                     </div>
 

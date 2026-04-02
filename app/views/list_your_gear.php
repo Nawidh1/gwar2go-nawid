@@ -10,6 +10,22 @@ $catIcons = [
     'Overige' => 'fitness_center',
     'Transport & Bagage' => 'luggage',
 ];
+$catI18n = [
+    'Watersport' => 'cat_watersport',
+    'Wintersport' => 'cat_wintersport',
+    'Fiets' => 'cat_cycling',
+    'Balsport' => 'cat_ballsport',
+    'Overige' => 'cat_other',
+    'Transport & Bagage' => 'cat_transport',
+];
+$catEN = [
+    'Watersport' => 'Water sports',
+    'Wintersport' => 'Winter sports',
+    'Fiets' => 'Cycling',
+    'Balsport' => 'Ball sports',
+    'Overige' => 'Other',
+    'Transport & Bagage' => 'Transport & Luggage',
+];
 ?>
 <!DOCTYPE html>
 <html class="dark" lang="en"><head>
@@ -157,7 +173,7 @@ $catIcons = [
                                         <select name="category" class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 pl-11 pr-4 py-3 text-sm focus:ring-2 focus:ring-primary outline-none appearance-none" required>
                                             <option value="" data-i18n="list_select">Select…</option>
                                             <?php foreach ($categories as $cat): ?>
-                                                <option value="<?= htmlspecialchars($cat) ?>"><?= htmlspecialchars($cat) ?></option>
+                                                <option value="<?= htmlspecialchars($cat) ?>" data-i18n="<?= $catI18n[$cat] ?? '' ?>"><?= htmlspecialchars($catEN[$cat] ?? $cat) ?></option>
                                             <?php endforeach; ?>
                                         </select>
                                     </div>
@@ -176,32 +192,32 @@ $catIcons = [
                                         <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-primary font-extrabold text-lg pointer-events-none z-10">€</span>
                                         <input id="price-input" name="price_per_day" autocomplete="off" class="w-full rounded-xl border-2 border-primary/30 dark:border-primary/20 bg-primary/[0.03] dark:bg-primary/[0.06] pl-10 pr-4 py-3.5 text-lg font-bold text-slate-900 dark:text-white focus:ring-2 focus:ring-primary focus:border-primary outline-none transition-colors" type="number" step="0.01" min="0" placeholder="0.00" required/>
                                         <div id="price-dropdown" class="hidden absolute left-0 right-0 top-full mt-1.5 z-[1200] rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 shadow-xl shadow-black/10 overflow-hidden">
-                                            <div class="px-3 py-2 text-[10px] font-bold uppercase tracking-widest text-slate-400 dark:text-slate-500">Suggested prices</div>
+                                            <div class="px-3 py-2 text-[10px] font-bold uppercase tracking-widest text-slate-400 dark:text-slate-500" data-i18n="list_suggested_prices">Suggested prices</div>
                                             <div class="price-option flex items-center justify-between px-3 py-2.5 cursor-pointer hover:bg-primary/5 transition-colors" data-price="5">
                                                 <span class="text-sm font-bold text-slate-800 dark:text-slate-100">€5</span>
-                                                <span class="text-[11px] text-slate-400">Small accessories</span>
+                                                <span class="text-[11px] text-slate-400" data-i18n="list_price_small">Small accessories</span>
                                             </div>
                                             <div class="price-option flex items-center justify-between px-3 py-2.5 cursor-pointer hover:bg-primary/5 transition-colors" data-price="10">
                                                 <span class="text-sm font-bold text-slate-800 dark:text-slate-100">€10</span>
-                                                <span class="text-[11px] text-slate-400">Balls, basic gear</span>
+                                                <span class="text-[11px] text-slate-400" data-i18n="list_price_basic">Balls, basic gear</span>
                                             </div>
                                             <div class="price-option flex items-center justify-between px-3 py-2.5 cursor-pointer hover:bg-primary/5 transition-colors" data-price="15">
                                                 <span class="text-sm font-bold text-slate-800 dark:text-slate-100">€15</span>
-                                                <span class="text-[11px] text-slate-400">Helmets, pads</span>
+                                                <span class="text-[11px] text-slate-400" data-i18n="list_price_helmets">Helmets, pads</span>
                                             </div>
                                             <div class="price-option flex items-center justify-between px-3 py-2.5 cursor-pointer hover:bg-primary/5 transition-colors" data-price="25">
                                                 <span class="text-sm font-bold text-slate-800 dark:text-slate-100">€25</span>
-                                                <span class="text-[11px] text-slate-400">Bikes, surfboards</span>
+                                                <span class="text-[11px] text-slate-400" data-i18n="list_price_bikes">Bikes, surfboards</span>
                                             </div>
                                             <div class="price-option flex items-center justify-between px-3 py-2.5 cursor-pointer hover:bg-primary/5 transition-colors" data-price="35">
                                                 <span class="text-sm font-bold text-slate-800 dark:text-slate-100">€35</span>
-                                                <span class="text-[11px] text-slate-400">Premium equipment</span>
+                                                <span class="text-[11px] text-slate-400" data-i18n="list_price_premium">Premium equipment</span>
                                             </div>
                                             <div class="price-option flex items-center justify-between px-3 py-2.5 cursor-pointer hover:bg-primary/5 transition-colors" data-price="50">
                                                 <span class="text-sm font-bold text-slate-800 dark:text-slate-100">€50</span>
-                                                <span class="text-[11px] text-slate-400">High-end / bundles</span>
+                                                <span class="text-[11px] text-slate-400" data-i18n="list_price_highend">High-end / bundles</span>
                                             </div>
-                                            <div class="px-3 py-2 border-t border-slate-100 dark:border-slate-800 text-[10px] text-slate-400 text-center">Or type a custom amount</div>
+                                            <div class="px-3 py-2 border-t border-slate-100 dark:border-slate-800 text-[10px] text-slate-400 text-center" data-i18n="list_custom_amount">Or type a custom amount</div>
                                         </div>
                                     </div>
                                 </div>
@@ -288,7 +304,7 @@ $catIcons = [
                             <?php foreach ($categories as $cat): ?>
                                 <span class="inline-flex items-center gap-1 rounded-full bg-white/80 dark:bg-slate-900/80 border border-slate-200/80 dark:border-slate-700 px-2.5 py-1 text-[11px] font-semibold text-slate-700 dark:text-slate-300">
                                     <span class="material-symbols-outlined text-[14px] text-primary"><?= htmlspecialchars($catIcons[$cat] ?? 'category') ?></span>
-                                    <?= htmlspecialchars($cat) ?>
+                                    <span data-i18n="<?= $catI18n[$cat] ?? '' ?>"><?= htmlspecialchars($catEN[$cat] ?? $cat) ?></span>
                                 </span>
                             <?php endforeach; ?>
                         </div>
@@ -441,8 +457,9 @@ $catIcons = [
                 if (statusEl) statusEl.textContent = msg || '';
             }
 
+            var T = window.g2gT || function(k,f){return f;};
             function geocode(query) {
-                setStatus('Searching place name...');
+                setStatus(T('list_searching_place','Searching place name...'));
                 return fetch('geocode?q=' + encodeURIComponent(query), { credentials: 'same-origin' })
                     .then(function(r) { return r.json(); })
                     .then(function(data) {
@@ -464,14 +481,14 @@ $catIcons = [
                 geocode(q)
                     .then(function(data) {
                         if (!data) {
-                            setStatus('Place name not found.');
+                            setStatus(T('list_place_not_found','Place name not found.'));
                             return;
                         }
                         setStatus('');
                         setLatLng(data.lat, data.lng, true);
                     })
                     .catch(function() {
-                        setStatus('Could not search place name.');
+                        setStatus(T('list_place_error','Could not search place name.'));
                     });
             }
 

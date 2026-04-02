@@ -97,7 +97,7 @@ $listingCategory = trim((string)($listing['category'] ?? ''));
                         <?php endif; ?>
                         <div class="mt-4 pt-4 border-t border-slate-100 dark:border-slate-800 flex items-baseline gap-1">
                             <span class="text-3xl font-black text-primary">€<?= htmlspecialchars((string)($listing['price_per_day'] ?? '')) ?></span>
-                            <span class="text-sm text-slate-500 font-medium">/ day</span>
+                            <span class="text-sm text-slate-500 font-medium" data-i18n="checkout_per_day">/ day</span>
                         </div>
                     </div>
                 </div>
@@ -110,30 +110,30 @@ $listingCategory = trim((string)($listing['category'] ?? ''));
                         <span class="material-symbols-outlined text-primary text-xl">info</span>
                     </div>
                     <div>
-                        <h4 class="font-bold text-sm">How it works</h4>
-                        <p class="text-xs text-slate-500 dark:text-slate-400">Simple steps to rent gear</p>
+                        <h4 class="font-bold text-sm" data-i18n="checkout_how_it_works">How it works</h4>
+                        <p class="text-xs text-slate-500 dark:text-slate-400" data-i18n="checkout_how_it_works_sub">Simple steps to rent gear</p>
                     </div>
                 </div>
                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
                     <div class="flex items-start gap-3">
                         <div class="h-7 w-7 rounded-full bg-primary text-white flex items-center justify-center text-xs font-black shrink-0">1</div>
                         <div>
-                            <p class="text-sm font-bold">Chat with owner</p>
-                            <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Discuss dates & price</p>
+                            <p class="text-sm font-bold" data-i18n="checkout_step1_title">Chat with owner</p>
+                            <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5" data-i18n="checkout_step1_desc">Discuss dates &amp; price</p>
                         </div>
                     </div>
                     <div class="flex items-start gap-3">
                         <div class="h-7 w-7 rounded-full bg-primary text-white flex items-center justify-center text-xs font-black shrink-0">2</div>
                         <div>
-                            <p class="text-sm font-bold">Send request</p>
-                            <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Owner approves or declines</p>
+                            <p class="text-sm font-bold" data-i18n="checkout_step2_title">Send request</p>
+                            <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5" data-i18n="checkout_step2_desc">Owner approves or declines</p>
                         </div>
                     </div>
                     <div class="flex items-start gap-3">
                         <div class="h-7 w-7 rounded-full bg-primary text-white flex items-center justify-center text-xs font-black shrink-0">3</div>
                         <div>
-                            <p class="text-sm font-bold">Pick up gear</p>
-                            <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Coordinate via chat</p>
+                            <p class="text-sm font-bold" data-i18n="checkout_step3_title">Pick up gear</p>
+                            <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5" data-i18n="checkout_step3_desc">Coordinate via chat</p>
                         </div>
                     </div>
                 </div>
@@ -146,13 +146,13 @@ $listingCategory = trim((string)($listing['category'] ?? ''));
                         <span class="material-symbols-outlined text-amber-500 text-2xl">warning</span>
                     </div>
                     <div>
-                        <h3 class="font-bold text-lg">Listing not found</h3>
-                        <p class="text-sm text-slate-500 dark:text-slate-400">This listing is not available for checkout.</p>
+                        <h3 class="font-bold text-lg" data-i18n="checkout_not_found">Listing not found</h3>
+                        <p class="text-sm text-slate-500 dark:text-slate-400" data-i18n="checkout_not_available">This listing is not available for checkout.</p>
                     </div>
                 </div>
                 <a href="search" class="mt-4 inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-primary text-white text-sm font-bold">
                     <span class="material-symbols-outlined text-[18px]">search</span>
-                    Browse listings
+                    <span data-i18n="checkout_browse_listings">Browse listings</span>
                 </a>
             </section>
             <?php endif; ?>
@@ -172,12 +172,12 @@ $listingCategory = trim((string)($listing['category'] ?? ''));
                     <?php if ($listing): ?>
                         <div class="space-y-3 mb-5 pb-5 border-b border-slate-200/70 dark:border-slate-800">
                             <div class="flex justify-between text-sm">
-                                <span class="text-slate-500 dark:text-slate-400">Item</span>
+                                <span class="text-slate-500 dark:text-slate-400" data-i18n="checkout_item">Item</span>
                                 <span class="font-bold"><?= htmlspecialchars((string)($listing['title'] ?? '')) ?></span>
                             </div>
                             <div class="flex justify-between text-sm">
-                                <span class="text-slate-500 dark:text-slate-400">Price</span>
-                                <span class="font-bold text-primary">€<?= htmlspecialchars((string)($listing['price_per_day'] ?? '')) ?> / day</span>
+                                <span class="text-slate-500 dark:text-slate-400" data-i18n="checkout_price">Price</span>
+                                <span class="font-bold text-primary">€<?= htmlspecialchars((string)($listing['price_per_day'] ?? '')) ?> <span data-i18n="checkout_per_day">/ day</span></span>
                             </div>
                         </div>
                     <?php endif; ?>
@@ -187,16 +187,16 @@ $listingCategory = trim((string)($listing['category'] ?? ''));
                             <a href="inbox?listing=<?= urlencode((string)$listingId) ?>"
                                class="w-full inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl border border-slate-200 dark:border-slate-700 text-sm font-bold text-slate-700 dark:text-slate-200 hover:border-primary transition-colors">
                                 <span class="material-symbols-outlined text-primary text-[20px]">chat</span>
-                                Chat met eigenaar
+                                <span data-i18n="checkout_chat_owner">Chat with owner</span>
                             </a>
                         <?php else: ?>
                             <a href="login"
                                class="w-full inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl border border-slate-200 dark:border-slate-700 text-sm font-bold text-slate-700 dark:text-slate-200 hover:border-primary transition-colors">
                                 <span class="material-symbols-outlined text-primary text-[20px]">login</span>
-                                Login om te chatten
+                                <span data-i18n="checkout_login_to_chat">Login to chat</span>
                             </a>
                         <?php endif; ?>
-                        <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-2 text-center">Praat eerst met de eigenaar over prijs en beschikbaarheid.</p>
+                        <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-2 text-center" data-i18n="checkout_chat_first">Discuss price and availability with the owner first.</p>
                     </div>
                 <?php endif; ?>
 
@@ -204,12 +204,12 @@ $listingCategory = trim((string)($listing['category'] ?? ''));
                     <div class="w-full rounded-xl border border-amber-500/30 bg-amber-50/80 dark:bg-amber-500/10 dark:border-amber-500/20 p-4">
                         <div class="flex items-center gap-2.5 mb-2">
                             <span class="material-symbols-outlined text-amber-600 dark:text-amber-400 text-[20px]">hourglass_top</span>
-                            <span class="text-sm font-bold text-amber-800 dark:text-amber-200">Booking request pending</span>
+                            <span class="text-sm font-bold text-amber-800 dark:text-amber-200" data-i18n="checkout_booking_pending">Booking request pending</span>
                         </div>
-                        <p class="text-xs text-amber-700 dark:text-amber-300/80 leading-relaxed">You already sent a booking request. Wait for the owner to approve or reject before booking again.</p>
+                        <p class="text-xs text-amber-700 dark:text-amber-300/80 leading-relaxed" data-i18n="checkout_booking_pending_desc">You already sent a booking request. Wait for the owner to approve or reject before booking again.</p>
                         <a href="inbox?listing=<?= urlencode((string)$listingId) ?>" class="mt-3 inline-flex items-center gap-1.5 text-xs font-bold text-primary hover:underline">
                             <span class="material-symbols-outlined text-[16px]">chat</span>
-                            View conversation
+                            <span data-i18n="checkout_view_conversation">View conversation</span>
                         </a>
                     </div>
                 <?php else: ?>
@@ -244,9 +244,9 @@ $listingCategory = trim((string)($listing['category'] ?? ''));
                     </script>
 
                     <?php if ($listing && $loggedIn): ?>
-                        <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-3 text-center">After confirming you'll be redirected to chat with the owner.</p>
+                        <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-3 text-center" data-i18n="checkout_redirect_notice">After confirming you'll be redirected to chat with the owner.</p>
                     <?php elseif ($listing): ?>
-                        <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-3 text-center">Please log in to confirm checkout.</p>
+                        <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-3 text-center" data-i18n="checkout_login_notice">Please log in to confirm checkout.</p>
                     <?php endif; ?>
                 <?php endif; ?>
             </div>

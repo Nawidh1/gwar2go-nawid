@@ -153,7 +153,7 @@ require __DIR__ . '/partials/header.php';
             <h2 class="g2g-reveal g2g-reveal-delay-1 text-5xl md:text-7xl font-black tracking-tight mb-4 max-w-4xl mx-auto leading-[1.1] text-white drop-shadow-lg">
                 <span class="g2g-hero-title" data-i18n="hero_title_full">Rent sports gear before you buy it.</span>
             </h2>
-            <p class="g2g-reveal g2g-reveal-delay-2 text-white/70 text-lg mb-8 max-w-xl mx-auto">Find quality sports equipment from people in your city. Try before you buy.</p>
+            <p class="g2g-reveal g2g-reveal-delay-2 text-white/70 text-lg mb-8 max-w-xl mx-auto" data-i18n="home_hero_sub">Find quality sports equipment from people in your city. Try before you buy.</p>
             <div class="g2g-reveal g2g-reveal-delay-3 flex flex-col sm:flex-row items-center justify-center gap-4 max-w-lg mx-auto">
                 <div class="relative w-full">
                     <span class="material-symbols-outlined absolute left-4 top-1/2 -translate-y-1/2 text-slate-400">location_on</span>
@@ -172,6 +172,8 @@ require __DIR__ . '/partials/header.php';
             <div class="flex gap-6 md:justify-center overflow-x-auto pb-2 custom-scrollbar">
                 <?php
                 $catIcons = ['Watersport' => 'surfing', 'Wintersport' => 'downhill_skiing', 'Fiets' => 'pedal_bike', 'Balsport' => 'sports_basketball', 'Overige' => 'fitness_center', 'Transport & Bagage' => 'luggage'];
+                $catI18n = ['Watersport' => 'cat_watersport', 'Wintersport' => 'cat_wintersport', 'Fiets' => 'cat_cycling', 'Balsport' => 'cat_ballsport', 'Overige' => 'cat_other', 'Transport & Bagage' => 'cat_transport'];
+                $catEN = ['Watersport' => 'Water sports', 'Wintersport' => 'Winter sports', 'Fiets' => 'Cycling', 'Balsport' => 'Ball sports', 'Overige' => 'Other', 'Transport & Bagage' => 'Transport & Luggage'];
                 foreach ($categories as $cat):
                     $icon = $catIcons[$cat] ?? 'category';
                 ?>
@@ -179,7 +181,7 @@ require __DIR__ . '/partials/header.php';
                     <div class="w-14 h-14 rounded-2xl flex items-center justify-center border border-slate-200 dark:border-slate-800 bg-white dark:bg-background-dark group-hover:border-primary group-hover:text-primary transition-all shadow-sm">
                         <span class="material-symbols-outlined text-2xl"><?= htmlspecialchars($icon) ?></span>
                     </div>
-                    <span class="text-xs font-bold uppercase tracking-widest text-slate-500 group-hover:text-primary transition-colors text-center max-w-[100px] leading-tight"><?= htmlspecialchars($cat) ?></span>
+                    <span class="text-xs font-bold uppercase tracking-widest text-slate-500 group-hover:text-primary transition-colors text-center max-w-[100px] leading-tight" data-i18n="<?= $catI18n[$cat] ?? '' ?>"><?= htmlspecialchars($catEN[$cat] ?? $cat) ?></span>
                 </a>
                 <?php endforeach; ?>
             </div>
@@ -220,7 +222,7 @@ require __DIR__ . '/partials/header.php';
                             <?php if ($img): ?>
                                 <img class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" src="<?= htmlspecialchars((string)$img) ?>" alt=""/>
                             <?php else: ?>
-                                <div class="w-full h-full flex items-center justify-center text-slate-400 text-sm">No photo</div>
+                                <div class="w-full h-full flex items-center justify-center text-slate-400 text-sm" data-i18n="home_no_photo">No photo</div>
                             <?php endif; ?>
                         </div>
                         <div class="p-6 flex flex-col grow">
@@ -244,16 +246,16 @@ require __DIR__ . '/partials/header.php';
             <?php if ($total_pages > 1): ?>
                 <div id="home-listings-controls" class="mt-10 flex items-end justify-between gap-4">
                     <div class="text-sm text-slate-500 dark:text-slate-400">
-                        <?= htmlspecialchars((string)$total_items) ?> available items
+                        <?= htmlspecialchars((string)$total_items) ?> <span data-i18n="home_available_items">available items</span>
                     </div>
                     <?php if ($current_page < $total_pages): ?>
                         <a href="?page=<?= (int)($current_page + 1) ?>#home-listings" class="inline-flex items-center gap-2 px-5 py-3 rounded-lg bg-primary text-white text-sm font-bold hover:brightness-110 transition-all shadow-lg shadow-primary/25">
-                            Show more samples
+                            <span data-i18n="home_show_more">Show more samples</span>
                             <span class="material-symbols-outlined text-base">arrow_forward</span>
                         </a>
                     <?php else: ?>
                         <a href="?page=1#home-listings" class="inline-flex items-center gap-2 px-5 py-3 rounded-lg border border-slate-200 dark:border-slate-800 text-sm font-semibold hover:border-primary transition-colors">
-                            Back to first samples
+                            <span data-i18n="home_back_to_first">Back to first samples</span>
                         </a>
                     <?php endif; ?>
                 </div>

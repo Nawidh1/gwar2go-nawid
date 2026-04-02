@@ -12,6 +12,22 @@ $category_icons = [
     'Overige' => 'category',
     'Transport & Bagage' => 'luggage',
 ];
+$catI18n = [
+    'Watersport' => 'cat_watersport',
+    'Wintersport' => 'cat_wintersport',
+    'Fiets' => 'cat_cycling',
+    'Balsport' => 'cat_ballsport',
+    'Overige' => 'cat_other',
+    'Transport & Bagage' => 'cat_transport',
+];
+$catEN = [
+    'Watersport' => 'Water sports',
+    'Wintersport' => 'Winter sports',
+    'Fiets' => 'Cycling',
+    'Balsport' => 'Ball sports',
+    'Overige' => 'Other',
+    'Transport & Bagage' => 'Transport & Luggage',
+];
 $points = [];
 foreach ($listings as $l) {
     if (!isset($l['lat'], $l['lng'])) {
@@ -148,7 +164,7 @@ require __DIR__ . '/partials/header.php';
                         <select id="map-category-filter" name="category" class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 pl-10 pr-3 py-2.5 text-sm focus:ring-2 focus:ring-primary focus:border-primary" data-i18n-aria-label="map_filter_category_aria" aria-label="Filter by sport category">
                             <option value="" data-i18n="map_all_categories">All categories</option>
                             <?php foreach ($categories as $cat): ?>
-                                <option value="<?= htmlspecialchars((string)$cat) ?>" <?= $category_query === (string)$cat ? 'selected' : '' ?>><?= htmlspecialchars((string)$cat) ?></option>
+                                <option value="<?= htmlspecialchars((string)$cat) ?>" <?= $category_query === (string)$cat ? 'selected' : '' ?> data-i18n="<?= $catI18n[$cat] ?? '' ?>"><?= htmlspecialchars($catEN[$cat] ?? $cat) ?></option>
                             <?php endforeach; ?>
                         </select>
                     </div>

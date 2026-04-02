@@ -109,7 +109,7 @@ require __DIR__ . '/partials/header.php';
                     <span data-i18n="inbox_inbox">Inbox</span>
                     <?php if ($is_admin && !$conversation_listing): ?>
                         <span class="ml-2 align-middle inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-amber-500/15 text-amber-600 dark:text-amber-400 text-xs font-bold uppercase tracking-wider">
-                            <span class="material-symbols-outlined text-[14px]">shield</span> Admin
+                            <span class="material-symbols-outlined text-[14px]">shield</span> <span data-i18n="inbox_admin">Admin</span>
                         </span>
                     <?php endif; ?>
                 <?php endif; ?>
@@ -118,7 +118,7 @@ require __DIR__ . '/partials/header.php';
                 <?php if ($conversation_listing): ?>
                     <span data-i18n="inbox_about_prefix">About</span> <strong><?= htmlspecialchars((string)($conversation_listing['title'] ?? '')) ?></strong>
                 <?php elseif ($is_admin): ?>
-                    All conversations across all users. Click to review.
+                    <span data-i18n="inbox_admin_hint">All conversations across all users. Click to review.</span>
                 <?php else: ?>
                     <span data-i18n="inbox_open_hint">Open a conversation to chat and respond.</span>
                 <?php endif; ?>
@@ -168,7 +168,7 @@ require __DIR__ . '/partials/header.php';
                             <input type="hidden" name="listing_id" value="<?= htmlspecialchars($listingId) ?>"/>
                             <button type="submit" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-rose-500/30 text-rose-600 dark:text-rose-400 text-xs font-bold hover:bg-rose-50 dark:hover:bg-rose-900/20 hover:border-rose-500 transition-colors">
                                 <span class="material-symbols-outlined text-[16px]">delete_sweep</span>
-                                Delete chat
+                                <span data-i18n="inbox_delete_chat">Delete chat</span>
                             </button>
                         </form>
                         <script>
@@ -177,7 +177,8 @@ require __DIR__ . '/partials/header.php';
                             if (!f) return;
                             f.addEventListener('submit', function(ev) {
                                 ev.preventDefault();
-                                g2gConfirm('Delete conversation', 'Delete this entire conversation? All messages will be permanently removed.', 'Delete conversation').then(function(ok) {
+                                var T = window.g2gT || function(k,f){return f;};
+                                g2gConfirm(T('inbox_confirm_delete_title','Delete conversation'), T('inbox_confirm_delete_body','Delete this entire conversation? All messages will be permanently removed.'), T('inbox_confirm_delete_btn','Delete conversation')).then(function(ok) {
                                     if (ok) f.submit();
                                 });
                             });
@@ -244,8 +245,8 @@ require __DIR__ . '/partials/header.php';
                                         <span class="material-symbols-outlined text-white text-[18px]">event_available</span>
                                     </div>
                                     <div>
-                                        <div class="text-[10px] font-bold uppercase tracking-widest text-white/70">New</div>
-                                        <div class="text-sm font-extrabold text-white">Booking Request</div>
+                                        <div class="text-[10px] font-bold uppercase tracking-widest text-white/70"><span data-i18n="inbox_new_label">New</span></div>
+                                        <div class="text-sm font-extrabold text-white"><span data-i18n="inbox_booking_request">Booking Request</span></div>
                                     </div>
                                 </div>
                                 <div class="px-4 py-3">
@@ -266,7 +267,7 @@ require __DIR__ . '/partials/header.php';
                                                 <input type="hidden" name="action" value="approve"/>
                                                 <button type="submit" class="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-bold shadow-sm transition-all active:scale-[0.97]">
                                                     <span class="material-symbols-outlined text-[16px]">check_circle</span>
-                                                    Approve
+                                                    <span data-i18n="inbox_approve">Approve</span>
                                                 </button>
                                             </form>
                                             <form method="post" action="booking/respond" class="flex-1">
@@ -275,14 +276,14 @@ require __DIR__ . '/partials/header.php';
                                                 <input type="hidden" name="action" value="reject"/>
                                                 <button type="submit" class="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-700/60 hover:bg-rose-50 dark:hover:bg-rose-900/30 text-rose-600 dark:text-rose-400 text-xs font-bold border border-slate-200 dark:border-slate-600 hover:border-rose-300 dark:hover:border-rose-700 transition-all active:scale-[0.97]">
                                                     <span class="material-symbols-outlined text-[16px]">cancel</span>
-                                                    Reject
+                                                    <span data-i18n="inbox_reject">Reject</span>
                                                 </button>
                                             </form>
                                         </div>
                                     <?php elseif ($isListingOwner && !$isMe && $hasDecision): ?>
                                         <div class="mt-3 pt-3 border-t border-slate-100 dark:border-slate-700/50 flex items-center gap-1.5 text-xs font-semibold text-slate-400 dark:text-slate-500">
                                             <span class="material-symbols-outlined text-[14px]">task_alt</span>
-                                            Decision sent
+                                            <span data-i18n="inbox_decision_sent">Decision sent</span>
                                         </div>
                                     <?php endif; ?>
                                 </div>
@@ -305,21 +306,21 @@ require __DIR__ . '/partials/header.php';
                                         <span class="material-symbols-outlined text-white text-[18px]">check_circle</span>
                                     </div>
                                     <div>
-                                        <div class="text-[10px] font-bold uppercase tracking-widest text-white/70">Decision</div>
-                                        <div class="text-sm font-extrabold text-white">Booking Approved</div>
+                                        <div class="text-[10px] font-bold uppercase tracking-widest text-white/70"><span data-i18n="inbox_decision_label">Decision</span></div>
+                                        <div class="text-sm font-extrabold text-white"><span data-i18n="inbox_booking_approved">Booking Approved</span></div>
                                     </div>
                                 </div>
                                 <div class="px-4 py-3">
                                     <div class="flex items-center gap-2 mb-2">
                                         <span class="material-symbols-outlined text-emerald-500 text-[20px]">verified</span>
-                                        <span class="text-sm font-bold text-emerald-700 dark:text-emerald-400">Confirmed</span>
+                                        <span class="text-sm font-bold text-emerald-700 dark:text-emerald-400"><span data-i18n="inbox_confirmed">Confirmed</span></span>
                                     </div>
                                     <?php if ($approvedTitle !== ''): ?>
-                                        <div class="text-[13px] font-medium text-slate-700 dark:text-slate-200">"<?= htmlspecialchars($approvedTitle) ?>" has been approved for rental.</div>
+                                        <div class="text-[13px] font-medium text-slate-700 dark:text-slate-200">"<?= htmlspecialchars($approvedTitle) ?>" <span data-i18n="inbox_approved_suffix">has been approved for rental.</span></div>
                                     <?php endif; ?>
                                     <div class="mt-2 text-xs text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
                                         <span class="material-symbols-outlined text-[14px]">info</span>
-                                        Coordinate pickup details in this chat.
+                                        <span data-i18n="inbox_coordinate_pickup">Coordinate pickup details in this chat.</span>
                                     </div>
                                 </div>
                                 <div class="px-4 pb-2.5 flex justify-end">
@@ -341,21 +342,21 @@ require __DIR__ . '/partials/header.php';
                                         <span class="material-symbols-outlined text-white text-[18px]">cancel</span>
                                     </div>
                                     <div>
-                                        <div class="text-[10px] font-bold uppercase tracking-widest text-white/70">Decision</div>
-                                        <div class="text-sm font-extrabold text-white">Booking Rejected</div>
+                                        <div class="text-[10px] font-bold uppercase tracking-widest text-white/70"><span data-i18n="inbox_decision_label">Decision</span></div>
+                                        <div class="text-sm font-extrabold text-white"><span data-i18n="inbox_booking_rejected">Booking Rejected</span></div>
                                     </div>
                                 </div>
                                 <div class="px-4 py-3">
                                     <div class="flex items-center gap-2 mb-2">
                                         <span class="material-symbols-outlined text-rose-500 text-[20px]">block</span>
-                                        <span class="text-sm font-bold text-rose-700 dark:text-rose-400">Not Available</span>
+                                        <span class="text-sm font-bold text-rose-700 dark:text-rose-400"><span data-i18n="inbox_not_available">Not Available</span></span>
                                     </div>
                                     <?php if ($rejectedTitle !== ''): ?>
-                                        <div class="text-[13px] font-medium text-slate-700 dark:text-slate-200">"<?= htmlspecialchars($rejectedTitle) ?>" was not approved this time.</div>
+                                        <div class="text-[13px] font-medium text-slate-700 dark:text-slate-200">"<?= htmlspecialchars($rejectedTitle) ?>" <span data-i18n="inbox_rejected_suffix">was not approved this time.</span></div>
                                     <?php endif; ?>
                                     <div class="mt-2 text-xs text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
                                         <span class="material-symbols-outlined text-[14px]">info</span>
-                                        You can browse other listings or message the owner.
+                                        <span data-i18n="inbox_browse_or_message">You can browse other listings or message the owner.</span>
                                     </div>
                                 </div>
                                 <div class="px-4 pb-2.5 flex justify-end">
@@ -424,10 +425,10 @@ require __DIR__ . '/partials/header.php';
     <?php else: ?>
         <?php
         $statusConfig = [
-            'approved' => ['icon' => 'check_circle', 'label' => 'Approved', 'bg' => 'bg-emerald-500/10', 'text' => 'text-emerald-600 dark:text-emerald-400', 'border' => 'border-emerald-500/20'],
-            'rejected' => ['icon' => 'cancel', 'label' => 'Rejected', 'bg' => 'bg-rose-500/10', 'text' => 'text-rose-600 dark:text-rose-400', 'border' => 'border-rose-500/20'],
-            'pending'  => ['icon' => 'schedule', 'label' => 'Pending', 'bg' => 'bg-amber-500/10', 'text' => 'text-amber-600 dark:text-amber-400', 'border' => 'border-amber-500/20'],
-            'chat'     => ['icon' => 'chat_bubble', 'label' => 'Chat', 'bg' => 'bg-slate-500/10', 'text' => 'text-slate-500 dark:text-slate-400', 'border' => 'border-slate-500/15'],
+            'approved' => ['icon' => 'check_circle', 'label' => 'Approved', 'i18n' => 'inbox_status_approved', 'bg' => 'bg-emerald-500/10', 'text' => 'text-emerald-600 dark:text-emerald-400', 'border' => 'border-emerald-500/20'],
+            'rejected' => ['icon' => 'cancel', 'label' => 'Rejected', 'i18n' => 'inbox_status_rejected', 'bg' => 'bg-rose-500/10', 'text' => 'text-rose-600 dark:text-rose-400', 'border' => 'border-rose-500/20'],
+            'pending'  => ['icon' => 'schedule', 'label' => 'Pending', 'i18n' => 'inbox_status_pending', 'bg' => 'bg-amber-500/10', 'text' => 'text-amber-600 dark:text-amber-400', 'border' => 'border-amber-500/20'],
+            'chat'     => ['icon' => 'chat_bubble', 'label' => 'Chat', 'i18n' => 'inbox_status_chat', 'bg' => 'bg-slate-500/10', 'text' => 'text-slate-500 dark:text-slate-400', 'border' => 'border-slate-500/15'],
         ];
         ?>
         <div class="space-y-3">
@@ -448,11 +449,19 @@ require __DIR__ . '/partials/header.php';
                 } catch (Throwable $e) {}
 
                 $lastBody = (string)($c['last_body'] ?? '');
-                $lastBodyDisplay = str_starts_with($lastBody, 'Booking request:')
-                    ? 'Booking request sent'
-                    : (str_starts_with($lastBody, 'Booking approved') ? 'Booking approved'
-                    : (str_starts_with($lastBody, 'Booking rejected') ? 'Booking rejected'
-                    : $lastBody));
+                $lastBodyI18n = '';
+                if (str_starts_with($lastBody, 'Booking request:')) {
+                    $lastBodyDisplay = 'Booking request sent';
+                    $lastBodyI18n = 'inbox_preview_request_sent';
+                } elseif (str_starts_with($lastBody, 'Booking approved')) {
+                    $lastBodyDisplay = 'Booking approved';
+                    $lastBodyI18n = 'inbox_preview_approved';
+                } elseif (str_starts_with($lastBody, 'Booking rejected')) {
+                    $lastBodyDisplay = 'Booking rejected';
+                    $lastBodyI18n = 'inbox_preview_rejected';
+                } else {
+                    $lastBodyDisplay = $lastBody;
+                }
             ?>
                 <a class="group block rounded-2xl border border-slate-200/70 dark:border-slate-800 bg-white/70 dark:bg-slate-900/50 backdrop-blur hover:border-primary hover:shadow-xl hover:shadow-black/5 transition-all overflow-hidden"
                    href="inbox?listing=<?= urlencode((string)$c['listing_id']) ?>">
@@ -465,7 +474,7 @@ require __DIR__ . '/partials/header.php';
                             <div class="flex-1 min-w-0">
                                 <div class="flex items-center gap-2 flex-wrap">
                                     <span class="font-bold text-sm text-slate-900 dark:text-slate-100 truncate"><?= htmlspecialchars((string)($c['listing_title'] ?? '')) ?></span>
-                                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider <?= $sc['bg'] ?> <?= $sc['text'] ?> border <?= $sc['border'] ?>">
+                                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider <?= $sc['bg'] ?> <?= $sc['text'] ?> border <?= $sc['border'] ?>" data-i18n="<?= $sc['i18n'] ?>">
                                         <?= $sc['label'] ?>
                                     </span>
                                 </div>
@@ -489,10 +498,10 @@ require __DIR__ . '/partials/header.php';
                                     <span class="text-slate-300 dark:text-slate-700">·</span>
                                     <span class="inline-flex items-center gap-1">
                                         <span class="material-symbols-outlined text-[14px]">forum</span>
-                                        <?= $msgCount ?> msg<?= $msgCount !== 1 ? 's' : '' ?>
+                                        <?= $msgCount ?> <span data-i18n="<?= $msgCount !== 1 ? 'inbox_msgs' : 'inbox_msg' ?>"><?= $msgCount !== 1 ? 'msgs' : 'msg' ?></span>
                                     </span>
                                 </div>
-                                <div class="mt-2 text-sm text-slate-600 dark:text-slate-300 leading-snug line-clamp-1">
+                                <div class="mt-2 text-sm text-slate-600 dark:text-slate-300 leading-snug line-clamp-1"<?= $lastBodyI18n ? ' data-i18n="' . $lastBodyI18n . '"' : '' ?>>
                                     <?= htmlspecialchars($lastBodyDisplay) ?>
                                 </div>
                             </div>
@@ -503,7 +512,7 @@ require __DIR__ . '/partials/header.php';
                                         <span class="material-symbols-outlined text-[18px]">delete</span>
                                     </button>
                                     <span class="inline-flex items-center gap-1 text-primary font-bold text-xs opacity-0 group-hover:opacity-100 transition-opacity">
-                                        Open <span class="material-symbols-outlined text-[16px] group-hover:translate-x-0.5 transition-transform">arrow_forward</span>
+                                        <span data-i18n="inbox_open">Open</span> <span class="material-symbols-outlined text-[16px] group-hover:translate-x-0.5 transition-transform">arrow_forward</span>
                                     </span>
                                 </div>
                             </div>
@@ -522,16 +531,16 @@ require __DIR__ . '/partials/header.php';
                     <div id="g2g-confirm-icon-wrap" class="h-10 w-10 rounded-xl bg-rose-500/10 flex items-center justify-center shrink-0">
                         <span class="material-symbols-outlined text-rose-500 text-xl">delete</span>
                     </div>
-                    <h3 id="g2g-confirm-title" class="text-lg font-black text-slate-900 dark:text-slate-100">Delete?</h3>
+                    <h3 id="g2g-confirm-title" class="text-lg font-black text-slate-900 dark:text-slate-100"><span data-i18n="inbox_delete_title">Delete?</span></h3>
                 </div>
                 <p id="g2g-confirm-body" class="text-sm text-slate-600 dark:text-slate-300 leading-relaxed"></p>
             </div>
             <div class="flex border-t border-slate-200 dark:border-slate-800">
                 <button id="g2g-confirm-cancel" type="button" class="flex-1 py-3.5 text-sm font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors">
-                    Cancel
+                    <span data-i18n="inbox_cancel">Cancel</span>
                 </button>
                 <button id="g2g-confirm-ok" type="button" class="flex-1 py-3.5 text-sm font-bold text-white bg-rose-500 hover:bg-rose-600 transition-colors">
-                    Delete
+                    <span data-i18n="inbox_delete_confirm">Delete</span>
                 </button>
             </div>
         </div>
@@ -585,7 +594,8 @@ require __DIR__ . '/partials/header.php';
                 ev.stopPropagation();
                 var lid = btn.getAttribute('data-listing-id');
                 if (!lid) return;
-                g2gConfirm('Delete conversation', 'Delete this entire conversation? All messages will be permanently removed.', 'Delete conversation').then(function(ok) {
+                var T = window.g2gT || function(k,f){return f;};
+                g2gConfirm(T('inbox_confirm_delete_title','Delete conversation'), T('inbox_confirm_delete_body','Delete this entire conversation? All messages will be permanently removed.'), T('inbox_confirm_delete_btn','Delete conversation')).then(function(ok) {
                     if (!ok) return;
                     btn.disabled = true;
                     btn.style.opacity = '0.3';
@@ -615,6 +625,7 @@ require __DIR__ . '/partials/header.php';
 
             var myId = <?= json_encode($my_id) ?>;
             var listingId = threadEl.getAttribute('data-listing-id') || '';
+            var T = window.g2gT || function(k,f){return f;};
 
             function escapeHtml(s) {
                 return String(s)
@@ -733,7 +744,7 @@ require __DIR__ . '/partials/header.php';
                             bubble.innerHTML =
                                 '<div class="bg-gradient-to-r from-primary to-blue-500 px-4 py-3 flex items-center gap-2.5">' +
                                     '<div class="h-8 w-8 rounded-full bg-white/20 flex items-center justify-center"><span class="material-symbols-outlined text-white text-[18px]">event_available</span></div>' +
-                                    '<div><div class="text-[10px] font-bold uppercase tracking-widest text-white/70">New</div><div class="text-sm font-extrabold text-white">Booking Request</div></div>' +
+                                    '<div><div class="text-[10px] font-bold uppercase tracking-widest text-white/70">' + escapeHtml(T('inbox_new_label','New')) + '</div><div class="text-sm font-extrabold text-white">' + escapeHtml(T('inbox_booking_request','Booking Request')) + '</div></div>' +
                                 '</div>' +
                                 '<div class="px-4 py-3">' +
                                     (!isMe ? '<div class="flex items-center gap-1.5 mb-2"><span class="material-symbols-outlined text-[14px] text-slate-400">person</span><span class="text-[11px] font-semibold text-slate-400 dark:text-slate-500">' + escapeHtml(m.from_name || '') + '</span></div>' : '') +
@@ -747,12 +758,12 @@ require __DIR__ . '/partials/header.php';
                             bubble.innerHTML =
                                 '<div class="bg-gradient-to-r from-emerald-500 to-emerald-400 px-4 py-3 flex items-center gap-2.5">' +
                                     '<div class="h-8 w-8 rounded-full bg-white/20 flex items-center justify-center"><span class="material-symbols-outlined text-white text-[18px]">check_circle</span></div>' +
-                                    '<div><div class="text-[10px] font-bold uppercase tracking-widest text-white/70">Decision</div><div class="text-sm font-extrabold text-white">Booking Approved</div></div>' +
+                                    '<div><div class="text-[10px] font-bold uppercase tracking-widest text-white/70">' + escapeHtml(T('inbox_decision_label','Decision')) + '</div><div class="text-sm font-extrabold text-white">' + escapeHtml(T('inbox_booking_approved','Booking Approved')) + '</div></div>' +
                                 '</div>' +
                                 '<div class="px-4 py-3">' +
-                                    '<div class="flex items-center gap-2 mb-2"><span class="material-symbols-outlined text-emerald-500 text-[20px]">verified</span><span class="text-sm font-bold text-emerald-700 dark:text-emerald-400">Confirmed</span></div>' +
-                                    (aTitle ? '<div class="text-[13px] font-medium text-slate-700 dark:text-slate-200">&ldquo;' + escapeHtml(aTitle) + '&rdquo; has been approved for rental.</div>' : '') +
-                                    '<div class="mt-2 text-xs text-slate-500 dark:text-slate-400 flex items-center gap-1.5"><span class="material-symbols-outlined text-[14px]">info</span>Coordinate pickup details in this chat.</div>' +
+                                    '<div class="flex items-center gap-2 mb-2"><span class="material-symbols-outlined text-emerald-500 text-[20px]">verified</span><span class="text-sm font-bold text-emerald-700 dark:text-emerald-400">' + escapeHtml(T('inbox_confirmed','Confirmed')) + '</span></div>' +
+                                    (aTitle ? '<div class="text-[13px] font-medium text-slate-700 dark:text-slate-200">&ldquo;' + escapeHtml(aTitle) + '&rdquo; ' + escapeHtml(T('inbox_approved_suffix','has been approved for rental.')) + '</div>' : '') +
+                                    '<div class="mt-2 text-xs text-slate-500 dark:text-slate-400 flex items-center gap-1.5"><span class="material-symbols-outlined text-[14px]">info</span>' + escapeHtml(T('inbox_coordinate_pickup','Coordinate pickup details in this chat.')) + '</div>' +
                                 '</div>' +
                                 '<div class="px-4 pb-2.5 flex justify-end"><span class="text-[10px] text-slate-400 dark:text-slate-500">' + timeStr + '</span></div>';
 
@@ -762,12 +773,12 @@ require __DIR__ . '/partials/header.php';
                             bubble.innerHTML =
                                 '<div class="bg-gradient-to-r from-rose-500 to-rose-400 px-4 py-3 flex items-center gap-2.5">' +
                                     '<div class="h-8 w-8 rounded-full bg-white/20 flex items-center justify-center"><span class="material-symbols-outlined text-white text-[18px]">cancel</span></div>' +
-                                    '<div><div class="text-[10px] font-bold uppercase tracking-widest text-white/70">Decision</div><div class="text-sm font-extrabold text-white">Booking Rejected</div></div>' +
+                                    '<div><div class="text-[10px] font-bold uppercase tracking-widest text-white/70">' + escapeHtml(T('inbox_decision_label','Decision')) + '</div><div class="text-sm font-extrabold text-white">' + escapeHtml(T('inbox_booking_rejected','Booking Rejected')) + '</div></div>' +
                                 '</div>' +
                                 '<div class="px-4 py-3">' +
-                                    '<div class="flex items-center gap-2 mb-2"><span class="material-symbols-outlined text-rose-500 text-[20px]">block</span><span class="text-sm font-bold text-rose-700 dark:text-rose-400">Not Available</span></div>' +
-                                    (rTitle ? '<div class="text-[13px] font-medium text-slate-700 dark:text-slate-200">&ldquo;' + escapeHtml(rTitle) + '&rdquo; was not approved this time.</div>' : '') +
-                                    '<div class="mt-2 text-xs text-slate-500 dark:text-slate-400 flex items-center gap-1.5"><span class="material-symbols-outlined text-[14px]">info</span>You can browse other listings or message the owner.</div>' +
+                                    '<div class="flex items-center gap-2 mb-2"><span class="material-symbols-outlined text-rose-500 text-[20px]">block</span><span class="text-sm font-bold text-rose-700 dark:text-rose-400">' + escapeHtml(T('inbox_not_available','Not Available')) + '</span></div>' +
+                                    (rTitle ? '<div class="text-[13px] font-medium text-slate-700 dark:text-slate-200">&ldquo;' + escapeHtml(rTitle) + '&rdquo; ' + escapeHtml(T('inbox_rejected_suffix','was not approved this time.')) + '</div>' : '') +
+                                    '<div class="mt-2 text-xs text-slate-500 dark:text-slate-400 flex items-center gap-1.5"><span class="material-symbols-outlined text-[14px]">info</span>' + escapeHtml(T('inbox_browse_or_message','You can browse other listings or message the owner.')) + '</div>' +
                                 '</div>' +
                                 '<div class="px-4 pb-2.5 flex justify-end"><span class="text-[10px] text-slate-400 dark:text-slate-500">' + timeStr + '</span></div>';
 
@@ -860,7 +871,8 @@ require __DIR__ . '/partials/header.php';
                 var msgId = btn.getAttribute('data-msg-id');
                 if (!msgId) return;
 
-                g2gConfirm('Delete message', 'Are you sure you want to delete this message?', 'Delete').then(function(ok) {
+                var Tm = window.g2gT || function(k,f){return f;};
+                g2gConfirm(Tm('inbox_confirm_delete_msg_title','Delete message'), Tm('inbox_confirm_delete_msg_body','Are you sure you want to delete this message?'), Tm('inbox_confirm_delete_msg_btn','Delete')).then(function(ok) {
                     if (!ok) return;
                     btn.disabled = true;
                     btn.style.opacity = '0.3';
