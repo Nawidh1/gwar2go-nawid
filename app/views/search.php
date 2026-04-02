@@ -210,6 +210,7 @@ $flash = flash_get();
             </div>
         </section>
     </main>
+    <?php require __DIR__ . '/partials/footer.php'; ?>
 </div>
 <script>
 (function() {

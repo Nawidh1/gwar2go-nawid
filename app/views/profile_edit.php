@@ -139,5 +139,6 @@ require __DIR__ . '/partials/header.php';
             </section>
         </div>
     </div>
+<?php require __DIR__ . '/partials/footer.php'; ?>
 </main>
 </body></html>
