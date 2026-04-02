@@ -55,10 +55,53 @@ $pointsJson = json_encode($points, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASH
         html, body { font-family: 'Lexend', sans-serif; overflow-x: hidden; }
         .custom-scrollbar::-webkit-scrollbar { width: 4px; }
         .custom-scrollbar::-webkit-scrollbar-thumb { background: #283039; border-radius: 10px; }
-        #map { min-height: 280px; }
-        @media (min-width: 768px) { #map { min-height: 0; } }
         .leaflet-popup-content-wrapper { border-radius: 12px; }
         #g2g-mobile-menu { z-index: 1000 !important; }
+
+        /* Custom map markers */
+        .g2g-marker {
+            display: flex; align-items: center; justify-content: center;
+            width: 40px; height: 40px;
+            border-radius: 50% 50% 50% 4px;
+            transform: rotate(-45deg);
+            box-shadow: 0 3px 10px rgba(0,0,0,.35);
+            border: 2.5px solid #fff;
+            animation: g2g-drop .4s cubic-bezier(.34,1.56,.64,1) both;
+        }
+        .g2g-marker .marker-icon {
+            transform: rotate(45deg);
+            font-size: 18px; line-height: 1;
+            color: #fff;
+            font-family: 'Material Symbols Outlined';
+            font-weight: 400; font-style: normal;
+            -webkit-font-feature-settings: 'liga';
+            -webkit-font-smoothing: antialiased;
+        }
+        .g2g-marker:hover { transform: rotate(-45deg) scale(1.15); transition: transform .2s ease; z-index: 999 !important; }
+        @keyframes g2g-drop {
+            0%   { opacity: 0; transform: rotate(-45deg) translateY(-30px) scale(.6); }
+            100% { opacity: 1; transform: rotate(-45deg) translateY(0) scale(1); }
+        }
+
+        /* Mobile map layout */
+        .map-wrap { display: flex; flex-direction: column; height: calc(100vh - 5rem); height: calc(100dvh - 5rem); overflow: hidden; }
+        .map-panel { flex-shrink: 0; max-height: 52dvh; transition: max-height .35s cubic-bezier(.4,0,.2,1); overflow: hidden; }
+        .map-panel.collapsed { max-height: 56px; }
+        .map-panel.collapsed .panel-body { display: none; }
+        .map-section { flex: 1; min-height: 0; position: relative; }
+        #map { width: 100%; height: 100%; }
+        .panel-toggle { transition: transform .25s ease; }
+        .map-panel.collapsed .panel-toggle { transform: rotate(180deg); }
+
+        @media (min-width: 768px) {
+            .map-wrap { flex-direction: row; }
+            .map-panel { max-height: none !important; width: 380px; height: 100%; overflow: hidden; flex-shrink: 0; }
+            .map-panel.collapsed { max-height: none !important; }
+            .map-panel.collapsed .panel-body { display: block; }
+            .panel-toggle-btn { display: none !important; }
+            .map-section { flex: 1; min-height: 0; }
+        }
+        @media (min-width: 1024px) { .map-panel { width: 420px; } }
     </style>
 </head>
 <body class="bg-background-light dark:bg-background-dark text-slate-900 dark:text-slate-100">
@@ -72,79 +115,96 @@ $header_active = 'map';
 require __DIR__ . '/partials/header.php';
 ?>
 
-<div class="relative w-full flex flex-col md:flex-row md:h-[calc(100vh-5rem)] md:overflow-hidden">
-    <aside class="z-[10] flex w-full md:w-[380px] lg:w-[420px] flex-col border-b md:border-b-0 md:border-r border-slate-200 dark:border-slate-800 bg-background-light dark:bg-background-dark shadow-xl max-h-[42vh] md:max-h-none md:h-full">
-        <div class="p-4 border-b border-slate-200 dark:border-slate-800 shrink-0 space-y-3">
-            <form id="map-filters-form" action="map" method="get" class="space-y-2">
-                <div class="flex gap-2">
-                <div class="relative flex-1 min-w-0">
-                    <span class="material-symbols-outlined text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 text-[20px] pointer-events-none">location_on</span>
-                    <input type="text" name="location" value="<?= htmlspecialchars($location_query) ?>" data-i18n-placeholder="map_search_by_location" placeholder="Search by location..." class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 pl-10 pr-3 py-2.5 text-sm focus:ring-2 focus:ring-primary focus:border-primary" data-i18n-aria-label="map_search_by_location_aria" aria-label="Search by location"/>
-                </div>
-                <button type="submit" class="shrink-0 px-4 py-2.5 rounded-xl bg-primary text-white font-bold text-sm hover:opacity-90 transition-opacity flex items-center gap-1">
-                    <span class="material-symbols-outlined text-[18px]">search</span>
-                    <span data-i18n="map_search">Search</span>
-                </button>
-                </div>
-                <div class="relative">
-                    <span class="material-symbols-outlined text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 text-[18px] pointer-events-none">sports_soccer</span>
-                    <select id="map-category-filter" name="category" class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 pl-10 pr-3 py-2.5 text-sm focus:ring-2 focus:ring-primary focus:border-primary" data-i18n-aria-label="map_filter_category_aria" aria-label="Filter by sport category">
-                        <option value="" data-i18n="map_all_categories">All categories</option>
-                        <?php foreach ($categories as $cat): ?>
-                            <option value="<?= htmlspecialchars((string)$cat) ?>" <?= $category_query === (string)$cat ? 'selected' : '' ?>><?= htmlspecialchars((string)$cat) ?></option>
-                        <?php endforeach; ?>
-                    </select>
-                </div>
-            </form>
-            <?php if ($location_query !== '' || $category_query !== ''): ?>
-                <div class="flex items-center gap-2 flex-wrap">
-                    <?php if ($location_query !== ''): ?>
-                    <span class="text-xs text-slate-500 dark:text-slate-400" data-i18n="map_location_label">Location:</span>
-                    <span class="text-sm font-semibold text-slate-900 dark:text-slate-100"><?= htmlspecialchars($location_query) ?></span>
-                    <?php endif; ?>
-                    <?php if ($category_query !== ''): ?>
-                    <span class="text-xs text-slate-500 dark:text-slate-400" data-i18n="map_category_label">Category:</span>
-                    <span class="text-sm font-semibold text-slate-900 dark:text-slate-100"><?= htmlspecialchars($category_query) ?></span>
-                    <?php endif; ?>
-                    <a href="map" class="text-xs font-bold text-primary hover:underline" data-i18n="map_clear">Clear</a>
-                </div>
-            <?php endif; ?>
-            <div class="flex items-center justify-between gap-2">
-                <h3 class="text-lg font-bold" data-i18n="map_gear_near_you">Gear near you</h3>
-                <span class="text-xs font-semibold bg-primary/10 text-primary px-2 py-1 rounded-full"><?= count($points) ?> <span data-i18n="map_on_map_suffix">on map</span></span>
+<div class="map-wrap">
+    <!-- Listing panel (collapsible on mobile) -->
+    <aside class="map-panel z-[10] flex flex-col border-b md:border-b-0 md:border-r border-slate-200 dark:border-slate-800 bg-background-light dark:bg-background-dark shadow-xl">
+
+        <!-- Toggle bar (mobile only) -->
+        <button type="button" id="panel-toggle-btn" class="panel-toggle-btn md:hidden flex items-center justify-between w-full px-4 py-3 bg-background-light dark:bg-background-dark border-b border-slate-200/60 dark:border-slate-800/60" aria-expanded="true" aria-controls="map-panel-body">
+            <div class="flex items-center gap-2">
+                <span class="material-symbols-outlined text-primary text-[20px]">list</span>
+                <span class="text-sm font-bold" data-i18n="map_gear_near_you">Gear near you</span>
+                <span class="text-[11px] font-semibold bg-primary/10 text-primary px-2 py-0.5 rounded-full"><?= count($points) ?></span>
             </div>
-        </div>
-        <div class="flex-1 overflow-y-auto custom-scrollbar p-3 space-y-2">
-            <?php if (!$points): ?>
-                <p class="text-sm text-slate-500 dark:text-slate-400 p-2" data-i18n="map_no_coords">No listings with coordinates. Add lat/lng when listing gear, or run seed data.</p>
-            <?php else: ?>
-                <?php foreach ($points as $p): ?>
-                <button type="button" data-lat="<?= htmlspecialchars((string)$p['lat']) ?>" data-lng="<?= htmlspecialchars((string)$p['lng']) ?>" data-id="<?= htmlspecialchars($p['id']) ?>"
-                   class="listing-card w-full text-left block rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-3 hover:border-primary transition-colors">
-                    <div class="flex justify-between items-start gap-2">
-                        <h4 class="font-bold text-sm leading-tight"><?= htmlspecialchars($p['title']) ?></h4>
-                        <span class="text-primary font-bold text-sm shrink-0">€<?= htmlspecialchars($p['price_per_day']) ?><span class="text-slate-500 font-normal text-xs" data-i18n="home_per_day">/day</span></span>
+            <span class="material-symbols-outlined text-slate-400 text-[20px] panel-toggle">expand_less</span>
+        </button>
+
+        <!-- Panel content -->
+        <div id="map-panel-body" class="panel-body flex flex-col flex-1 min-h-0">
+            <div class="p-4 border-b border-slate-200 dark:border-slate-800 shrink-0 space-y-3">
+                <form id="map-filters-form" action="map" method="get" class="space-y-2">
+                    <div class="flex gap-2">
+                        <div class="relative flex-1 min-w-0">
+                            <span class="material-symbols-outlined text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 text-[20px] pointer-events-none">location_on</span>
+                            <input type="text" name="location" value="<?= htmlspecialchars($location_query) ?>" data-i18n-placeholder="map_search_by_location" placeholder="Search by location..." class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 pl-10 pr-3 py-2.5 text-sm focus:ring-2 focus:ring-primary focus:border-primary" data-i18n-aria-label="map_search_by_location_aria" aria-label="Search by location"/>
+                        </div>
+                        <button type="submit" class="shrink-0 px-4 py-2.5 rounded-xl bg-primary text-white font-bold text-sm hover:opacity-90 transition-opacity flex items-center gap-1">
+                            <span class="material-symbols-outlined text-[18px]">search</span>
+                            <span class="hidden sm:inline" data-i18n="map_search">Search</span>
+                        </button>
                     </div>
-                    <?php if (!empty($p['category'])): ?>
-                    <div class="mt-1">
-                        <span class="inline-flex items-center gap-1 rounded-full bg-primary/10 text-primary px-2 py-0.5 text-[11px] font-semibold">
-                            <span class="material-symbols-outlined text-[12px] leading-none"><?= htmlspecialchars((string)$p['category_icon']) ?></span>
-                            <?= htmlspecialchars((string)$p['category']) ?>
-                        </span>
+                    <div class="relative">
+                        <span class="material-symbols-outlined text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 text-[18px] pointer-events-none">sports_soccer</span>
+                        <select id="map-category-filter" name="category" class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 pl-10 pr-3 py-2.5 text-sm focus:ring-2 focus:ring-primary focus:border-primary" data-i18n-aria-label="map_filter_category_aria" aria-label="Filter by sport category">
+                            <option value="" data-i18n="map_all_categories">All categories</option>
+                            <?php foreach ($categories as $cat): ?>
+                                <option value="<?= htmlspecialchars((string)$cat) ?>" <?= $category_query === (string)$cat ? 'selected' : '' ?>><?= htmlspecialchars((string)$cat) ?></option>
+                            <?php endforeach; ?>
+                        </select>
                     </div>
-                    <?php endif; ?>
-                    <div class="flex items-center gap-1 text-slate-500 dark:text-slate-400 text-xs mt-1">
-                        <span class="material-symbols-outlined text-[14px]">location_on</span>
-                        <?= htmlspecialchars($p['location_text']) ?>
+                </form>
+                <?php if ($location_query !== '' || $category_query !== ''): ?>
+                    <div class="flex items-center gap-2 flex-wrap">
+                        <?php if ($location_query !== ''): ?>
+                        <span class="text-xs text-slate-500 dark:text-slate-400" data-i18n="map_location_label">Location:</span>
+                        <span class="text-sm font-semibold text-slate-900 dark:text-slate-100"><?= htmlspecialchars($location_query) ?></span>
+                        <?php endif; ?>
+                        <?php if ($category_query !== ''): ?>
+                        <span class="text-xs text-slate-500 dark:text-slate-400" data-i18n="map_category_label">Category:</span>
+                        <span class="text-sm font-semibold text-slate-900 dark:text-slate-100"><?= htmlspecialchars($category_query) ?></span>
+                        <?php endif; ?>
+                        <a href="map" class="text-xs font-bold text-primary hover:underline" data-i18n="map_clear">Clear</a>
                     </div>
-                </button>
-                <?php endforeach; ?>
-            <?php endif; ?>
+                <?php endif; ?>
+                <!-- Desktop-only title row (mobile has it in the toggle bar) -->
+                <div class="hidden md:flex items-center justify-between gap-2">
+                    <h3 class="text-lg font-bold" data-i18n="map_gear_near_you">Gear near you</h3>
+                    <span class="text-xs font-semibold bg-primary/10 text-primary px-2 py-1 rounded-full"><?= count($points) ?> <span data-i18n="map_on_map_suffix">on map</span></span>
+                </div>
+            </div>
+            <div class="flex-1 overflow-y-auto custom-scrollbar p-3 space-y-2">
+                <?php if (!$points): ?>
+                    <p class="text-sm text-slate-500 dark:text-slate-400 p-2" data-i18n="map_no_coords">No listings with coordinates. Add lat/lng when listing gear, or run seed data.</p>
+                <?php else: ?>
+                    <?php foreach ($points as $p): ?>
+                    <button type="button" data-lat="<?= htmlspecialchars((string)$p['lat']) ?>" data-lng="<?= htmlspecialchars((string)$p['lng']) ?>" data-id="<?= htmlspecialchars($p['id']) ?>"
+                       class="listing-card w-full text-left block rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-3 hover:border-primary transition-colors">
+                        <div class="flex justify-between items-start gap-2">
+                            <h4 class="font-bold text-sm leading-tight"><?= htmlspecialchars($p['title']) ?></h4>
+                            <span class="text-primary font-bold text-sm shrink-0">€<?= htmlspecialchars($p['price_per_day']) ?><span class="text-slate-500 font-normal text-xs" data-i18n="home_per_day">/day</span></span>
+                        </div>
+                        <?php if (!empty($p['category'])): ?>
+                        <div class="mt-1">
+                            <span class="inline-flex items-center gap-1 rounded-full bg-primary/10 text-primary px-2 py-0.5 text-[11px] font-semibold">
+                                <span class="material-symbols-outlined text-[12px] leading-none"><?= htmlspecialchars((string)$p['category_icon']) ?></span>
+                                <?= htmlspecialchars((string)$p['category']) ?>
+                            </span>
+                        </div>
+                        <?php endif; ?>
+                        <div class="flex items-center gap-1 text-slate-500 dark:text-slate-400 text-xs mt-1">
+                            <span class="material-symbols-outlined text-[14px]">location_on</span>
+                            <?= htmlspecialchars($p['location_text']) ?>
+                        </div>
+                    </button>
+                    <?php endforeach; ?>
+                <?php endif; ?>
+            </div>
         </div>
     </aside>
 
-    <section class="relative flex-1 flex flex-col min-h-[45vh] md:min-h-0 md:h-full">
-        <div id="map" class="flex-1 w-full h-full"></div>
+    <!-- Map -->
+    <section class="map-section">
+        <div id="map"></div>
     </section>
 </div>
 
@@ -166,8 +226,31 @@ require __DIR__ . '/partials/header.php';
     var bounds = [];
     var markers = {};
 
-    points.forEach(function(p) {
-        var m = L.marker([p.lat, p.lng]).addTo(map);
+    var catColors = {
+        'Watersport': '#0ea5e9',
+        'Wintersport': '#6366f1',
+        'Fiets': '#10b981',
+        'Balsport': '#f59e0b',
+        'Overige': '#8b5cf6',
+        'Transport & Bagage': '#ec4899'
+    };
+
+    function makeMarkerIcon(p, idx) {
+        var bg = catColors[p.category] || '#137fec';
+        var html = '<div class="g2g-marker" style="background:' + bg + ';animation-delay:' + (idx * 60) + 'ms;">'
+                 + '<span class="marker-icon">' + (p.category_icon || 'location_on') + '</span>'
+                 + '</div>';
+        return L.divIcon({
+            html: html,
+            className: '',
+            iconSize: [40, 40],
+            iconAnchor: [4, 40],
+            popupAnchor: [16, -36]
+        });
+    }
+
+    points.forEach(function(p, idx) {
+        var m = L.marker([p.lat, p.lng], { icon: makeMarkerIcon(p, idx) }).addTo(map);
         var t = window.g2gT || function(k){ return k; };
         var categoryHtml = p.category
             ? '<br/><span style="display:inline-flex;align-items:center;gap:4px;background:#e6f2ff;color:#137fec;font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;">'
@@ -216,6 +299,18 @@ require __DIR__ . '/partials/header.php';
     if (filtersForm && categoryFilter) {
         categoryFilter.addEventListener('change', function() {
             filtersForm.submit();
+        });
+    }
+
+    /* Mobile panel toggle */
+    var panel = document.querySelector('.map-panel');
+    var toggleBtn = document.getElementById('panel-toggle-btn');
+    if (panel && toggleBtn) {
+        toggleBtn.addEventListener('click', function() {
+            panel.classList.toggle('collapsed');
+            var expanded = !panel.classList.contains('collapsed');
+            toggleBtn.setAttribute('aria-expanded', String(expanded));
+            setTimeout(function() { map.invalidateSize({ animate: true }); }, 360);
         });
     }
 

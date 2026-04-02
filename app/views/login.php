@@ -36,6 +36,32 @@ $flash = flash_get();
             background-size: cover;
             background-position: center;
         }
+        /* Tab switch animation */
+        .tab-bar { position: relative; }
+        .tab-indicator {
+            position: absolute; top: 4px; bottom: 4px;
+            width: calc(50% - 4px); left: 4px;
+            background: #137fec; border-radius: 0.75rem;
+            transition: transform .3s cubic-bezier(.4,0,.2,1);
+            z-index: 0;
+        }
+        .tab-indicator.right { transform: translateX(calc(100% + 4px)); }
+        .tab-bar button { position: relative; z-index: 1; transition: color .25s ease; }
+        .auth-panel {
+            transition: opacity .3s ease, transform .3s ease;
+        }
+        .auth-panel.panel-out {
+            opacity: 0; transform: translateX(-16px);
+            position: absolute; pointer-events: none;
+        }
+        .auth-panel.panel-in {
+            opacity: 1; transform: translateX(0);
+        }
+        .auth-panel.panel-out-right {
+            opacity: 0; transform: translateX(16px);
+            position: absolute; pointer-events: none;
+        }
+        .auth-panels { position: relative; min-height: 0; }
     </style>
 </head>
 <body class="bg-background-light dark:bg-background-dark text-slate-900 dark:text-slate-100 min-h-screen flex flex-col">
@@ -82,12 +108,14 @@ require __DIR__ . '/partials/header.php';
                     <p class="text-slate-500 dark:text-slate-400 mt-2" data-i18n="auth_welcome_subtitle">Login or create an account to access your gear locker.</p>
                 </div>
 
-                <div class="grid grid-cols-2 gap-2 p-1 rounded-2xl bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 mb-6">
-                    <button id="tab-login" type="button" class="rounded-xl py-2.5 text-sm font-bold bg-primary text-white" data-i18n="nav_login">Login</button>
+                <div class="tab-bar grid grid-cols-2 p-1 rounded-2xl bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 mb-6">
+                    <div id="tab-indicator" class="tab-indicator"></div>
+                    <button id="tab-login" type="button" class="rounded-xl py-2.5 text-sm font-bold text-white" data-i18n="nav_login">Login</button>
                     <button id="tab-register" type="button" class="rounded-xl py-2.5 text-sm font-bold text-slate-500 dark:text-slate-300" data-i18n="nav_register">Register</button>
                 </div>
 
-                <div id="panel-login">
+                <div class="auth-panels">
+                <div id="panel-login" class="auth-panel panel-in">
                     <form class="space-y-4" method="post" action="auth/login">
                         <?= csrf_input() ?>
                         <div class="space-y-2">
@@ -108,7 +136,7 @@ require __DIR__ . '/partials/header.php';
                     </form>
                 </div>
 
-                <div id="panel-register" class="hidden">
+                <div id="panel-register" class="auth-panel panel-out-right">
                     <form class="space-y-4" method="post" action="auth/register">
                         <?= csrf_input() ?>
                         <div class="space-y-2">
@@ -136,6 +164,7 @@ require __DIR__ . '/partials/header.php';
                         <p class="text-xs text-slate-500 dark:text-slate-400" data-i18n="auth_email_confirmation_required">Email confirmation is required after registration.</p>
                     </form>
                 </div>
+                </div>
 
                 <div class="mt-7 grid grid-cols-2 gap-3">
                     <a href="" class="text-center py-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 font-bold" data-i18n="auth_back_home">Back home</a>
@@ -151,27 +180,30 @@ require __DIR__ . '/partials/header.php';
     var tabRegister = document.getElementById('tab-register');
     var panelLogin = document.getElementById('panel-login');
     var panelRegister = document.getElementById('panel-register');
-    if (!tabLogin || !tabRegister || !panelLogin || !panelRegister) return;
+    var indicator = document.getElementById('tab-indicator');
+    if (!tabLogin || !tabRegister || !panelLogin || !panelRegister || !indicator) return;
+
+    var current = 'login';
 
     function setTab(mode) {
+        if (mode === current) return;
         var isLogin = mode === 'login';
-        panelLogin.classList.toggle('hidden', !isLogin);
-        panelRegister.classList.toggle('hidden', isLogin);
+        current = mode;
 
-        tabLogin.classList.toggle('bg-primary', isLogin);
-        tabLogin.classList.toggle('text-white', isLogin);
-        tabLogin.classList.toggle('text-slate-500', !isLogin);
-        tabLogin.classList.toggle('dark:text-slate-300', !isLogin);
+        indicator.classList.toggle('right', !isLogin);
 
-        tabRegister.classList.toggle('bg-primary', !isLogin);
-        tabRegister.classList.toggle('text-white', !isLogin);
-        tabRegister.classList.toggle('text-slate-500', isLogin);
-        tabRegister.classList.toggle('dark:text-slate-300', isLogin);
+        tabLogin.className = 'rounded-xl py-2.5 text-sm font-bold ' + (isLogin ? 'text-white' : 'text-slate-500 dark:text-slate-300');
+        tabRegister.className = 'rounded-xl py-2.5 text-sm font-bold ' + (!isLogin ? 'text-white' : 'text-slate-500 dark:text-slate-300');
+
+        var show = isLogin ? panelLogin : panelRegister;
+        var hide = isLogin ? panelRegister : panelLogin;
+
+        hide.className = 'auth-panel ' + (isLogin ? 'panel-out-right' : 'panel-out');
+        show.className = 'auth-panel panel-in';
     }
 
     tabLogin.addEventListener('click', function() { setTab('login'); });
     tabRegister.addEventListener('click', function() { setTab('register'); });
-
 })();
 </script>
 </body></html>

@@ -17,8 +17,8 @@ declare(strict_types=1);
                 extend: {
                     colors: {
                         "primary": "#137fec",
-                        "background-light": "#f6f7f8",
-                        "background-dark": "#101922",
+                        "background-light": "#ffffff",
+                        "background-dark": "#0a0a0a",
                     },
                     fontFamily: { "display": ["Lexend", "sans-serif"] },
                     borderRadius: {"DEFAULT": "0.5rem", "lg": "1rem", "xl": "1.5rem", "full": "9999px"},

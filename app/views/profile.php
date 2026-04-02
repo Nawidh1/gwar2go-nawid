@@ -80,7 +80,7 @@ $map_points_json = json_encode($map_points, JSON_UNESCAPED_UNICODE | JSON_UNESCA
         .leaflet-popup-content-wrapper { border-radius: 12px; }
     </style>
 </head>
-<body class="bg-background-light dark:bg-[#0b1220] text-slate-900 dark:text-slate-100 antialiased">
+<body class="bg-background-light dark:bg-background-dark text-slate-900 dark:text-slate-100 antialiased">
 <div class="relative flex min-h-screen w-full flex-col overflow-x-hidden">
     <?php
     $header_title = 'Profile';
