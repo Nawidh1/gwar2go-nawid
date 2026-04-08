@@ -240,8 +240,12 @@ if (route_is($path, '/messages/delete') && $method === 'POST') {
         exit;
     }
 
-    $pdo->prepare("UPDATE messages SET hidden_for = array_append(hidden_for, :uid) WHERE id = :id AND NOT (:uid2 = ANY(hidden_for))")
-        ->execute([':uid' => $uid, ':uid2' => $uid, ':id' => $messageId]);
+    if ($isAdmin) {
+        $pdo->prepare('DELETE FROM messages WHERE id = :id')->execute([':id' => $messageId]);
+    } else {
+        $pdo->prepare("UPDATE messages SET hidden_for = array_append(hidden_for, :uid) WHERE id = :id AND NOT (:uid2 = ANY(hidden_for))")
+            ->execute([':uid' => $uid, ':uid2' => $uid, ':id' => $messageId]);
+    }
 
     if ($isAjax) {
         header('Content-Type: application/json; charset=utf-8');
@@ -289,8 +293,12 @@ if (route_is($path, '/messages/delete-conversation') && $method === 'POST') {
         exit;
     }
 
-    $pdo->prepare("UPDATE messages SET hidden_for = array_append(hidden_for, :uid) WHERE listing_id = :lid AND NOT (:uid2 = ANY(hidden_for))")
-        ->execute([':uid' => $uid, ':uid2' => $uid, ':lid' => $listingId]);
+    if ($isAdmin) {
+        $pdo->prepare('DELETE FROM messages WHERE listing_id = :lid')->execute([':lid' => $listingId]);
+    } else {
+        $pdo->prepare("UPDATE messages SET hidden_for = array_append(hidden_for, :uid) WHERE listing_id = :lid AND NOT (:uid2 = ANY(hidden_for))")
+            ->execute([':uid' => $uid, ':uid2' => $uid, ':lid' => $listingId]);
+    }
 
     if ($isAjax) {
         header('Content-Type: application/json; charset=utf-8');
